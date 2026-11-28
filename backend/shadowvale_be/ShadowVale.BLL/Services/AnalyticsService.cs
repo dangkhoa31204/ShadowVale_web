@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ShadowVale.BLL.DTOs.Analytics;
 using ShadowVale.BLL.Exceptions;
 using ShadowVale.BLL.Interfaces;
@@ -43,7 +44,57 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
         var mapCode = query.MapCode!.Trim();
         var filter = ToFilter(query) with { MapCode = null };
         var cells = await analytics.GetHeatmapAsync(filter, mapCode, eventTypes, query.CellSize, ct);
-        return new HeatmapDto(mapCode, query.CellSize, eventTypes, cells.Select(c => new HeatCellDto(c.X, c.Y, c.Count)).ToList());
+        var map = ToMapOutline(await content.GetMapNavGraphAsync(query.ContentVersionId, mapCode, ct));
+        return new HeatmapDto(mapCode, query.CellSize, eventTypes, cells.Select(c => new HeatCellDto(c.X, c.Y, c.Count)).ToList(), map);
+    }
+
+    // nav_graph is freeform in the bundle ({ nodes: [{ id, x, z, is_cover, neighbors }], escape_routes: [id] }):
+    // anything missing or malformed leaves the heat map without a backdrop instead of failing it
+    private static HeatmapMapDto? ToMapOutline(string? navGraph)
+    {
+        if (string.IsNullOrWhiteSpace(navGraph)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(navGraph);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object
+                || !doc.RootElement.TryGetProperty("nodes", out var nodes) || nodes.ValueKind != JsonValueKind.Array)
+                return null;
+            var escapes = new HashSet<long>();
+            if (doc.RootElement.TryGetProperty("escape_routes", out var routes) && routes.ValueKind == JsonValueKind.Array)
+                foreach (var r in routes.EnumerateArray())
+                    if (r.TryGetInt64(out var id)) escapes.Add(id);
+
+            var index = new Dictionary<long, int>();
+            var list = new List<MapNodeDto>();
+            var raw = new List<(long Id, JsonElement Node)>();
+            foreach (var n in nodes.EnumerateArray())
+            {
+                if (n.ValueKind != JsonValueKind.Object || !Number(n, "id", out var idValue) || !Number(n, "x", out var x) || !Number(n, "z", out var z))
+                    continue;
+                var id = (long)idValue;
+                if (!index.TryAdd(id, list.Count)) continue;
+                list.Add(new MapNodeDto(x, z, n.TryGetProperty("is_cover", out var c) && c.ValueKind == JsonValueKind.True, escapes.Contains(id)));
+                raw.Add((id, n));
+            }
+            if (list.Count == 0) return null;
+
+            var edges = new HashSet<(int, int)>();
+            foreach (var (id, n) in raw)
+            {
+                if (!n.TryGetProperty("neighbors", out var neighbors) || neighbors.ValueKind != JsonValueKind.Array) continue;
+                foreach (var nb in neighbors.EnumerateArray())
+                    if (nb.TryGetInt64(out var other) && index.TryGetValue(other, out var j) && j != index[id])
+                        edges.Add((Math.Min(index[id], j), Math.Max(index[id], j)));
+            }
+            return new HeatmapMapDto(list, edges.OrderBy(e => e).Select(e => new[] { e.Item1, e.Item2 }).ToList());
+        }
+        catch (JsonException) { return null; }
+
+        static bool Number(JsonElement e, string name, out double value)
+        {
+            value = 0;
+            return e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetDouble(out value);
+        }
     }
 
     public async Task<FunnelDto> GetFunnelAsync(AnalyticsQuery query, CancellationToken ct = default) =>

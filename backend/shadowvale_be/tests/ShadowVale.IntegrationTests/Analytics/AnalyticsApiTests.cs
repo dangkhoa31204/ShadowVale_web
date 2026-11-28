@@ -97,6 +97,30 @@ public class AnalyticsApiTests(ApiFixture api) : IntegrationTest(api)
     }
 
     [DbFact]
+    public async Task Heatmap_ComesWithTheMapsNavGraphFromTheLiveVersion()
+    {
+        await Api.WithDbAsync(async db =>
+        {
+            var live = await db.ContentVersions.FindAsync(_versionA.Id);
+            live!.Bundle = """
+                {"maps":[
+                  {"code":"map02","nav_graph":{"nodes":[{"id":0,"x":9,"z":9,"neighbors":[]}]}},
+                  {"code":"map01","nav_graph":{"nodes":[
+                    {"id":0,"x":1,"z":2,"is_cover":true,"neighbors":[1]},
+                    {"id":1,"x":3,"z":4,"neighbors":[0]}],"escape_routes":[1]}}]}
+                """;
+            await db.SaveChangesAsync();
+        });
+
+        var map = (await _analyst.GetFromJsonAsync<HeatmapDto>("/api/analytics/heatmap?mapCode=map01"))!.Map!;
+        map.Nodes.ShouldBe([new MapNodeDto(1, 2, true, false), new MapNodeDto(3, 4, false, true)]);
+        map.Edges.Single().ShouldBe([0, 1]);
+
+        // A version that was never published has no bundle to draw
+        (await _analyst.GetFromJsonAsync<HeatmapDto>($"/api/analytics/heatmap?mapCode=map01&contentVersionId={_versionB.Id}"))!.Map.ShouldBeNull();
+    }
+
+    [DbFact]
     public async Task Funnel_FollowsObjectivesToMissionResult()
     {
         var funnel = (await _analyst.GetFromJsonAsync<FunnelDto>("/api/analytics/funnel"))!;

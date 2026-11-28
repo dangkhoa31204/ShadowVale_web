@@ -47,4 +47,16 @@ public class GameContentRepository(ShadowValeDbContext context) : IGameContentRe
             .OrderByDescending(v => v.VersionNo)
             .Select(v => new PublishedVersionRow(v.Id, v.VersionNo, v.Label, v.PublishedAt!.Value, v.Status == ContentStatus.Published))
             .ToListAsync(ct);
+
+    public async Task<string?> GetMapNavGraphAsync(Guid? versionId, string mapCode, CancellationToken ct = default)
+    {
+        var rows = await context.Database.SqlQuery<string>($"""
+            SELECT (m.value -> 'nav_graph')::text AS "Value"
+            FROM shadowvale.content_versions v, jsonb_array_elements(v.bundle -> 'maps') AS m(value)
+            WHERE v.bundle IS NOT NULL AND v.published_at IS NOT NULL
+              AND (({versionId}::uuid IS NULL AND v.status = 'Published') OR v.id = {versionId}::uuid)
+              AND m.value ->> 'code' = {mapCode}
+            """).ToListAsync(ct);
+        return rows.FirstOrDefault();
+    }
 }

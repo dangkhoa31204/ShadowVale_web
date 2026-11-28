@@ -33,4 +33,7 @@ public interface IGameContentRepository
 
     // Every version that was published at some point, newest first: the content versions telemetry can refer to
     Task<IReadOnlyList<PublishedVersionRow>> GetEverPublishedVersionsAsync(CancellationToken ct = default);
+
+    // maps[].nav_graph (raw JSON) of a map in the live version, or in an ever-published version when given
+    Task<string?> GetMapNavGraphAsync(Guid? versionId, string mapCode, CancellationToken ct = default);
 }

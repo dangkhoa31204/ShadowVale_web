@@ -27,6 +27,7 @@ import { errorMessage } from '../../services/api/errors';
 import { editorFieldErrors } from './apiFieldErrors';
 import type { EnumsDto } from '../../services/api/contracts';
 import { isExistingRecord, recordEditorFields } from './recordFieldPolicy';
+import { codeAfterRename } from './codeSuggestion';
 import { ItemStatsEditor, SkillLevelsEditor } from './StructuredContentEditors';
 import { skillColumns, structuredContentErrors } from './structuredContent';
 import { GameRulesEditor } from './GameRulesEditor';
@@ -357,7 +358,15 @@ function RecordEditor({ collection, bundle, savedBundle, catalog, record, savedR
     if (!editable || definitions.find(field => field.key === key)?.readOnly) return;
     if (key === 'skill_type' || key === 'item_type') fieldErrors.current = {};
     report(key, '');
-    onChange({ ...record, [key]: value });
+    const next = { ...record, [key]: value };
+    // A new record's code follows its name until the designer types one (locked once saved)
+    if (!existing && (key === 'name' || key === 'title') && typeof value === 'string' && typeof record.code === 'string' && collectionIdentity[collection].includes('code')) {
+      // Every other record's code: the list holds this record too (once, under its current code)
+      const others = bundle[collection].map(row => String(row.code ?? ''));
+      others.splice(others.indexOf(record.code), 1);
+      next.code = codeAfterRename(record.code, String(record[key] ?? ''), value, others, collection.replace(/s$/, ''));
+    }
+    onChange(next);
   }
   const definitions = recordEditorFields(collection, isDemoMode ? schemaFields[collection] : apiFields(collection, enums), existing);
   const isKnife = collection === 'weapons' && record.item_code === 'knife' && record.weapon_class === 'melee';
@@ -385,6 +394,7 @@ function RecordEditor({ collection, bundle, savedBundle, catalog, record, savedR
   const routePointCount = Array.isArray(record.patrol_route) ? record.patrol_route.length : 0;
   return <><div className="sv-record-title"><div><span className="sv-eyebrow">{(collections.find(item => item.key === collection)?.label || '')}</span><h2>{recordLabel(collection, record, bundle)}</h2></div><span className="sv-mono">{recordIdentity(collection, record)}</span></div>
     {editable && existing && <p className="sv-key-lock-note sv-field-help"><Icon name="lock" />Key fields are locked for existing records.</p>}
+    {editable && !existing && collectionIdentity[collection].includes('code') && <p className="sv-field-help">The code follows the name until you edit it. It is what the game looks this record up by, so it is locked after the first save.</p>}
     {collection === 'maps' && Object.hasOwn(bundledLayoutPresets, mapCode) &&
       <MapDifficultyEditor key={mapCode} mapCode={mapCode} layout={record.layout} savedLayout={savedRecord?.layout} editable={editable}
         onChange={value => field('layout', value)} onError={report} errors={serverErrors} />}

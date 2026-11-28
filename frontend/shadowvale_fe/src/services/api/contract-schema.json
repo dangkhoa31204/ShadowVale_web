@@ -1842,6 +1842,45 @@
         "items": {
           "$ref": "#/components/schemas/HeatCellDto"
         }
+      },
+      "map": {
+        "oneOf": [
+          {
+            "type": "null"
+          },
+          {
+            "$ref": "#/components/schemas/HeatmapMapDto"
+          }
+        ]
+      }
+    }
+  },
+  "HeatmapMapDto": {
+    "required": [
+      "nodes",
+      "edges"
+    ],
+    "type": "object",
+    "properties": {
+      "nodes": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/MapNodeDto"
+        }
+      },
+      "edges": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
       }
     }
   },
@@ -2307,6 +2346,39 @@
       "containerTag": {
         "maxLength": 50,
         "type": "string"
+      }
+    }
+  },
+  "MapNodeDto": {
+    "required": [
+      "x",
+      "z",
+      "cover",
+      "escape"
+    ],
+    "type": "object",
+    "properties": {
+      "x": {
+        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+        "type": [
+          "number",
+          "string"
+        ],
+        "format": "double"
+      },
+      "z": {
+        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+        "type": [
+          "number",
+          "string"
+        ],
+        "format": "double"
+      },
+      "cover": {
+        "type": "boolean"
+      },
+      "escape": {
+        "type": "boolean"
       }
     }
   },
