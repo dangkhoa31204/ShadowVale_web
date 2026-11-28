@@ -95,7 +95,8 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
   const [category, setCategory] = useState<CollectionKey>('weapons'), [selected, setSelected] = useState(0);
   const [editingRules, setEditingRules] = useState(false), [tradeMapCode, setTradeMapCode] = useState('map01');
   const [dirty, setDirty] = useState(false), [parseError, setParseError] = useState(''), [search, setSearch] = useState('');
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => (dirty || !!parseError) && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search));
+  const deletingDraft = useRef(false);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => !deletingDraft.current && (dirty || !!parseError) && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search));
   const [apiError, setApiError] = useState('');
   const [serverFields, setServerFields] = useState<Record<string, string>>({});
   const validate = useMutation({
@@ -237,12 +238,33 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
       setDirty(false);
     } catch (error) { setApiError(errorMessage(error)); setServerFields(editorFieldErrors(error, bundle)); }
   }
+  async function deleteDraft() {
+    const discard = dirty || !!parseError;
+    const approved = await confirm({
+      title: 'Delete this draft?',
+      description: 'Draft #' + draft.version_no + ' will be removed from Content authoring.' + (discard ? ' Unsaved edits will be discarded.' : ''),
+      action: 'Delete draft',
+      destructive: true,
+    });
+    if (!approved) return;
+
+    deletingDraft.current = true;
+    setApiError('');
+    try {
+      await execute({ type: 'deleteDraft', id: draft.id, revision: draft.revision });
+      navigate('/admin/content', { replace: true });
+    } catch (error) {
+      deletingDraft.current = false;
+      setApiError(errorMessage(error));
+    }
+  }
   return <div className="sv-editor">
     <AlertDialog open={blocker.state === 'blocked'} onOpenChange={open => { if (!open) blocker.reset?.(); }}>
       <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Leave unsaved changes?</AlertDialogTitle><AlertDialogDescription>Save this version or discard your changes.</AlertDialogDescription></AlertDialogHeader>
         <AlertDialogFooter><AlertDialogCancel>Keep editing</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => blocker.proceed?.()}>Discard &amp; leave</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
     </AlertDialog>
     <div className="sv-editor-toolbar"><div><Status value={draft.status} /><span className="sv-mono">Revision {draft.revision}</span>{dirty && <span className="sv-unsaved">Unsaved changes</span>}</div><div>
+      {owner && draft.status === 'draft' && <Button variant="outline" className="text-destructive" disabled={busy || validate.isPending || completeImport.isPending} onClick={() => void deleteDraft()}><Icon name="delete" />Delete draft</Button>}
       {!isDemoMode && draft.status === 'rejected' && owner && <Button variant="outline" disabled={busy} onClick={()=>void execute({type:'createDraft',title:label+' revision',label:label+' revision',sourceReleaseId:draft.id}).then(workspace=>navigate('/admin/content/'+workspace.drafts[0].id)).catch(()=>{})}>Clone returned version</Button>}
       {isDemoMode && draft.status === 'rejected' && owner && <Button disabled={busy} onClick={() => { void execute({ type: 'editRejectedDraft', id: draft.id, revision: draft.revision }).catch(() => {}); }}><Icon name="edit" />Resume draft</Button>}
       {editable && <>{!isDemoMode && <Button variant="outline" disabled={busy || validate.isPending || dirty || !!parseError || draft.status === 'rejected'} onClick={() => validate.mutate()}>{validate.isPending && <Spinner />}Validate saved content</Button>}<Button variant="outline" disabled={busy || !dirty || !!parseError || !label.trim()} onClick={() => save()}><Icon name="save" />Save draft</Button><Button disabled={busy || (!isDemoMode && draft.status === 'rejected' && !dirty)} aria-describedby={showValidation && submitErrors.length ? 'content-submit-errors' : undefined} onClick={() => save(true)}><Icon name="send" />Submit for review</Button></>}
@@ -436,17 +458,15 @@ export function ContentPage({ embedded = false }: { embedded?: boolean }) {
   const { state, execute, busy, reload } = useWorkspace(), { user } = useAuth();
   const { draftId } = useParams(), navigate = useNavigate();
   const [newLabel, setNewLabel] = useState(''), [creating, setCreating] = useState(false);
-  const [resumeId, setResumeId] = useState<string>();
+  const [pendingImportId, setResumeId] = useState<string>();
+  const resumeId = state.drafts.some(draft => draft.id === pendingImportId && draft.status === 'archived') ? undefined : pendingImportId;
   const createDraft = useMutation({
     mutationFn: async (label: string) => {
       if (isDemoMode) {
         const next = await execute({ type: 'createDraft', title: label, label });
         return next.drafts[0].id;
       }
-      const source = await gameCatalogApi.get();
-      if (!source.authoringBundle) throw new Error('Unity source content is unavailable. Try again when the snapshot is ready.');
-      const id = await contentApi.importUnity(source.authoringBundle, source.sourceHash, resumeId, label);
-      setResumeId(id);
+      const id = await contentApi.createAuthoringDraft(label, resumeId);
       await reload();
       return id;
     },
@@ -471,9 +491,11 @@ export function ContentPage({ embedded = false }: { embedded?: boolean }) {
   return <div className="sv-page">{embedded ? <div className="flex justify-end">{createAction}</div> : <PageHeading title="Content management" description="Edit game balancing and content tables." action={createAction} />}
     {creating && <form className="sv-panel flex flex-wrap items-end gap-3 p-5" onSubmit={create}>
       <Field className="min-w-60 flex-1"><FieldLabel htmlFor="new-version-label">Draft name</FieldLabel><Input id="new-version-label" required autoFocus maxLength={200} disabled={createDraft.isPending || !!resumeId} value={newLabel} onChange={event => setNewLabel(event.target.value)} placeholder="e.g. Map 02 balance pass" /></Field>
-      <Button disabled={busy || createDraft.isPending || !newLabel.trim()}>{createDraft.isPending ? <><Spinner />{isDemoMode ? 'Creating draft…' : 'Loading Unity content…'}</> : resumeId ? 'Retry import' : 'Create draft'}</Button>
+      <Button disabled={busy || createDraft.isPending || !newLabel.trim()}>{createDraft.isPending ? <><Spinner />Creating draft…</> : resumeId ? 'Retry import' : 'Create draft'}</Button>
       <Button variant="outline" type="button" disabled={createDraft.isPending} onClick={() => setCreating(false)}>Close</Button>
-      {!isDemoMode && <p className="basis-full text-sm text-muted-foreground">New drafts start with the current Unity snapshot.</p>}
+      <p className="basis-full text-sm text-muted-foreground">{state.activeReleaseId
+        ? 'New drafts copy the content of the currently published version.'
+        : 'New drafts use Unity Catalog until the first version is published.'}</p>
       {createDraft.error && <p role="alert" className="basis-full whitespace-pre-wrap text-sm text-destructive">{errorMessage(createDraft.error)}</p>}
     </form>}
     <div className="sv-draft-picker">{drafts.map(draft => <Link key={draft.id} to={'/admin/content/' + draft.id} className={selected?.id === draft.id ? 'is-active' : ''}><span>#{draft.version_no} · {draft.label || draft.title}</span><Status value={draft.status} /></Link>)}</div>
