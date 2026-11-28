@@ -18,28 +18,36 @@ import { NumericControl } from '../shared/NumericControl';
 import { ComparisonPanel, GameplayPanels, MetricTiles, MetricsTable, ScalabilityTable } from './AnalyticsDashboardPanels';
 import { familyNames, mapNames, num } from './analyticsPresentation';
 import { SolverLatencyScatter } from './TelemetryCharts';
+import { mapImage } from './mapImages';
 type Gameplay=Awaited<ReturnType<typeof analyticsApi.gameplay>>;
 type Data={gameplay?:Gameplay;heatmap?:HeatmapDto;comparison?:AiComparisonRowDto[]};
 function Heatmap({data}:{data:HeatmapDto}){
   const map=data.map,nodes=map?.nodes.map(n=>({x:Number(n.x),z:Number(n.z),cover:n.cover,escape:n.escape}))??[];
   if(!data.cells.length&&!nodes.length)return <Empty title="No spatial events"/>;
   const size=Number(data.cellSize),cells=data.cells.map(c=>({x:Number(c.x),y:Number(c.y),count:Number(c.count)}));
-  // The map's nav graph (world X/Z, same axes as the cells) sets the frame so cells can be placed on the map
+  // The map's picture and nav graph (world X/Z, same axes as the cells) set the frame so cells sit on the map
+  const image=mapImage(data.mapCode);
   const xs=[...cells.flatMap(c=>[c.x,c.x+size]),...nodes.map(n=>n.x)],zs=[...cells.flatMap(c=>[c.y,c.y+size]),...nodes.map(n=>n.z)];
-  const pad=size,minX=Math.min(...xs)-pad,minZ=Math.min(...zs)-pad,width=Math.max(size,Math.max(...xs)-minX+pad),height=Math.max(size,Math.max(...zs)-minZ+pad);
+  const pad=image?0:size;
+  const minX=Math.min(...xs,...(image?[image.minX]:[]))-pad,maxX=Math.max(...xs,...(image?[image.maxX]:[]))+pad;
+  const minZ=Math.min(...zs,...(image?[image.minZ]:[]))-pad,maxZ=Math.max(...zs,...(image?[image.maxZ]:[]))+pad;
+  const width=Math.max(size,maxX-minX),height=Math.max(size,maxZ-minZ);
   const dot=Math.max(width,height)/320,max=Math.max(1,...cells.map(c=>c.count));
   const edges=map?.edges.map(e=>[Number(e[0]),Number(e[1])]).filter(([a,b])=>nodes[a]&&nodes[b])??[];
+  // On the picture the graph is drawn in white so it stays readable over grass, water and roofs
+  const line=image?'#fff':'var(--muted-foreground)';
   // Sequential: one hue, opacity grows with the event count.
   const hotspots = [...cells].sort((a, b) => b.count - a.count).slice(0, 10);
   return <div className="grid gap-3 px-6 pb-6">
     <svg role="img" aria-label={"Difficulty heatmap for "+data.mapCode} viewBox={`${minX} ${-minZ-height} ${width} ${height}`} className="h-120 w-full rounded-lg bg-muted">
-      {edges.length>0&&<path d={edges.map(([a,b])=>`M${nodes[a].x} ${-nodes[a].z}L${nodes[b].x} ${-nodes[b].z}`).join('')} fill="none" stroke="var(--muted-foreground)" strokeOpacity={0.3} strokeWidth={1} vectorEffect="non-scaling-stroke"/>}
-      {nodes.filter(n=>n.cover).map((n,i)=><circle key={'c'+i} cx={n.x} cy={-n.z} r={dot} fill="var(--muted-foreground)" fillOpacity={0.55}/>)}
-      {cells.map(c => <rect key={c.x+':'+c.y} x={c.x} y={-c.y-size} width={size} height={size} fill="var(--chart-3)" fillOpacity={0.25+0.7*c.count/max} stroke="var(--muted)" strokeWidth={0.5} vectorEffect="non-scaling-stroke"><title>X {c.x}, Z {c.y}: {c.count} events</title></rect>)}
-      {nodes.filter(n=>n.escape).map((n,i)=><circle key={'e'+i} cx={n.x} cy={-n.z} r={dot*2.2} fill="none" stroke="var(--foreground)" strokeWidth={1.5} vectorEffect="non-scaling-stroke"><title>Exit · X {num(n.x)}, Z {num(n.z)}</title></circle>)}
+      {image&&<image href={image.url} x={image.minX} y={-image.maxZ} width={image.maxX-image.minX} height={image.maxZ-image.minZ} preserveAspectRatio="none"/>}
+      {edges.length>0&&<path d={edges.map(([a,b])=>`M${nodes[a].x} ${-nodes[a].z}L${nodes[b].x} ${-nodes[b].z}`).join('')} fill="none" stroke={line} strokeOpacity={image?0.12:0.3} strokeWidth={1} vectorEffect="non-scaling-stroke"/>}
+      {nodes.filter(n=>n.cover).map((n,i)=><circle key={'c'+i} cx={n.x} cy={-n.z} r={dot} fill={line} fillOpacity={image?0.7:0.55}/>)}
+      {cells.map(c => <rect key={c.x+':'+c.y} x={c.x} y={-c.y-size} width={size} height={size} fill="var(--chart-3)" fillOpacity={0.35+0.6*c.count/max} stroke="#fff" strokeOpacity={0.6} strokeWidth={0.5} vectorEffect="non-scaling-stroke"><title>X {c.x}, Z {c.y}: {c.count} events</title></rect>)}
+      {nodes.filter(n=>n.escape).map((n,i)=><circle key={'e'+i} cx={n.x} cy={-n.z} r={dot*2.2} fill="none" stroke={image?'#fff':'var(--foreground)'} strokeWidth={1.5} vectorEffect="non-scaling-stroke"><title>Exit · X {num(n.x)}, Z {num(n.z)}</title></circle>)}
     </svg>
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-      <span className="flex items-center gap-2">Fewer<span className="h-2 w-24 rounded-sm bg-linear-to-r from-chart-3/25 to-chart-3/95"/>{max} events per cell</span>
+      <span className="flex items-center gap-2">Fewer<span className="h-2 w-24 rounded-sm bg-linear-to-r from-chart-3/35 to-chart-3/95"/>{max} events per cell</span>
       {nodes.length>0&&<>
         <span className="flex items-center gap-1.5"><span className="h-px w-4 bg-muted-foreground/60"/>Walkable path</span>
         <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-muted-foreground"/>Cover</span>
