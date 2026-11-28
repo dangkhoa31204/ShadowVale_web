@@ -4,6 +4,7 @@ import { errorMessage, statusOf } from '../../services/api/errors';
 import type { ContentVersionDto, ContentVersionDetailsDto, EnumsDto, ContentValidationResultDto, ContentComparisonDto, ContentPublicationDto } from '../../services/api/contracts';
 import { resources, draftFromApi, editorToEntities, entitiesToEditor, emptyBundle, importToVersion, validateEditor, type Entity, type EntitySet } from './apiModel';
 import { canonical, planSave, runSavePlan, payload } from './savePlan';
+import { gameCatalogApi } from './gameCatalogApi';
 import type { Command, ContentBundle, Draft, Workspace } from './types';
 export interface Page<T> { items:T[]; page:number; pageSize:number; totalCount:number; totalPages:number }
 export async function allPages<T>(read:(page:number)=>Promise<Page<T>>):Promise<T[]> {
@@ -43,7 +44,24 @@ export class UnityImportError extends Error {
     this.draftId=draftId;
   }
 }
+async function publishedVersion() {
+  const { data } = await axiosClient.get<Page<ContentVersionDto>>(root, { params: { status: 'Published', page: 1, pageSize: 1 } });
+  return data.items.find(version => version.status === 'Published');
+}
+
+async function createVersion(label: string, changelog: string, parentVersionId: string | null) {
+  return (await axiosClient.post<ContentVersionDto>(root, { label, changelog, parentVersionId, schemaVersion: '1.0' })).data;
+}
+
 export const contentApi={
+  async createAuthoringDraft(label: string, pendingUnityImportId?: string): Promise<string> {
+    const published = await publishedVersion();
+    if (published) return (await createVersion(label, '', published.id)).id;
+
+    const source = await gameCatalogApi.get();
+    if (!source.authoringBundle) throw new Error('Unity source content is unavailable. Try again when the snapshot is ready.');
+    return this.importUnity(source.authoringBundle, source.sourceHash, pendingUnityImportId, label);
+  },
   async importUnity(source:ContentBundle,sourceHash:string,existingId?:string,label?:string):Promise<string>{
     const errors=validateEditor(source);
     if(errors.length)throw new Error('Unity source is invalid: '+errors.slice(0,5).join('; '));
@@ -52,7 +70,7 @@ export const contentApi={
       const changelog=unityImportNote(sourceHash);
       const previous=existingId?await this.details(existingId):null;
       const version=previous?.version??
-        (await axiosClient.post<ContentVersionDto>(root,{label:label?.trim() || 'Unity import '+sourceHash.slice(0,12),changelog,parentVersionId:null,schemaVersion:'1.0'})).data;
+        await createVersion(label?.trim() || 'Unity import ' + sourceHash.slice(0, 12), changelog, null);
       id=version.id;
       if(version.status!=='Draft'||version.submittedAt||!isUnityImport(version.changelog,sourceHash))throw new Error('Choose an unsubmitted Draft created from Unity Catalog.');
       if(existingId && version.authoredById!==storageService.getUser()?.id)throw new Error('Only the author can resume this Unity import.');
@@ -153,8 +171,8 @@ export const contentApi={
   async execute(command:Command):Promise<Workspace>{
     let createdId:string|undefined;
     if(command.type==='createDraft'){
-      const published=(await this.versions()).find(v=>v.status==='Published');
-      createdId=(await axiosClient.post<ContentVersionDto>(root,{label:command.label||command.title,changelog:command.changelog||'',parentVersionId:command.sourceReleaseId||published?.id||null,schemaVersion:'1.0'})).data.id;
+      const parentId = command.sourceReleaseId ?? (await publishedVersion())?.id ?? null;
+      createdId = (await createVersion(command.label || command.title, command.changelog || '', parentId)).id;
     }else if(command.type==='saveDraft'){
       await this.save(command.id,command.bundle,command.label||command.title,command.changelog||'');
     }else if(command.type==='deleteDraft'){

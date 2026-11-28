@@ -243,6 +243,9 @@ test('Unity import rebinds version identities and resumes a partial Draft withou
    v.changelog=body(c).changelog;
    return ok(c,v,201);
   }
+  if(c.url==='/game-catalog')return ok(c,{authoringBundle:source,sourceHash:'source-hash'});
+  if(c.url==='/content-versions'&&c.method==='get'&&c.params.status==='Published')
+   return ok(c,{items:[],totalPages:0});
   if(c.url==='/content-versions'&&c.method==='get'){
    assert.equal(c.params.status,'Draft');
    return ok(c,{items:[v],totalPages:1});
@@ -261,7 +264,7 @@ test('Unity import rebinds version identities and resumes a partial Draft withou
   }
   throw new Error('Unexpected request '+c.method+' '+c.url);
  };
- await assert.rejects(api.contentApi.importUnity(source,'source-hash',undefined,'  Fresh Unity balance pass  '),e=>e.draftId===v.id&&/Saved: items\/ammo_small/.test(e.message));
+ await assert.rejects(api.contentApi.createAuthoringDraft('Fresh Unity balance pass'),e=>e.draftId===v.id&&/Saved: items\/ammo_small/.test(e.message));
  assert.deepEqual(api.missingUnityContent(source,api.entitiesToEditor(v,data)),['items/rifle','maps/map_01']);
  data.items[0].name='Edited after interrupted import';
  const id=await api.contentApi.importUnity(source,'source-hash',v.id);
@@ -272,6 +275,23 @@ test('Unity import rebinds version identities and resumes a partial Draft withou
  assert.equal(id,v.id);assert.equal(calls.filter(c=>c.method==='post'&&c.url==='/content-versions').length,1);
  assert.equal(data.items.filter(i=>i.code==='ammo_small').length,1);
  assert.ok(!calls.some(c=>/\/(validate|submit|approve|publish)$/.test(c.url)));
+});
+
+test('new authoring drafts clone the live parent without reading Unity defaults', async () => {
+ const live = {...version, id:'live-version', versionNo:23, status:'Published', publishedAt:version.updatedAt};
+ const draft = {...version, id:'next-draft', versionNo:24, parentVersionId:live.id};
+ handler = c => {
+  assert.equal(c.url,'/content-versions');
+  if (c.method === 'get') {
+   assert.deepEqual(c.params,{status:'Published',page:1,pageSize:1});
+   return ok(c,{items:[live],totalPages:1});
+  }
+  assert.equal(c.method,'post');
+  assert.deepEqual(body(c),{label:'Balance pass',changelog:'',parentVersionId:live.id,schemaVersion:'1.0'});
+  return ok(c,draft,201);
+ };
+ assert.equal(await api.contentApi.createAuthoringDraft('Balance pass','old-unity-import'),draft.id);
+ assert.deepEqual(calls.map(c=>c.method),['get','post']);
 });
 
 test('map rules have one authoring home and update only their owning map', () => {

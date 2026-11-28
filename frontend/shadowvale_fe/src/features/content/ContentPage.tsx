@@ -456,10 +456,7 @@ export function ContentPage({ embedded = false }: { embedded?: boolean }) {
         const next = await execute({ type: 'createDraft', title: label, label });
         return next.drafts[0].id;
       }
-      const source = await gameCatalogApi.get();
-      if (!source.authoringBundle) throw new Error('Unity source content is unavailable. Try again when the snapshot is ready.');
-      const id = await contentApi.importUnity(source.authoringBundle, source.sourceHash, resumeId, label);
-      setResumeId(id);
+      const id = await contentApi.createAuthoringDraft(label, resumeId);
       await reload();
       return id;
     },
@@ -484,9 +481,11 @@ export function ContentPage({ embedded = false }: { embedded?: boolean }) {
   return <div className="sv-page">{embedded ? <div className="flex justify-end">{createAction}</div> : <PageHeading title="Content management" description="Edit game balancing and content tables." action={createAction} />}
     {creating && <form className="sv-panel flex flex-wrap items-end gap-3 p-5" onSubmit={create}>
       <Field className="min-w-60 flex-1"><FieldLabel htmlFor="new-version-label">Draft name</FieldLabel><Input id="new-version-label" required autoFocus maxLength={200} disabled={createDraft.isPending || !!resumeId} value={newLabel} onChange={event => setNewLabel(event.target.value)} placeholder="e.g. Map 02 balance pass" /></Field>
-      <Button disabled={busy || createDraft.isPending || !newLabel.trim()}>{createDraft.isPending ? <><Spinner />{isDemoMode ? 'Creating draft…' : 'Loading Unity content…'}</> : resumeId ? 'Retry import' : 'Create draft'}</Button>
+      <Button disabled={busy || createDraft.isPending || !newLabel.trim()}>{createDraft.isPending ? <><Spinner />Creating draft…</> : resumeId ? 'Retry import' : 'Create draft'}</Button>
       <Button variant="outline" type="button" disabled={createDraft.isPending} onClick={() => setCreating(false)}>Close</Button>
-      {!isDemoMode && <p className="basis-full text-sm text-muted-foreground">New drafts start with the current Unity snapshot.</p>}
+      <p className="basis-full text-sm text-muted-foreground">{state.activeReleaseId
+        ? 'New drafts copy the content of the currently published version.'
+        : 'New drafts use Unity Catalog until the first version is published.'}</p>
       {createDraft.error && <p role="alert" className="basis-full whitespace-pre-wrap text-sm text-destructive">{errorMessage(createDraft.error)}</p>}
     </form>}
     <div className="sv-draft-picker">{drafts.map(draft => <Link key={draft.id} to={'/admin/content/' + draft.id} className={selected?.id === draft.id ? 'is-active' : ''}><span>#{draft.version_no} · {draft.label || draft.title}</span><Status value={draft.status} /></Link>)}</div>
