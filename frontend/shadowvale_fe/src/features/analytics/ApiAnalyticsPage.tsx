@@ -112,7 +112,7 @@ export function ApiAnalyticsPage(){
         <Field><FieldLabel htmlFor="an-from">From</FieldLabel><Input id="an-from" type="date" value={from} onChange={e=>setFrom(e.target.value)}/></Field>
         <Field><FieldLabel htmlFor="an-to">To</FieldLabel><Input id="an-to" type="date" value={to} onChange={e=>setTo(e.target.value)}/></Field>
         <Field><FieldLabel htmlFor="an-version">Content version</FieldLabel><NativeSelect id="an-version" className="w-full" value={version} onChange={e=>setVersion(e.target.value)}><NativeSelectOption value="">All versions</NativeSelectOption>{versions.data?.map(v=><NativeSelectOption key={v.id} value={v.id}>#{v.versionNo} · {v.label}{v.isLive?' (live)':''}</NativeSelectOption>)}</NativeSelect></Field>
-        <Field><FieldLabel htmlFor="an-map">Map code</FieldLabel><Input id="an-map" value={map} onChange={e=>setMap(e.target.value)} list="analytics-map-codes" placeholder="All maps"/><datalist id="analytics-map-codes">{Object.entries(mapNames).map(([code, name]) => <option key={code} value={code}>{name}</option>)}</datalist></Field>
+        <Field><FieldLabel htmlFor="an-map">Map</FieldLabel><NativeSelect id="an-map" className="w-full" value={map} onChange={e=>setMap(e.target.value)}><NativeSelectOption value="">All maps</NativeSelectOption>{Object.entries(mapNames).map(([code, name]) => <NativeSelectOption key={code} value={code}>{name} ({code})</NativeSelectOption>)}</NativeSelect></Field>
         </div>
         <details className="border-t pt-3">
           <summary className="cursor-pointer text-sm font-medium">Solver filters</summary>
