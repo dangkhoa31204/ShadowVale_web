@@ -21,20 +21,37 @@ import { SolverLatencyScatter } from './TelemetryCharts';
 type Gameplay=Awaited<ReturnType<typeof analyticsApi.gameplay>>;
 type Data={gameplay?:Gameplay;heatmap?:HeatmapDto;comparison?:AiComparisonRowDto[]};
 function Heatmap({data}:{data:HeatmapDto}){
-  if(!data.cells.length)return <Empty title="No spatial events"/>;
-  const size=Number(data.cellSize),minX=Math.min(...data.cells.map(c=>Number(c.x))),minY=Math.min(...data.cells.map(c=>Number(c.y)));
-  const width=Math.max(size,Math.max(...data.cells.map(c=>Number(c.x)))-minX+size),height=Math.max(size,Math.max(...data.cells.map(c=>Number(c.y)))-minY+size);
-  const max=Math.max(1,...data.cells.map(c=>Number(c.count)));
+  const map=data.map,nodes=map?.nodes.map(n=>({x:Number(n.x),z:Number(n.z),cover:n.cover,escape:n.escape}))??[];
+  if(!data.cells.length&&!nodes.length)return <Empty title="No spatial events"/>;
+  const size=Number(data.cellSize),cells=data.cells.map(c=>({x:Number(c.x),y:Number(c.y),count:Number(c.count)}));
+  // The map's nav graph (world X/Z, same axes as the cells) sets the frame so cells can be placed on the map
+  const xs=[...cells.flatMap(c=>[c.x,c.x+size]),...nodes.map(n=>n.x)],zs=[...cells.flatMap(c=>[c.y,c.y+size]),...nodes.map(n=>n.z)];
+  const pad=size,minX=Math.min(...xs)-pad,minZ=Math.min(...zs)-pad,width=Math.max(size,Math.max(...xs)-minX+pad),height=Math.max(size,Math.max(...zs)-minZ+pad);
+  const dot=Math.max(width,height)/320,max=Math.max(1,...cells.map(c=>c.count));
+  const edges=map?.edges.map(e=>[Number(e[0]),Number(e[1])]).filter(([a,b])=>nodes[a]&&nodes[b])??[];
   // Sequential: one hue, opacity grows with the event count.
-  const hotspots = [...data.cells].sort((a, b) => Number(b.count) - Number(a.count)).slice(0, 10);
+  const hotspots = [...cells].sort((a, b) => b.count - a.count).slice(0, 10);
   return <div className="grid gap-3 px-6 pb-6">
-    <svg role="img" aria-label={"Difficulty heatmap for "+data.mapCode} viewBox={`${minX} ${-minY-height} ${width} ${height}`} className="h-90 w-full rounded-lg bg-muted">
-      {data.cells.map(c => <rect key={c.x+':'+c.y} x={c.x} y={-Number(c.y)-size} width={size} height={size} fill="var(--chart-3)" fillOpacity={0.15+0.85*Number(c.count)/max} stroke="var(--muted)" strokeWidth={size*0.06}><title>X {c.x}, Z {c.y}: {c.count} events</title></rect>)}
+    <svg role="img" aria-label={"Difficulty heatmap for "+data.mapCode} viewBox={`${minX} ${-minZ-height} ${width} ${height}`} className="h-120 w-full rounded-lg bg-muted">
+      {edges.length>0&&<path d={edges.map(([a,b])=>`M${nodes[a].x} ${-nodes[a].z}L${nodes[b].x} ${-nodes[b].z}`).join('')} fill="none" stroke="var(--muted-foreground)" strokeOpacity={0.3} strokeWidth={1} vectorEffect="non-scaling-stroke"/>}
+      {nodes.filter(n=>n.cover).map((n,i)=><circle key={'c'+i} cx={n.x} cy={-n.z} r={dot} fill="var(--muted-foreground)" fillOpacity={0.55}/>)}
+      {cells.map(c => <rect key={c.x+':'+c.y} x={c.x} y={-c.y-size} width={size} height={size} fill="var(--chart-3)" fillOpacity={0.25+0.7*c.count/max} stroke="var(--muted)" strokeWidth={0.5} vectorEffect="non-scaling-stroke"><title>X {c.x}, Z {c.y}: {c.count} events</title></rect>)}
+      {nodes.filter(n=>n.escape).map((n,i)=><circle key={'e'+i} cx={n.x} cy={-n.z} r={dot*2.2} fill="none" stroke="var(--foreground)" strokeWidth={1.5} vectorEffect="non-scaling-stroke"><title>Exit · X {num(n.x)}, Z {num(n.z)}</title></circle>)}
     </svg>
-    <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground"><span>Low</span><span className="h-2 w-32 rounded-sm bg-linear-to-r from-chart-3/15 to-chart-3"/><span>{max} events per cell</span><span>· X increases right · Z increases up · {size} m cells</span></div>
-    <details className="rounded-lg border px-4 py-3 text-sm"><summary className="cursor-pointer font-medium">Highest event counts</summary>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+      <span className="flex items-center gap-2">Fewer<span className="h-2 w-24 rounded-sm bg-linear-to-r from-chart-3/25 to-chart-3/95"/>{max} events per cell</span>
+      {nodes.length>0&&<>
+        <span className="flex items-center gap-1.5"><span className="h-px w-4 bg-muted-foreground/60"/>Walkable path</span>
+        <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-muted-foreground"/>Cover</span>
+        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border-[1.5px] border-foreground"/>Exit</span>
+      </>}
+      <span>X increases right · Z increases up · {size} m cells</span>
+    </div>
+    {!nodes.length&&<p className="text-xs text-muted-foreground">The published content has no navigation graph for this map, so cells are shown without the map.</p>}
+    {!cells.length?<p className="text-sm text-muted-foreground">No events of this type in the selected range.</p>
+    :<details className="rounded-lg border px-4 py-3 text-sm"><summary className="cursor-pointer font-medium">Highest event counts</summary>
       <MetricsTable headers={['World X', 'World Z', 'Events']} rows={hotspots.map(cell => [num(cell.x), num(cell.y), num(cell.count)])}/>
-    </details>
+    </details>}
   </div>;
 }
 // The date inputs are local days; toISOString() would give the UTC day, a day behind before 07:00 in Vietnam
@@ -112,7 +129,7 @@ export function ApiAnalyticsPage(){
             { label: 'Events', value: num(data.heatmap.cells.reduce((sum, cell) => sum + Number(cell.count), 0)), note: data.heatmap.eventTypes.includes('player_death') ? 'Player deaths' : 'Player spotted events' },
             { label: 'Active cells', value: num(data.heatmap.cells.length), note: data.heatmap.cellSize + ' m grid' },
           ]} />
-          <Panel title="Difficulty heatmap" description="Event density by world position. Darker cells contain fewer events."><Heatmap data={data.heatmap}/></Panel>
+          <Panel title="Difficulty heatmap" description="Where events happen on the map. Stronger cells contain more events."><Heatmap data={data.heatmap}/></Panel>
         </>}
         {data.comparison&&<>
           <ComparisonPanel rows={data.comparison} />

@@ -300,6 +300,11 @@ export type HeatmapDto = {
   "cellSize": number | string;
   "eventTypes": Array<string>;
   "cells": Array<HeatCellDto>;
+  "map"?: null | HeatmapMapDto;
+};
+export type HeatmapMapDto = {
+  "nodes": Array<MapNodeDto>;
+  "edges": Array<Array<number | string>>;
 };
 export type HistogramBucketDto = {
   "from": number | string;
@@ -383,6 +388,12 @@ export type MapLootTableDto = {
 export type MapLootTableRequest = {
   "lootTableCode": string;
   "containerTag": string;
+};
+export type MapNodeDto = {
+  "x": number | string;
+  "z": number | string;
+  "cover": boolean;
+  "escape": boolean;
 };
 export type MapSummaryDto = {
   "id": string;

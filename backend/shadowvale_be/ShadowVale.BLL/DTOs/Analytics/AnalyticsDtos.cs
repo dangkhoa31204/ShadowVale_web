@@ -18,7 +18,14 @@ public sealed record OutcomeShareDto(string Outcome, long Sessions, double Share
 public sealed record DailyCountDto(DateOnly Day, long Sessions);
 
 // A-04: X / Y are the lower corner of the cell (world X / Z in metres)
-public sealed record HeatmapDto(string MapCode, int CellSize, IReadOnlyList<string> EventTypes, IReadOnlyList<HeatCellDto> Cells);
+public sealed record HeatmapDto(string MapCode, int CellSize, IReadOnlyList<string> EventTypes, IReadOnlyList<HeatCellDto> Cells,
+    HeatmapMapDto? Map = null);
+
+// The map's navigation graph from the content bundle, drawn under the cells so they can be placed on the map.
+// X and Z are world metres (the cells' X and Y); Edges are index pairs into Nodes.
+public sealed record HeatmapMapDto(IReadOnlyList<MapNodeDto> Nodes, IReadOnlyList<int[]> Edges);
+
+public sealed record MapNodeDto(double X, double Z, bool Cover, bool Escape);
 
 public sealed record HeatCellDto(double X, double Y, long Count);
 
