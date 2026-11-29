@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
+// Hien hop thoai co the dong.
 /** shadcn Dialog with the portal's sizes; it stays open while `busy` so a request is never orphaned. */
 export function Modal({ title, description, children, onClose, busy = false, wide = false, scrollable = false, eyebrow }: { title: string; description?: ReactNode; children: ReactNode; onClose: () => void; busy?: boolean; wide?: boolean; scrollable?: boolean; eyebrow?: string }) {
   return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>

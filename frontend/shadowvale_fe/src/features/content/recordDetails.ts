@@ -9,6 +9,7 @@ export const relatedSections = {
 
 export type RelatedSection = typeof relatedSections[keyof typeof relatedSections];
 
+// Luu khoang cach giua hai don dao vao item.
 export function setKnifeAttackInterval(bundle: ContentBundle, seconds: number): ContentBundle {
   return {
     ...bundle,
@@ -17,14 +18,17 @@ export function setKnifeAttackInterval(bundle: ContentBundle, seconds: number): 
   };
 }
 
+// Tim bang con cua nhom noi dung.
 export function relatedSection(collection: CollectionKey): RelatedSection | undefined {
   return relatedSections[collection as keyof typeof relatedSections];
 }
 
+// Thay cac dong con cua mot ban ghi.
 export function replaceRelatedRows(bundle: ContentBundle, section: RelatedSection, code: JsonValue, rows: ContentRecord[]): ContentBundle {
   return { ...bundle, [section.collection]: [...bundle[section.collection].filter(row => row[section.parentKey] !== code), ...rows] };
 }
 
+// Tinh xac suat roi theo trong so.
 export function lootChances(entries: ContentRecord[], layout: JsonValue | undefined, defaultOdds?: number[]): (number | null)[] {
   const rules = jsonObject(jsonObject(layout).game_rules);
   const odds = rules.tier_odds ?? defaultOdds;
@@ -52,11 +56,13 @@ const labels: Record<string, string> = {
   title: 'Tên nhiệm vụ', description: 'Mô tả nhiệm vụ',
 };
 
+// Lay nhan cho chi tiet lien quan.
 export function detailLabel(field: { key: string; label: string }) {
   return labels[field.key] ?? field.label;
 }
 
 
+// Lay thong so dich chi doc tu Unity.
 export function enemyReadOnly(code: string, field: string) {
   if (['m1_patrol', 'm1_camp_guard', 'm1_operation_guard', 'm1_commander'].includes(code)) return !['name', 'loot_table_code'].includes(field);
   if (code === 'boss_commander') return !['name', 'max_hp', 'move_speed', 'vision_range', 'vision_angle_deg'].includes(field);

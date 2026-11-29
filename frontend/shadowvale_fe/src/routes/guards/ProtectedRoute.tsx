@@ -9,6 +9,7 @@ interface ProtectedRouteProps {
   children?: React.ReactNode;
 }
 
+// Kiem tra dang nhap va quyen vao route.
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   allowedRoles,
   children,

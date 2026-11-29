@@ -10,6 +10,7 @@ import {
 } from './mapDifficulty';
 import type { JsonValue } from './types';
 
+// Hien anh xem truoc cua bo tri.
 function LayoutPreview({ preset, mapCode }: { preset: LayoutPreset; mapCode: string }) {
   return <div role="img" aria-label={'Sơ đồ cụm trang trí · ' + preset.name}
     className={'relative h-24 overflow-hidden rounded-md border ' + (mapCode === 'map01' ? 'bg-[#253a2b]' : 'bg-[#253b38]')}>
@@ -21,6 +22,7 @@ function LayoutPreview({ preset, mapCode }: { preset: LayoutPreset; mapCode: str
   </div>;
 }
 
+// Chinh do kho va bo tri theo muc.
 export function MapDifficultyEditor({ mapCode, layout, savedLayout, editable, onChange, onError, errors }: {
   mapCode: string; layout: JsonValue | undefined; savedLayout?: JsonValue; editable: boolean;
   onChange: (value: JsonValue) => void; onError: (key: string, message: string) => void;
@@ -28,6 +30,7 @@ export function MapDifficultyEditor({ mapCode, layout, savedLayout, editable, on
 }) {
   const { data, isPending, error } = useQuery({
     queryKey: ['game-catalog'],
+    // Tai du lieu tham chieu tu Unity.
     queryFn: ({ signal }) => gameCatalogApi.get(signal),
     staleTime: 60_000,
   });
@@ -37,6 +40,7 @@ export function MapDifficultyEditor({ mapCode, layout, savedLayout, editable, on
   const [selected, setSelected] = useState<DifficultyLevel>(difficulty.active_level);
   const [resetCounts, setResetCounts] = useState({ easy: 0, normal: 0, hard: 0 });
   const numericFields = ['guard_damage_percent', 'guard_vision_percent'] as const;
+  // Ghi gia tri vua chinh vao ban nhap.
   const edit = (level: DifficultyLevel, patch: Partial<DifficultyProfile>) =>
     onChange(withDifficulty(layout, {
       ...difficulty, levels: { ...difficulty.levels, [level]: { ...difficulty.levels[level], ...patch } },

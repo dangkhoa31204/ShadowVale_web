@@ -12,16 +12,18 @@ using ShadowVale.DAL.Repositories.Interfaces;
 
 namespace ShadowVale.BLL.Services;
 
+// Quan ly trang thai version va goi noi dung cho game.
 public class ContentVersionService(IContentVersionRepository versions, IContentBundleValidator validator,
     TimeProvider time) : IContentVersionService
 {
+    // Chuyen ban nhap hop le sang cho duyet.
     public async Task<ServiceResult<ContentVersionDto>> SubmitAsync(Guid id, SubmitContentVersionRequest request,
         CancellationToken ct = default)
     {
         var editable = await FindEditableAsync(id, request.Revision, ct);
         if (editable.Error is not null) return editable.Error;
         var version = editable.Data!;
-        // Recheck the validated snapshot rather than trusting a client-supplied status or bundle.
+        // Kiem tra lai goi noi dung truoc khi gui duyet.
         var error = await CheckReviewBundleAsync(version, ct);
         if (error is not null) return error;
         version.Status = ContentStatus.InReview;
@@ -34,12 +36,15 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         return saveError is not null ? saveError : ToDto(version);
     }
 
+    // Duyet ban dang cho review.
     public Task<ServiceResult<ContentVersionDto>> ApproveAsync(Guid id, ReviewContentVersionRequest request,
         Guid actorId, CancellationToken ct = default) => ReviewAsync(id, request, actorId, true, ct);
 
+    // Tra lai ban dang cho review.
     public Task<ServiceResult<ContentVersionDto>> RejectAsync(Guid id, ReviewContentVersionRequest request,
         Guid actorId, CancellationToken ct = default) => ReviewAsync(id, request, actorId, false, ct);
 
+    // Kiem tra revision va ghi ket qua duyet.
     private async Task<ServiceResult<ContentVersionDto>> ReviewAsync(Guid id, ReviewContentVersionRequest request,
         Guid actorId, bool approve, CancellationToken ct)
     {
@@ -62,6 +67,7 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         return saveError is not null ? saveError : ToDto(version);
     }
 
+    // Phat hanh ban da duoc Admin duyet.
     public async Task<ServiceResult<ContentVersionDto>> PublishAsync(Guid id, PublishContentVersionRequest request,
         Guid actorId, CancellationToken ct = default)
     {
@@ -77,12 +83,14 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
             return new ServiceError(ServiceErrorKind.Conflict, "CONTENT_VERSION_NOT_REVIEWED", "An Admin approval is required before publishing.");
         try
         {
+            // Ghi phat hanh, ban cu va lich su trong cung giao dich.
             await versions.PublishAsync(version, actorId, reason, time.GetUtcNow().UtcDateTime, ct);
         }
         catch (DbUpdateConcurrencyException) { return Changed(); }
         return ToDto(version);
     }
 
+    // Tim va phan trang lich su phat hanh.
     public async Task<ServiceResult<PagedResult<ContentPublicationDto>>> SearchPublicationsAsync(
         ContentPublicationQuery query, CancellationToken ct = default)
     {
@@ -95,6 +103,7 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
             query.Page, query.PageSize, total);
     }
 
+    // Phat hanh lai mot ban cu.
     public async Task<ServiceResult<ContentVersionDto>> RollbackAsync(Guid id, RollbackContentVersionRequest request,
         Guid actorId, CancellationToken ct = default)
     {
@@ -103,8 +112,7 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         var result = await FindInStatusAsync(id, request.Revision, ContentStatus.Archived, ct);
         if (result.Error is not null) return result.Error;
         var version = result.Data!;
-        // Archived also covers deleted drafts; only a version that was live before can go live again.
-        // Its stored bundle is served as it was approved, without revalidating against today's schema.
+        // Chi khoi phuc goi da tung phat hanh.
         if (version.PublishedAt is null || version.Bundle is null || version.BundleChecksum is null)
             return new ServiceError(ServiceErrorKind.Conflict, "CONTENT_VERSION_NEVER_PUBLISHED",
                 "Only a version that was published before can be rolled back to.");
@@ -116,6 +124,7 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         return ToDto(version);
     }
 
+    // Tra goi noi dung da qua kiem tra.
     public async Task<ServiceResult<string>> GetBundleAsync(Guid id, CancellationToken ct = default)
     {
         var version = await versions.GetByIdAsync(id, ct);
@@ -126,6 +135,7 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         return version.Bundle;
     }
 
+    // Tim version dung trang thai va revision.
     private async Task<ServiceResult<ContentVersion>> FindInStatusAsync(Guid id, long? revision,
         ContentStatus expected, CancellationToken ct)
     {
@@ -138,6 +148,7 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         return version;
     }
 
+    // Doi checksum va xac minh noi dung duyet.
     private async Task<ServiceError?> CheckReviewBundleAsync(ContentVersion version, CancellationToken ct)
     {
         var snapshot = await versions.GetSnapshotAsync(version.Id, ct);
@@ -149,9 +160,9 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         try { bundle = JsonNode.Parse(version.Bundle) as JsonObject; }
         catch (JsonException) { return Invalid("Bundle", "The stored bundle is not valid JSON."); }
         if (bundle is null) return Invalid("Bundle", "The stored bundle must be a JSON object.");
-        // jsonb changes formatting/key order when read: hash the canonical JSON, as validation does.
+        // Chuan hoa JSON truoc khi doi checksum.
         var canonical = CanonicalJson(bundle);
-        var checksum = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
+        var checksum = BundleChecksum(canonical);
         if (checksum != version.BundleChecksum || canonical != CanonicalJson(ContentBundleBuilder.Build(snapshot)))
             return Invalid("Bundle", "The bundle no longer matches the validated content. Validate and submit it again.");
         var errors = validator.Validate(bundle).Concat(ReferenceErrors(snapshot)).Distinct().ToArray();
@@ -160,6 +171,7 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
                 .ToDictionary(g => g.Key, g => g.Select(e => e.Message).ToArray()));
     }
 
+    // Tim va phan trang danh sach version.
     public async Task<ServiceResult<PagedResult<ContentVersionDto>>> SearchAsync(ContentVersionQuery query, CancellationToken ct = default)
     {
         ContentStatus? status = null;
@@ -176,6 +188,7 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         return new PagedResult<ContentVersionDto>(items.Select(ToDto).ToArray(), query.Page, query.PageSize, total);
     }
 
+    // Tai metadata va noi dung cua version.
     public async Task<ServiceResult<ContentVersionDetailsDto>> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
         var version = await versions.GetSnapshotAsync(id, ct);
@@ -183,6 +196,7 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         return new ContentVersionDetailsDto(ToDto(version), JsonSerializer.SerializeToElement(ContentBundleBuilder.Build(version)));
     }
 
+    // Tao ban nhap va sao chep version nguon.
     public async Task<ServiceResult<ContentVersionDto>> CreateAsync(CreateContentVersionRequest request, Guid actorId, CancellationToken ct = default)
     {
         var metadataError = CheckMetadata(request.Label, request.SchemaVersion);
@@ -209,6 +223,7 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         return ToDto(version);
     }
 
+    // Tinh khac biet giua hai version.
     public async Task<ServiceResult<ContentComparisonDto>> CompareAsync(Guid id, Guid targetId, CancellationToken ct = default)
     {
         if (id == Guid.Empty) return Invalid("id", "A non-empty source content version ID is required.");
@@ -224,6 +239,7 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
                 JsonNode.Parse(target.Bundle.GetRawText())!.AsObject()));
     }
 
+    // Cap nhat metadata va xoa ket qua kiem tra cu.
     public async Task<ServiceResult<ContentVersionDto>> UpdateAsync(Guid id, UpdateContentVersionRequest request, CancellationToken ct = default)
     {
         var metadataError = CheckMetadata(request.Label, request.SchemaVersion);
@@ -245,6 +261,7 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         return ToDto(version);
     }
 
+    // Kiem tra noi dung va tao goi kem checksum.
     public async Task<ServiceResult<ContentValidationResultDto>> ValidateAsync(Guid id, ValidateContentVersionRequest request, CancellationToken ct = default)
     {
         var editable = await FindEditableAsync(id, request.Revision, ct);
@@ -260,13 +277,13 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         version.ValidatedAt = validatedAt;
         version.ValidationErrors = JsonSerializer.Serialize(errors, JsonSerializerOptions.Web);
         version.Bundle = errors.Length == 0 ? CanonicalJson(bundle) : null;
-        version.BundleChecksum = version.Bundle == null ? null :
-            Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(version.Bundle)));
+        version.BundleChecksum = version.Bundle is null ? null : BundleChecksum(version.Bundle);
         var saveError = await SaveAsync(ct);
         if (saveError is not null) return saveError;
         return new ContentValidationResultDto(id, version.Revision, errors.Length == 0, validatedAt, version.BundleChecksum, errors);
     }
 
+    // Kiem tra ban nhap va revision truoc khi ghi.
     private async Task<ServiceResult<ContentVersion>> FindEditableAsync(Guid id, long? revision, CancellationToken ct)
     {
         if (revision == null || revision < 0) return Invalid("Revision", "Revision is required and cannot be negative.");
@@ -278,11 +295,13 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         return version;
     }
 
+    // Luu tru ban nhap cua chinh tac gia.
     public async Task<ServiceResult<bool>> DeleteAsync(Guid id, DeleteContentVersionRequest request, Guid actorId, CancellationToken ct = default)
     {
         var editable = await FindEditableAsync(id, request.Revision, ct);
         if (editable.Error is not null) return editable.Error;
         var version = editable.Data!;
+        // Khi xoa, van giu so version va noi dung.
         if (version.AuthoredById != actorId) return Missing(id);
         version.Status = ContentStatus.Archived;
         version.ArchivedAt = time.GetUtcNow().UtcDateTime;
@@ -292,18 +311,23 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         return true;
     }
 
+    // Luu du lieu va tra loi khi trung lan ghi.
     private async Task<ServiceError?> SaveAsync(CancellationToken ct)
     {
         try { await versions.SaveChangesAsync(ct); return null; }
         catch (DbUpdateConcurrencyException) { return Changed(); }
     }
 
+    // Tao loi xung dot revision.
     private static ServiceError Changed() => new(ServiceErrorKind.Conflict, "CONTENT_VERSION_CHANGED",
         "The content version changed. Reload it and retry with the latest revision.");
+    // Tao loi khong tim thay version.
     private static ServiceError Missing(Guid id) => new(ServiceErrorKind.NotFound, "CONTENT_VERSION_NOT_FOUND",
         $"ContentVersion '{id}' was not found.");
+    // Tao loi kiem tra theo truong.
     private static ServiceError Invalid(string field, string message) => new(ServiceErrorKind.Validation,
         "VALIDATION_FAILED", "One or more validation errors occurred.", new Dictionary<string, string[]> { [field] = [message] });
+    // Kiem tra ten va schema version.
     private static ServiceError? CheckMetadata(string label, string schemaVersion)
     {
         if (string.IsNullOrWhiteSpace(label) || label.Trim().Length > 200)
@@ -312,6 +336,7 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         return null;
     }
 
+    // Tim tham chieu noi dung khong hop le.
     private static IEnumerable<ContentValidationIssue> ReferenceErrors(ContentVersion version)
     {
         var rows = ContentBundleBuilder.ContentRows(version).ToArray();
@@ -324,16 +349,17 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
                         "Reference belongs to another content version or is missing.");
     }
 
+    // Chuyen version sang du lieu tra ve.
     private static ContentVersionDto ToDto(ContentVersion v) => new(v.Id, v.VersionNo, v.Label, v.Changelog,
         v.ParentVersionId, v.Status.ToString(), v.Revision, v.SchemaVersion, v.AuthoredById,
         v.CreatedAt, v.UpdatedAt, v.ValidatedAt, v.BundleChecksum,
         v.ValidationErrors == null ? [] : JsonSerializer.Deserialize<ContentValidationIssue[]>(v.ValidationErrors, JsonSerializerOptions.Web) ?? [],
         v.SubmittedAt, v.ReviewedById, v.ReviewedAt, v.ReviewNote, v.PublishedById, v.PublishedAt);
 
-    // Copy scalar content, generate new identities and remap every FK into the new snapshot.
-    // Navigation properties are reconstructed by EF relationship fixup when the rows are added.
+    // Sao chep ban ghi, cap ID moi va doi khoa ngoai.
     private static ServiceResult<IReadOnlyList<BaseEntity>> CloneContent(ContentVersion source, ContentVersion target)
     {
+        // Cap ID truoc khi sao chep tham chieu.
         var rows = ContentBundleBuilder.ContentRows(source).ToArray();
         var ids = rows.ToDictionary(r => r.Id, _ => Guid.CreateVersion7());
         ids.Add(source.Id, target.Id);
@@ -361,6 +387,11 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         return copies;
     }
 
+    // Tinh SHA-256 cua noi dung da chuan hoa.
+    private static string BundleChecksum(string canonicalBundle) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonicalBundle)));
+
+    // Chuan hoa JSON de doi chieu on dinh.
     public static string CanonicalJson(JsonNode? node) => node switch
     {
         JsonObject obj => "{" + string.Join(",", obj.OrderBy(p => p.Key, StringComparer.Ordinal)

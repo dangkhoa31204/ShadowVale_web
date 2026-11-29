@@ -27,6 +27,7 @@ public class DemoDataSeeder(
 
     private static readonly string[] Weapons = ["rifle_standard", "smg_compact", "shotgun_pump", "pistol_silenced", "sniper_bolt", "carbine_scout"];
 
+    // Tao du lieu khoi tao neu can.
     public async Task SeedAsync(CancellationToken ct = default)
     {
         if (await demo.HasSessionsOtherThanAsync(Marker, ct))
@@ -72,6 +73,7 @@ public class DemoDataSeeder(
         logger.LogWarning("Seeded {Count} FAKE demo sessions (replaced {Removed}); do not use them as research data", SessionCount, removed);
     }
 
+    // Lay hoac tao version cho du lieu demo.
     private async Task<Guid?> EnsureVersionAsync(Guid authorId, CancellationToken ct)
     {
         if (await demo.AnyVersionEverPublishedAsync(ct))
@@ -95,6 +97,7 @@ public class DemoDataSeeder(
         return version.Id;
     }
 
+    // Tao du lieu phien telemetry demo.
     private void AddSession(Random random, Guid sessionId, Guid playerId, SessionSource source, SolverConfiguration? solver,
         Guid? versionId, DateTime now, bool unfinished)
     {
@@ -121,6 +124,7 @@ public class DemoDataSeeder(
         session.Outcome = outcome;
 
         var events = new List<TelemetryEvent>();
+        // Tao su kien telemetry demo.
         void Event(string type, Dictionary<string, object?>? payload = null, bool positioned = false) => events.Add(new TelemetryEvent
         {
             SessionId = sessionId,
@@ -233,6 +237,7 @@ public class DemoDataSeeder(
         demo.AddRange(results);
     }
 
+    // Chon gia tri mau theo bo tao so.
     private static T Pick<T>(Random random, params (T Value, int Weight)[] options)
     {
         var roll = random.Next(options.Sum(o => o.Weight));
@@ -245,6 +250,7 @@ public class DemoDataSeeder(
         return options[^1].Value;
     }
 
+    // Tao ID on dinh cho du lieu demo.
     private static Guid NewGuid(Random random)
     {
         var bytes = new byte[16];

@@ -6,6 +6,7 @@ namespace ShadowVale.DAL.Data.Configurations;
 
 public class WeaponConfiguration : IEntityTypeConfiguration<Weapon>
 {
+    // Khai bao anh xa EF va rang buoc cho vu khi.
     public void Configure(EntityTypeBuilder<Weapon> builder)
     {
         builder.Property(w => w.Class).IsEnumText();

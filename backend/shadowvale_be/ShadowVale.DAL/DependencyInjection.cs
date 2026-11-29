@@ -8,6 +8,7 @@ namespace ShadowVale.DAL;
 
 public static class DependencyInjection
 {
+    // Dang ky DbContext va repository.
     public static IServiceCollection AddDal(this IServiceCollection services, string connectionString)
     {
         services.AddDbContext<ShadowValeDbContext>(options => options.UseShadowValeDatabase(connectionString));
@@ -29,6 +30,7 @@ public static class DependencyInjection
         return services;
     }
 
+    // Cau hinh ket noi PostgreSQL cho EF Core.
     // Shared with the integration tests, which migrate the test database before the API starts
     public static DbContextOptionsBuilder UseShadowValeDatabase(this DbContextOptionsBuilder options, string connectionString) =>
         options

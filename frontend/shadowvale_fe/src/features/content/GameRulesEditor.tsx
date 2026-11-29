@@ -28,39 +28,48 @@ const logisticsFields: NumberField[] = [
   ['turnInCeiling', 'Hệ số đổi súng tối đa', 0, 1, 0.01],
 ];
 
+// Doc danh sach tu gia tri JSON.
 const list = (value: JsonValue | undefined) => Array.isArray(value) ? value : [];
+// Tao danh sach lua chon vat pham.
 const itemOptions = (items: ContentRecord[]) => items.map(item => ({ value: String(item.code), label: String(item.name || item.code) }));
 
+// Hien bieu mau quy tac gameplay.
 export function GameRulesEditor({ section, layout, stockLayout, savedLayout, savedStockLayout, hasSharedRules, bundle, editable, onChange, onStockChange, onError }: {
   section: RuleSection; layout: JsonValue | undefined; stockLayout: JsonValue | undefined; savedLayout?: JsonValue; savedStockLayout?: JsonValue; hasSharedRules: boolean;
   bundle: ContentBundle; editable: boolean;
   onChange: (value: JsonValue) => void; onStockChange: (value: JsonValue) => void; onError: (message: string) => void;
 }) {
   const fieldErrors = useRef<Record<string, string>>({});
+  // Chuyen loi kiem tra ve bieu mau.
   const report = (key: string, message: string) => {
     fieldErrors.current[key] = message;
     onError(Object.entries(fieldErrors.current).filter(([, error]) => error).map(([field, error]) => field + ': ' + error).join(' '));
   };
   const current = jsonObject(layout), rules = jsonObject(current.game_rules);
   const stock = jsonObject(stockLayout), stockRules = jsonObject(stock.game_rules);
+  // Cap nhat vat pham trong danh sach hang.
   const changeStock = (offers: JsonValue[]) => onStockChange({ ...stock, game_rules: { ...stockRules, trade_offers: offers } });
   const repair = jsonObject(rules.repair), adaptive = jsonObject(rules.adaptive);
   const logistics = jsonObject(rules.logistics), crafting = jsonObject(rules.field_crafting);
   const savedRules = jsonObject(jsonObject(savedLayout).game_rules);
   const savedStockRules = jsonObject(jsonObject(savedStockLayout).game_rules);
   const savedLogistics = jsonObject(savedRules.logistics);
+  // Tim dong goc de doi chieu thay doi.
   const savedRow = (rows: JsonValue | undefined, key: string, value: JsonValue | undefined) =>
     jsonObject(list(rows).find(row => jsonObject(row)[key] === value));
   const weapons = itemOptions(bundle.items.filter(item => item.item_type === 'weapon'));
   const ammo = itemOptions(bundle.items.filter(item => item.item_type === 'ammo'));
   const items = itemOptions(bundle.items);
+  // Ghi thay doi vao dong dang sua.
   const change = (key: string, value: JsonValue) => onChange({ ...current, game_rules: { ...rules, [key]: value } });
+  // Gui yeu cau cap nhat ban ghi.
   const update = (key: string, value: Record<string, JsonValue>, field: string, next: JsonValue) => {
     const updated = { ...value, [field]: next };
     if (next === null) delete updated[field];
     change(key, updated);
   };
 
+  // Hien o nhap so cho quy tac.
   function number([key, label, min, max, step]: NumberField, value: JsonValue | undefined,
     save: (value: number | null) => void, prefix: string, saved: JsonValue | undefined, nullable = false) {
     return <NumericControl key={key + ':' + prefix} label={label} value={typeof value === 'number' ? value : null}
@@ -68,6 +77,7 @@ export function GameRulesEditor({ section, layout, stockLayout, savedLayout, sav
       min={min} max={max} step={step} nullable={nullable} disabled={!editable}
       onError={message => report(prefix + ' · ' + label, message)} onChange={save} />;
   }
+  // Hien danh sach lua chon cho quy tac.
   function select(label: string, value: JsonValue | undefined, options: { value: string; label: string }[], save: (value: string) => void) {
     const selected = typeof value === 'string' ? value : '';
     return <label>{label}<NativeSelect className="mt-1 w-full" value={selected} disabled={!editable}
@@ -77,6 +87,7 @@ export function GameRulesEditor({ section, layout, stockLayout, savedLayout, sav
       {options.map(option => <NativeSelectOption key={option.value} value={option.value}>{option.label}</NativeSelectOption>)}
     </NativeSelect></label>;
   }
+  // Thay du lieu cua muc dang chinh.
   function replace(rows: JsonValue[], index: number, patch: Record<string, JsonValue>) {
     return rows.map((row, i) => i === index ? { ...jsonObject(row), ...patch } : row);
   }
@@ -100,6 +111,7 @@ export function GameRulesEditor({ section, layout, stockLayout, savedLayout, sav
         <p className="text-muted-foreground">Chọn súng và đạn bán kèm. Giá lấy từ giá cơ bản của vật phẩm.</p>
         {offers.map((entry, index) => {
           const row = jsonObject(entry), prefix = 'Hàng ở trại ' + (index + 1);
+          // Ghi gia tri vua chinh vao ban nhap.
           const edit = (patch: Record<string, JsonValue>) => changeStock(replace(offers, index, patch));
           return <div key={index} className="grid items-start gap-3 rounded-md border p-3 md:grid-cols-[1fr_1fr_1fr_auto]">
             {select('Súng', row.gun, weapons, gun => edit({ gun }))}
@@ -131,6 +143,7 @@ export function GameRulesEditor({ section, layout, stockLayout, savedLayout, sav
         <h3 className="font-semibold">Đổi vật liệu lấy điểm</h3>
         {turnIn.map((entry, index) => {
           const row = jsonObject(entry), prefix = 'Đổi vật liệu ' + (index + 1);
+          // Ghi gia tri vua chinh vao ban nhap.
           const edit = (patch: Record<string, JsonValue>) => update('logistics', logistics, 'materialTrade', replace(turnIn, index, patch));
           return <div key={index} className="grid items-start gap-3 rounded-md border p-3 md:grid-cols-[1fr_1fr_auto]">
             {select('Vật liệu', row.id, items, id => edit({ id }))}
@@ -157,6 +170,7 @@ export function GameRulesEditor({ section, layout, stockLayout, savedLayout, sav
           <h4 className="font-medium">Điểm nhiệm vụ Map 2</h4>
           {rewards.map((entry, index) => {
             const row = jsonObject(entry), prefix = 'Điểm nhiệm vụ ' + (index + 1);
+            // Ghi gia tri vua chinh vao ban nhap.
             const edit = (patch: Record<string, JsonValue>) => update('logistics', logistics, 'mapTwoRewards', replace(rewards, index, patch));
             return <div key={index} className="grid items-start gap-3 rounded-md border p-3 md:grid-cols-[1fr_1fr_auto]">
               {select('Mục tiêu', row.id, questOptions, id => edit({ id }))}
@@ -179,6 +193,7 @@ export function GameRulesEditor({ section, layout, stockLayout, savedLayout, sav
           <h4 className="font-medium">Chế tạo dã chiến</h4>
           {Object.entries(crafting).map(([code, settings]) => {
             const row = jsonObject(settings);
+            // Ghi gia tri vua chinh vao ban nhap.
             const edit = (patch: Record<string, JsonValue>) => update('field_crafting', crafting, code, { ...row, ...patch });
             return <fieldset key={code} className="grid items-start gap-3 rounded-md border p-3 md:grid-cols-[1fr_1fr_auto]">
               <legend>{String(bundle.crafting_recipes.find(recipe => recipe.code === code)?.name || code)}</legend>

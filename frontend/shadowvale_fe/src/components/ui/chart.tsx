@@ -28,6 +28,7 @@ type ChartContextProps = {
 
 const ChartContext = React.createContext<ChartContextProps | null>(null)
 
+// Lay cau hinh tu vung chua bieu do.
 function useChart() {
   const context = React.useContext(ChartContext)
 
@@ -38,6 +39,7 @@ function useChart() {
   return context
 }
 
+// Dat kich thuoc va cau hinh cho bieu do.
 function ChartContainer({
   id,
   className,
@@ -80,6 +82,7 @@ function ChartContainer({
   )
 }
 
+// Tao bien mau cho cac chuoi du lieu.
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(
     ([, config]) => config.theme ?? config.color
@@ -115,6 +118,7 @@ ${colorConfig
 
 const ChartTooltip = RechartsPrimitive.Tooltip
 
+// Hien gia tri tai diem dang tro.
 function ChartTooltipContent({
   active,
   payload,
@@ -271,6 +275,7 @@ function ChartTooltipContent({
 
 const ChartLegend = RechartsPrimitive.Legend
 
+// Hien nhan va mau cua tung chuoi.
 function ChartLegendContent({
   className,
   hideIcon = false,
@@ -326,6 +331,7 @@ function ChartLegendContent({
   )
 }
 
+// Tim cau hinh chuoi tu du lieu tooltip.
 function getPayloadConfigFromPayload(
   config: ChartConfig,
   payload: unknown,

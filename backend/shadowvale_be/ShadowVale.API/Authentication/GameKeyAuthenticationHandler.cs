@@ -19,6 +19,7 @@ public sealed class GameKeyAuthenticationHandler(
     public const string SchemeName = "GameKey";
     public const string HeaderName = "X-Game-Key";
 
+    // Xac thuc request Unity bang game key.
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         if (!Request.Headers.TryGetValue(HeaderName, out var values) || string.IsNullOrEmpty(values.ToString()))
@@ -31,6 +32,7 @@ public sealed class GameKeyAuthenticationHandler(
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName)));
     }
 
+    // Kiem tra game key co trong cau hinh.
     // Compares SHA-256 hashes in constant time, so neither the content nor the length of a key leaks through timing
     public static bool IsKnownKey(string provided, IEnumerable<string> keys)
     {

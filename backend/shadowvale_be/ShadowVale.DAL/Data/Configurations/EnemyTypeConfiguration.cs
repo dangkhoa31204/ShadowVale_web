@@ -9,6 +9,7 @@ public class EnemyTypeConfiguration : ContentEntityConfiguration<EnemyType>
 {
     protected override Expression<Func<ContentVersion, IEnumerable<EnemyType>?>> VersionCollection => v => v.EnemyTypes;
 
+    // Khai bao khoa va rang buoc cho loai dich.
     protected override void ConfigureContent(EntityTypeBuilder<EnemyType> builder)
     {
         builder.Property(e => e.Name).HasMaxLength(100);

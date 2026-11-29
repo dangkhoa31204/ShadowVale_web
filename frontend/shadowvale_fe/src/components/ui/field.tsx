@@ -7,6 +7,7 @@ import { cn } from "cn"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 
+// Gom cac truong co lien quan.
 function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
   return (
     <fieldset
@@ -20,6 +21,7 @@ function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
   )
 }
 
+// Dat tieu de cho nhom truong.
 function FieldLegend({
   className,
   variant = "legend",
@@ -38,6 +40,7 @@ function FieldLegend({
   )
 }
 
+// Bo tri cac truong trong bieu mau.
 function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -69,6 +72,7 @@ const fieldVariants = cva(
   }
 )
 
+// Gom nhan, o nhap va phan loi.
 function Field({
   className,
   orientation = "vertical",
@@ -85,6 +89,7 @@ function Field({
   )
 }
 
+// Bo tri noi dung cua truong.
 function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -98,6 +103,7 @@ function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+// Gan nhan voi o nhap.
 function FieldLabel({
   className,
   ...props
@@ -115,6 +121,7 @@ function FieldLabel({
   )
 }
 
+// Hien tieu de cua truong.
 function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -128,6 +135,7 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+// Hien huong dan nhap du lieu.
 function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
@@ -143,6 +151,7 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   )
 }
 
+// Tach hai nhom trong bieu mau.
 function FieldSeparator({
   children,
   className,
@@ -173,6 +182,7 @@ function FieldSeparator({
   )
 }
 
+// Hien loi kiem tra cua truong.
 function FieldError({
   className,
   children,

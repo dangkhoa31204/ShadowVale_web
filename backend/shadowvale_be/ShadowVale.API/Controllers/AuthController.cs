@@ -15,6 +15,7 @@ public class AuthController(IAuthService authService) : ControllerBase
     // Rate-limit policy for the anonymous endpoints that accept secrets (see Program.cs)
     public const string RateLimitPolicy = "auth";
 
+    // Xac thuc thong tin va cap phien.
     [HttpPost("login")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicy)]
@@ -41,12 +42,14 @@ public class AuthController(IAuthService authService) : ControllerBase
         return response;
     }
 
+    // Cap token moi tu refresh token.
     [HttpPost("refresh")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicy)]
     public async Task<ActionResult<AuthResponse>> Refresh(RefreshTokenRequest request, CancellationToken ct) =>
         Ok(await authService.RefreshAsync(request.RefreshToken, ct));
 
+    // Thu hoi phien dang nhap.
     // Anonymous on purpose: logging out must work even after the access token has expired
     [HttpPost("logout")]
     [AllowAnonymous]
@@ -56,11 +59,13 @@ public class AuthController(IAuthService authService) : ControllerBase
         return NoContent();
     }
 
+    // Tra thong tin nguoi dung dang dang nhap.
     [HttpGet("me")]
     [Authorize]
     public async Task<ActionResult<UserDto>> Me(CancellationToken ct) =>
         Ok(await authService.GetCurrentUserAsync(User.GetUserId(), ct));
 
+    // Doi mat khau cua nguoi dung hien tai.
     [HttpPut("me/password")]
     [Authorize]
     public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken ct)

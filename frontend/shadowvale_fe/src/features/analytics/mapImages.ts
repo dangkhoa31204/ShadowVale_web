@@ -15,4 +15,5 @@ for (const [path, b] of Object.entries(bounds)) {
     images[b.mapCode] = { url, minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ };
 }
 
+// Tra anh map theo ma scene.
 export const mapImage = (mapCode: string): MapImage | undefined => images[mapCode];

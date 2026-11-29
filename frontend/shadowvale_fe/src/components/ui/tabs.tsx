@@ -5,6 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { Tabs as TabsPrimitive } from "radix-ui"
 
+// Quan ly tab dang duoc chon.
 function Tabs({
   className,
   orientation = "horizontal",
@@ -38,6 +39,7 @@ const tabsListVariants = cva(
   }
 )
 
+// Hien danh sach cac tab.
 function TabsList({
   className,
   variant = "default",
@@ -54,6 +56,7 @@ function TabsList({
   )
 }
 
+// Nut chuyen sang mot tab.
 function TabsTrigger({
   className,
   ...props
@@ -73,6 +76,7 @@ function TabsTrigger({
   )
 }
 
+// Hien noi dung cua tab dang mo.
 function TabsContent({
   className,
   ...props

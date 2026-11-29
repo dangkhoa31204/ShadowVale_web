@@ -4,6 +4,7 @@ import { Empty } from '../shared/ui';
 
 export interface BarRow { label: string; value: number; detail: string }
 
+// Ve bieu do thanh ngang co nhan gia tri.
 /**
  * One series compared by magnitude: horizontal bars in a single hue, so no legend is needed.
  * The value sits at each bar's tip and the tooltip repeats it for the hovered bar.

@@ -37,13 +37,16 @@ export const defaultDifficultyProfile: DifficultyProfile = {
 
 export const bundledLayoutPresets: Record<string, LayoutPreset[]> = rawPresets;
 
+// Doc gia tri JSON duoi dang object.
 export function jsonObject(value: unknown): Record<string, JsonValue> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, JsonValue> : {};
 }
 
+// Doc do kho va ap dung gia tri mac dinh.
 export function readDifficulty(layout: unknown): MapDifficulty {
   const data = jsonObject(jsonObject(jsonObject(layout).game_rules).difficulty);
   const profiles = jsonObject(data.levels);
+  // Doc cau hinh cua mot muc do kho.
   function profile(level: DifficultyLevel): DifficultyProfile {
     const value = jsonObject(profiles[level]);
     return {
@@ -58,6 +61,7 @@ export function readDifficulty(layout: unknown): MapDifficulty {
   };
 }
 
+// Ghi do kho vao layout cua map.
 export function withDifficulty(layout: unknown, difficulty: MapDifficulty): JsonValue {
   const current = jsonObject(layout);
   return {

@@ -15,6 +15,7 @@ export interface Change { key: string; title: string; kind: ChangeKind; path: st
 const kindTone: Record<ChangeKind, string> = { Added: 'text-success', Updated: 'text-warning', Removed: 'text-destructive' };
 const valueCell = 'min-w-0 rounded-md border bg-muted/20 px-3 py-2 text-xs';
 
+// Hien gia tri truoc va sau cua mot truong.
 function ValuePair({ before, after, unit, compact }: Pick<Change, 'before' | 'after' | 'unit'> & { compact: boolean }) {
   if ((typeof before === 'number' && (typeof after === 'number' || after == null)) ||
     (before == null && typeof after === 'number')) {
@@ -27,6 +28,7 @@ function ValuePair({ before, after, unit, compact }: Pick<Change, 'before' | 'af
   </div>;
 }
 
+// Hien chi tiet thay doi thuong hoac long nhau.
 function ChangeValues({ change, compact }: { change: Change; compact: boolean }) {
   const { before, after, kind, path } = change;
   const isStructured = [before, after].some(value => value !== null && typeof value === 'object');
@@ -51,6 +53,7 @@ function ChangeValues({ change, compact }: { change: Change; compact: boolean })
   </details>;
 }
 
+// Hien cac dong thay doi cua hai version.
 /** Before/after rows of a content comparison. */
 export function DiffList({ changes, beforeLabel, afterLabel, compact = false }: { changes: Change[]; beforeLabel: string; afterLabel: string; compact?: boolean }) {
   if (!changes.length) return <Empty title="No content changes" />;
@@ -64,6 +67,7 @@ export function DiffList({ changes, beforeLabel, afterLabel, compact = false }: 
   </div>;
 }
 
+// Quan ly tab, bo loc va phan trang so sanh.
 /** Changes / Full content switch with the section filter used by every comparison view. */
 export function ComparisonView({ changes, content, beforeLabel, afterLabel, summary, compact = false, initialView = 'changes' }: { changes?: Change[]; content: (section: string) => ReactNode; beforeLabel: string; afterLabel: string; summary?: boolean; compact?: boolean; initialView?: 'changes' | 'content' }) {
   const [view, setView] = useState(changes ? initialView : 'content');

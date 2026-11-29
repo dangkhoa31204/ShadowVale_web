@@ -2,6 +2,7 @@ import Ajv from 'ajv';
 import type { ContentBundle, ContentRecord, JsonValue } from './types';
 import { collectionIdentity, schemaFields } from './schemaFields.ts';
 
+// Tao bo kiem tra bundle theo schema.
 /** Frontend feedback only. Backend remains the authority for persistence and publish validation. */
 export function createBundleValidator(schema: object) {
   const validateSchema = new Ajv({ allErrors: true, jsonPointers: true, multipleOfPrecision: 8 }).compile(schema);
@@ -39,11 +40,13 @@ export function createBundleValidator(schema: object) {
     return errors;
   };
 }
+// Chuan hoa thu tu khoa truoc khi bam.
 export function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
   return '{' + Object.entries(value).sort(([a], [b]) => a.localeCompare(b, 'en')).map(([key, entry]) => JSON.stringify(key) + ':' + canonicalJson(entry)).join(',') + '}';
 }
+// Tao checksum cho bundle phat hanh.
 export async function sealBundle(bundle: ContentBundle, publishedAt: string): Promise<ContentBundle> {
   const sealed = { ...structuredClone(bundle), published_at: publishedAt };
   delete sealed.checksum;
@@ -52,6 +55,7 @@ export async function sealBundle(bundle: ContentBundle, publishedAt: string): Pr
   return sealed;
 }
 export interface Difference { path: string; before: unknown; after: unknown }
+// Tim khac biet theo khoa ban ghi.
 export function compareBundles(before: unknown, after: unknown, path = ''): Difference[] {
   if (canonicalJson(before) === canonicalJson(after)) return [];
   if (before && after && typeof before === 'object' && typeof after === 'object' && !Array.isArray(before) && !Array.isArray(after)) {
@@ -63,6 +67,7 @@ export function compareBundles(before: unknown, after: unknown, path = ''): Diff
     const configured = collectionIdentity[collection];
     const fields = configured || ([...before, ...after].every(value => value && typeof value === 'object' && 'id' in value) ? ['id'] : undefined);
     if (fields && [...before, ...after].every(value => value && typeof value === 'object' && fields.every(field => field in value))) {
+      // Tao khoa dung de ghep ban ghi.
       const key = (record: ContentRecord) => fields.map(field => String(record[field])).join(':');
       const a = new Map(before.map(record => [key(record), record])), b = new Map(after.map(record => [key(record), record]));
       return [...new Set([...a.keys(), ...b.keys()])].flatMap(identity => compareBundles(a.get(identity), b.get(identity), path + '/' + identity));

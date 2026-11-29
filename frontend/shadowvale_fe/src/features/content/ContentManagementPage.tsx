@@ -5,6 +5,7 @@ import { ContentPage } from './ContentPage';
 import { ContentVersions } from '../releases/ReleasesPage';
 import { GameCatalogPage } from './GameCatalogPage';
 
+// Dieu huong giua Drafts, Published va Unity Catalog.
 export function ContentManagementPage() {
   const navigate = useNavigate();
   const { draftId } = useParams();

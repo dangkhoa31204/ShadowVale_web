@@ -6,6 +6,7 @@ namespace ShadowVale.DAL.Data.Configurations;
 
 public class ConsumableConfiguration : IEntityTypeConfiguration<Consumable>
 {
+    // Khai bao anh xa EF va rang buoc cho vat pham tieu hao.
     public void Configure(EntityTypeBuilder<Consumable> builder)
     {
         builder.Property(c => c.UseTimeSeconds).HasPrecision(5, 2);

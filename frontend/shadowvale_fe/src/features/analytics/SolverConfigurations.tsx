@@ -20,31 +20,41 @@ import { useConfirm } from '../shared/confirmContext';
 import { NumericControl } from '../shared/NumericControl';
 type Form={mode:'create'|'edit'|'clone';row?:SolverConfigurationDto;code:string;name:string;algorithm:string;library:string;budget:number;params:Record<string,JsonValue>;weights:Record<string,JsonValue>};
 const solversKey=['solver-configurations'];
+// Doc cau hinh solver duoi dang object.
 function asObject(value:JsonValue):Record<string,JsonValue>{return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}
+// Chuyen cau hinh solver sang gia tri bieu mau.
 const formFrom=(row:SolverConfigurationDto,mode:'edit'|'clone'):Form=>({mode,row,code:mode==='clone'?row.code+'_copy':row.code,name:mode==='clone'?row.name+' copy':row.name,algorithm:row.algorithm,library:row.library||'',budget:Number(row.timeBudgetMs),params:asObject(row.params),weights:asObject(row.quboWeights)});
+// Chon gia tri tu danh sach lua chon.
 const select=(id:string,label:string,value:string,set:(v:string)=>void,all:string,options:string[]=[],disabled=false)=><Field key={id}><FieldLabel htmlFor={id}>{label}</FieldLabel><NativeSelect id={id} className="w-full" disabled={disabled} value={value} onChange={e=>set(e.target.value)}>{all&&<NativeSelectOption value="">{all}</NativeSelectOption>}{options.map(v=><NativeSelectOption key={v} value={v}>{v}</NativeSelectOption>)}</NativeSelect></Field>;
+// Hien trang quan ly cau hinh solver.
 export function SolverConfigurations({enums}:{enums?:EnumsDto}){
  const {user}=useAuth(),canManage=!!user&&can(user.role,'solverEdit'),queryClient=useQueryClient(),confirm=useConfirm();
- const list=useQuery({queryKey:solversKey,queryFn:({signal})=>analyticsApi.solvers(signal)});
+ const list=useQuery({queryKey:solversKey,/* Nap du lieu cho truy van cua man hinh. */ queryFn:({signal})=>analyticsApi.solvers(signal)});
  const [form,setForm]=useState<Form|null>(null),[error,setError]=useState(''),[inputErrors,setInputErrors]=useState<Record<string,string>>({});
  const [family,setFamily]=useState(''),[algorithm,setAlgorithm]=useState(''),[active,setActive]=useState('all');
+ // Nap lai danh sach sau thao tac.
  const refresh=()=>queryClient.invalidateQueries({queryKey:solversKey});
+ // Hien loi tra ve tu API.
  const fail=(e:Error)=>{if(form)setError(errorMessage(e));else toast.error(errorMessage(e));};
  // Edit and clone start from the latest server copy.
- const open=useMutation({mutationFn:({row}:{row:SolverConfigurationDto;mode:'edit'|'clone'})=>analyticsApi.solver(row.id),onSuccess:(row,{mode})=>{setError('');setInputErrors({});setForm(formFrom(row,mode));},onError:fail});
+ const open=useMutation({/* Gui thao tac dang chon toi API. */ mutationFn:({row}:{row:SolverConfigurationDto;mode:'edit'|'clone'})=>analyticsApi.solver(row.id),/* Cap nhat giao dien sau khi API thanh cong. */ onSuccess:(row,{mode})=>{setError('');setInputErrors({});setForm(formFrom(row,mode));},onError:fail});
  const save=useMutation({
+  // Gui thao tac dang chon toi API.
   mutationFn:async(f:Form)=>{
    if(f.mode==='clone')return analyticsApi.clone(f.row!.id,f.code,f.name);
    const data={name:f.name,library:f.library||null,timeBudgetMs:f.budget,params:f.params,quboWeights:f.weights};
    if(f.mode==='create')await analyticsApi.create({...data,code:f.code,algorithm:f.algorithm});else await analyticsApi.update(f.row!.id,data);
   },
+  // Cap nhat giao dien sau khi API thanh cong.
   onSuccess:(clone,f)=>{void refresh();if(f.mode==='clone'&&clone)setForm(formFrom(clone,'edit'));else{setForm(null);toast.success('Configuration saved.');}},
   onError:fail,
  });
- const toggle=useMutation({mutationFn:(row:SolverConfigurationDto)=>analyticsApi.active(row.id,!row.isActive),onSuccess:()=>void refresh(),onError:fail});
- const remove=useMutation({mutationFn:(row:SolverConfigurationDto)=>analyticsApi.remove(row.id),onSuccess:()=>void refresh(),onError:fail});
+ const toggle=useMutation({/* Gui thao tac dang chon toi API. */ mutationFn:(row:SolverConfigurationDto)=>analyticsApi.active(row.id,!row.isActive),/* Cap nhat giao dien sau khi API thanh cong. */ onSuccess:()=>void refresh(),onError:fail});
+ const remove=useMutation({/* Gui thao tac dang chon toi API. */ mutationFn:(row:SolverConfigurationDto)=>analyticsApi.remove(row.id),/* Cap nhat giao dien sau khi API thanh cong. */ onSuccess:()=>void refresh(),onError:fail});
  const busy=open.isPending||save.isPending||toggle.isPending||remove.isPending;
+ // Ghi thay doi vao mot phan du lieu.
  function patch(value:Partial<Form>){setForm(f=>f?{...f,...value}:f);}
+ // Chuyen loi kiem tra ve bieu mau.
  function report(key:string,value:string){setInputErrors(e=>({...e,[key]:value}));}
  const used=!!form?.row&&(Number(form.row.sessionCount)>0||Number(form.row.resultCount)>0);
  const frozen=form?.mode==='clone'||form?.mode==='edit'&&used;

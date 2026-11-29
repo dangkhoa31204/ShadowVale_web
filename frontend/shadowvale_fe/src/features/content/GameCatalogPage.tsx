@@ -16,28 +16,36 @@ import { jsonObject } from './mapDifficulty';
 import type { CollectionKey } from './types';
 
 type Section = CollectionKey | RuleSection;
+// Dinh dang gia tri so de hien thi.
 const number = (n: number | null | undefined) => n == null ? '—' : n.toLocaleString(undefined, { maximumFractionDigits: 3 });
+// Doi ty le thanh phan tram hien thi.
 const percent = (n: number) => `${(n * 100).toFixed(2)}%`;
+// Ve bang du lieu co tieu de cot.
 function DataTable({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) {
   return rows.length ? <div className="overflow-x-auto"><Table className={panelTable}><TableHeader><TableRow>{headers.map(h => <TableHead key={h}>{h}</TableHead>)}</TableRow></TableHeader><TableBody>{rows.map((r, i) => <TableRow key={i}>{r.map((v, j) => <TableCell key={j} className="align-top whitespace-normal">{v}</TableCell>)}</TableRow>)}</TableBody></Table></div> : <Empty title="No matching content" />;
 }
 
+// Hien snapshot Unity va doi chieu Published.
 export function GameCatalogPage({ embedded = false }: { embedded?: boolean }) {
   const [section, setSection] = useState<Section>('weapons');
   const [search, setSearch] = useState('');
   const group = contentNavigation.find(group => group.records.some(record => record.key === section) || group.rules?.section === section)!;
+  // Chon nhom du lieu trong catalog.
   function chooseSection(value: string) {
     setSection(value as Section);
     setSearch('');
   }
-  const catalog = useQuery({ queryKey: ['game-catalog'], queryFn: ({ signal }) => gameCatalogApi.get(signal), staleTime: 60_000 });
-  const comparison = useQuery({ queryKey: ['game-catalog-comparison'], queryFn: ({ signal }) => gameCatalogApi.compare(signal), staleTime: 30_000 });
+  const catalog = useQuery({ queryKey: ['game-catalog'], /* Tai du lieu tham chieu tu Unity. */ queryFn: ({ signal }) => gameCatalogApi.get(signal), staleTime: 60_000 });
+  const comparison = useQuery({ queryKey: ['game-catalog-comparison'], /* Tai du lieu tham chieu tu Unity. */ queryFn: ({ signal }) => gameCatalogApi.compare(signal), staleTime: 30_000 });
   const data = catalog.data;
+  // Kiem tra ban ghi co khop tu khoa.
   const match = (...values: unknown[]) => values.some(v => String(v ?? '').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const sourceBundle = data?.authoringBundle;
   const repair = jsonObject(jsonObject(jsonObject(sourceBundle?.maps.find(map => map.code === 'map01')?.layout).game_rules).repair);
   const referenceSection = group.records.find(record => record.key === section && ['skills', 'consumables', 'enemy_types', 'enemy_placements'].includes(record.key));
+  // Lay ten hien thi theo ma tham chieu.
   const name = (code: string) => data?.items.find(i => i.code === code)?.name ?? code;
+  // Tim vat pham trong snapshot.
   const item = (code: string) => <span>{name(code)}<code className="block text-xs text-muted-foreground">{code}</code></span>;
   const refresh = <Button variant="outline" disabled={catalog.isFetching || comparison.isFetching} onClick={() => { void catalog.refetch(); void comparison.refetch(); }}>Refresh</Button>;
   return <div className="sv-page">

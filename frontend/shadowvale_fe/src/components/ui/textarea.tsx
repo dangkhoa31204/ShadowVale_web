@@ -1,6 +1,7 @@
 import * as React from "react"
 import { cn } from "cn"
 
+// Hien o nhap nhieu dong.
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
   return (
     <textarea

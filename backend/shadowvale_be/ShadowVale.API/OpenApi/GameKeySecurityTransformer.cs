@@ -11,6 +11,7 @@ public sealed class GameKeySecurityTransformer : IOpenApiDocumentTransformer, IO
 {
     private const string SchemeId = "GameKey";
 
+    // Bo sung metadata vao tai lieu OpenAPI.
     public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
     {
         document.Components ??= new OpenApiComponents();
@@ -25,6 +26,7 @@ public sealed class GameKeySecurityTransformer : IOpenApiDocumentTransformer, IO
         return Task.CompletedTask;
     }
 
+    // Bo sung metadata vao tai lieu OpenAPI.
     public Task TransformAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
         var usesGameKey = context.Description.ActionDescriptor.EndpointMetadata

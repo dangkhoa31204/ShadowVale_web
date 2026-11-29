@@ -1379,9 +1379,11 @@ export const collectionIdentity: Record<CollectionKey, string[]> = {
   ]
 };
 
+// Tao khoa on dinh tu cac truong dinh danh.
 export function recordIdentity(collection: CollectionKey, record: ContentRecord): string {
   return collectionIdentity[collection].map(key => String(record[key] ?? '')).join(' · ');
 }
+// Chon ten hien thi cua ban ghi.
 export function recordLabel(collection: CollectionKey, record: ContentRecord, bundle?: ContentBundle): string {
   if (record.name || record.title) return String(record.name || record.title);
   if ((collection === 'weapons' || collection === 'consumables') && bundle) {
@@ -1390,6 +1392,7 @@ export function recordLabel(collection: CollectionKey, record: ContentRecord, bu
   }
   return recordIdentity(collection, record);
 }
+// Tao ban ghi mac dinh theo schema.
 export function createContentRecord(collection: CollectionKey, bundle: ContentBundle): ContentRecord {
   const record: ContentRecord = {};
   for (const field of schemaFields[collection]) {
@@ -1414,6 +1417,7 @@ export function createContentRecord(collection: CollectionKey, bundle: ContentBu
   if (collection === 'enemy_placements') record.id = crypto.randomUUID();
   const identity = collectionIdentity[collection];
   const used = new Set(bundle[collection].map(row => recordIdentity(collection, row)));
+  // Chon gia tri ban dau cho truong.
   // Pick an available FK combination for new join rows; user can still select another.
   const choose = (index: number): boolean => {
     if (index === identity.length) return !used.has(recordIdentity(collection, record));

@@ -23,8 +23,10 @@ const pageSize = 20;
 const blank = { username: '', email: '', fullName: '', role: 'Designer', isActive: true, password: '', confirm: '' };
 type DialogType = 'create' | 'edit' | 'password' | 'status';
 const fieldKeys = ['Username', 'Email', 'FullName', 'Role', 'Password', 'NewPassword', 'IsActive'];
+// Dinh dang ngay de hien thi.
 const date = (value: string | null) => value ? new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 
+// Tim va quan ly tai khoan noi bo.
 export function InternalUsersPage() {
   const { user } = useAuth(), queryClient = useQueryClient();
   const [search, setSearch] = useState(''), [query, setQuery] = useState(''), [role, setRole] = useState(''), [status, setStatus] = useState(''), [page, setPage] = useState(1);
@@ -32,10 +34,11 @@ export function InternalUsersPage() {
   const [form, setForm] = useState(blank), [modalError, setModalError] = useState(''), [fields, setFields] = useState<Record<string, string>>({});
   useEffect(() => { const id = setTimeout(() => { setQuery(search); setPage(1); }, 300); return () => clearTimeout(id); }, [search]);
   const filters = { search: query || undefined, role: role || undefined, isActive: status ? status === 'active' : undefined, page, pageSize };
-  const list = useQuery({ queryKey: ['users', filters], queryFn: ({ signal }) => usersApi.list(filters, signal), enabled: !isDemoMode, placeholderData: keepPreviousData });
+  const list = useQuery({ queryKey: ['users', filters], /* Nap du lieu cho truy van cua man hinh. */ queryFn: ({ signal }) => usersApi.list(filters, signal), enabled: !isDemoMode, placeholderData: keepPreviousData });
   // Edit and status dialogs start from the latest server copy of the account.
-  const details = useMutation({ mutationFn: (account: UserDto) => usersApi.details(account.id), onError: e => { toast.error(errorMessage(e)); } });
+  const details = useMutation({ /* Gui thao tac dang chon toi API. */ mutationFn: (account: UserDto) => usersApi.details(account.id), /* Hien loi cua thao tac vua gui. */ onError: e => { toast.error(errorMessage(e)); } });
   const save = useMutation({
+    // Gui thao tac dang chon toi API.
     mutationFn: async ({ type, account }: NonNullable<typeof dialog>) => {
       if (type === 'create') return usersApi.create({ username: form.username.trim(), email: form.email.trim(), fullName: form.fullName.trim() || null, role: form.role, password: form.password });
       if (!account) return;
@@ -44,14 +47,17 @@ export function InternalUsersPage() {
       const session = storageService.getSession();
       if (saved.id === user?.id && session) storageService.setSession({ ...session, user: userFromApi(saved), generation: (session.generation || 0) + 1 });
     },
+    // Cap nhat giao dien sau khi API thanh cong.
     onSuccess: (_, { type }) => {
       setDialog(null); setForm(blank);
       toast.success(type === 'password' ? 'Password reset. Existing sessions were ended.' : 'Account saved.');
       void queryClient.invalidateQueries({ queryKey: ['users'] });
     },
+    // Hien loi cua thao tac vua gui.
     onError: e => { setModalError(errorMessage(e)); setFields(Object.fromEntries(fieldKeys.map(key => [key, fieldError(e, key) || '']))); },
   });
   const busy = details.isPending || save.isPending;
+  // Mo bieu mau theo thao tac da chon.
   async function open(type: DialogType, account?: UserDto) {
     setFields({}); setModalError('');
     if (account && type !== 'password') account = await details.mutateAsync(account).catch(() => undefined);
@@ -59,6 +65,7 @@ export function InternalUsersPage() {
     setForm({ ...blank, ...(account ? { username: account.username, email: account.email, fullName: account.fullName || '', role: account.role, isActive: account.isActive } : {}) });
     setDialog({ type, account });
   }
+  // Gui bieu mau sau khi kiem tra.
   function submit(e: React.FormEvent) {
     e.preventDefault(); if (!dialog) return;
     setModalError(''); setFields({});
@@ -67,6 +74,7 @@ export function InternalUsersPage() {
   }
   const rows = list.data?.items ?? [], total = Number(list.data?.totalCount ?? 0), pages = Math.max(1, Math.ceil(total / pageSize));
   const own = dialog?.account?.id === user?.id;
+  // Cap nhat gia tri dang nhap trong bieu mau.
   const set = (key: keyof typeof blank) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [key]: e.target.value });
   const title = dialog?.type === 'create' ? 'Create user' : dialog?.type === 'edit' ? 'Edit account' : dialog?.type === 'password' ? 'Reset password' : dialog?.account?.isActive ? 'Deactivate account?' : 'Activate account?';
   return <div className="sv-page">

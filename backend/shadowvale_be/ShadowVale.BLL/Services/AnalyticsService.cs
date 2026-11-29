@@ -10,23 +10,24 @@ using ShadowVale.DAL.Repositories.Interfaces;
 
 namespace ShadowVale.BLL.Services;
 
-// Dashboards for balancing (A-01..A-08) and the solver comparison (A-09, A-10), plus CSV export (A-12).
-// Human play and replay runs are never mixed: dashboards default to human, solver comparisons must pick one.
+// Tong hop telemetry va xuat CSV theo tung nguon.
 public class AnalyticsService(IAnalyticsRepository analytics, IGameContentRepository content) : IAnalyticsService
 {
     private static readonly TimeSpan MaxRange = TimeSpan.FromDays(366);
     private static readonly TimeSpan MaxEventExportRange = TimeSpan.FromDays(92);
     private static readonly string[] DefaultHeatmapEvents = [TelemetryEventTypes.PlayerDeath, TelemetryEventTypes.PlayerSpotted];
 
-    // Lets Analysts filter by content version without access to authoring metadata (drafts, bundles, reviews)
+    // Lay cac version tung phat hanh cho bo loc.
     public async Task<IReadOnlyList<AnalyticsContentVersionDto>> GetContentVersionsAsync(CancellationToken ct = default) =>
         (await content.GetEverPublishedVersionsAsync(ct))
             .Select(v => new AnalyticsContentVersionDto(v.Id, v.VersionNo, v.Label, v.PublishedAt, v.IsLive))
             .ToList();
 
+    // Lay tong quan telemetry theo bo loc.
     public async Task<OverviewDto> GetOverviewAsync(AnalyticsQuery query, CancellationToken ct = default) =>
         await OverviewAsync(ToFilter(query), ct);
 
+    // Gom su kien theo o va lay so do map.
     public async Task<HeatmapDto> GetHeatmapAsync(HeatmapQuery query, CancellationToken ct = default)
     {
         var errors = new Dictionary<string, string[]>();
@@ -40,7 +41,7 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
         if (errors.Count > 0)
             throw new ValidationException(errors);
 
-        // The map filters events (a session can visit several maps), not sessions
+        // Loc map theo su kien vi mot phien co the qua nhieu map.
         var mapCode = query.MapCode!.Trim();
         var filter = ToFilter(query) with { MapCode = null };
         var cells = await analytics.GetHeatmapAsync(filter, mapCode, eventTypes, query.CellSize, ct);
@@ -48,8 +49,7 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
         return new HeatmapDto(mapCode, query.CellSize, eventTypes, cells.Select(c => new HeatCellDto(c.X, c.Y, c.Count)).ToList(), map);
     }
 
-    // nav_graph is freeform in the bundle ({ nodes: [{ id, x, z, is_cover, neighbors }], escape_routes: [id] }):
-    // anything missing or malformed leaves the heat map without a backdrop instead of failing it
+    // Doc nav_graph va bo qua neu thieu hoac sai cu phap.
     private static HeatmapMapDto? ToMapOutline(string? navGraph)
     {
         if (string.IsNullOrWhiteSpace(navGraph)) return null;
@@ -64,7 +64,8 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
                 foreach (var r in routes.EnumerateArray())
                     if (r.TryGetInt64(out var id)) escapes.Add(id);
 
-            var index = new Dictionary<long, int>();
+            // Doi ID nut Unity thanh vi tri nut trong mang.
+            var nodeIndexById = new Dictionary<long, int>();
             var list = new List<MapNodeDto>();
             var raw = new List<(long Id, JsonElement Node)>();
             foreach (var n in nodes.EnumerateArray())
@@ -72,7 +73,7 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
                 if (n.ValueKind != JsonValueKind.Object || !Number(n, "id", out var idValue) || !Number(n, "x", out var x) || !Number(n, "z", out var z))
                     continue;
                 var id = (long)idValue;
-                if (!index.TryAdd(id, list.Count)) continue;
+                if (!nodeIndexById.TryAdd(id, list.Count)) continue;
                 list.Add(new MapNodeDto(x, z, n.TryGetProperty("is_cover", out var c) && c.ValueKind == JsonValueKind.True, escapes.Contains(id)));
                 raw.Add((id, n));
             }
@@ -83,13 +84,14 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
             {
                 if (!n.TryGetProperty("neighbors", out var neighbors) || neighbors.ValueKind != JsonValueKind.Array) continue;
                 foreach (var nb in neighbors.EnumerateArray())
-                    if (nb.TryGetInt64(out var other) && index.TryGetValue(other, out var j) && j != index[id])
-                        edges.Add((Math.Min(index[id], j), Math.Max(index[id], j)));
+                    if (nb.TryGetInt64(out var other) && nodeIndexById.TryGetValue(other, out var j) && j != nodeIndexById[id])
+                        edges.Add((Math.Min(nodeIndexById[id], j), Math.Max(nodeIndexById[id], j)));
             }
             return new HeatmapMapDto(list, edges.OrderBy(e => e).Select(e => new[] { e.Item1, e.Item2 }).ToList());
         }
         catch (JsonException) { return null; }
 
+        // Doc mot truong so trong JSON.
         static bool Number(JsonElement e, string name, out double value)
         {
             value = 0;
@@ -97,12 +99,15 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
         }
     }
 
+    // Lay tien do nhiem vu theo bo loc.
     public async Task<FunnelDto> GetFunnelAsync(AnalyticsQuery query, CancellationToken ct = default) =>
         await FunnelAsync(ToFilter(query), ct);
 
+    // Lay thong ke vu khi theo bo loc.
     public async Task<WeaponUsageDto> GetWeaponsAsync(AnalyticsQuery query, CancellationToken ct = default) =>
         await WeaponsAsync(ToFilter(query), ct);
 
+    // Tinh phan bo loi choi va luot bi phat hien.
     public async Task<PlaystyleDto> GetPlaystyleAsync(AnalyticsQuery query, CancellationToken ct = default)
     {
         var filter = ToFilter(query);
@@ -116,6 +121,7 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
             summary.AvgTimesDetected, summary.MedianTimesDetected, histogram);
     }
 
+    // So sanh telemetry cua hai version.
     public async Task<VersionComparisonDto> CompareVersionsAsync(VersionCompareQuery query, CancellationToken ct = default)
     {
         if (query.A == Guid.Empty || query.B == Guid.Empty)
@@ -132,6 +138,7 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
             await SnapshotAsync(filter with { ContentVersionId = query.B }, ct));
     }
 
+    // So sanh chi so cua cac nhom solver.
     public async Task<IReadOnlyList<AiComparisonRowDto>> GetAiComparisonAsync(AiComparisonQuery query, CancellationToken ct = default)
     {
         var filter = ToFilter(query, sourceRequired: true);
@@ -140,22 +147,25 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
         var encounters = await analytics.GetEncounterMetricsAsync(filter, groupBy, ct);
         var replans = await analytics.GetReplanMetricsAsync(filter, groupBy, ct);
 
-        // Full outer merge on (content version, group): a group may have encounters but no re-plan, or the reverse
-        var rows = new Dictionary<(Guid?, string), AiComparisonRowDto>();
+        // Gop theo version va nhom, giu ca nhom chi co mot loai chi so.
+        var rows = new Dictionary<(Guid? ContentVersionId, string SolverGroup), AiComparisonRowDto>();
         foreach (var e in encounters)
         {
             rows[(e.ContentVersionId, e.GroupKey)] = new AiComparisonRowDto(
                 e.ContentVersionId, e.ContentVersionLabel, e.GroupKey, e.GroupLabel, e.Family,
                 e.Sessions, e.Encounters, e.Captures, e.Escapes, Ratio(e.Captures, e.Encounters),
                 e.AvgEscapeSeconds, e.MedianEscapeSeconds,
-                0, null, null, null, null, null, null);
+                Replans: 0, AvgCoordinationScore: null, LatencyP50Ms: null, LatencyP95Ms: null,
+                LatencyP99Ms: null, WithinBudgetRate: null, FallbackRate: null);
         }
         foreach (var r in replans)
         {
             var key = (r.ContentVersionId, r.GroupKey);
             var row = rows.GetValueOrDefault(key) ?? new AiComparisonRowDto(
                 r.ContentVersionId, r.ContentVersionLabel, r.GroupKey, r.GroupLabel, r.Family,
-                0, 0, 0, 0, null, null, null, 0, null, null, null, null, null, null);
+                Sessions: 0, Encounters: 0, Captures: 0, Escapes: 0, CaptureRate: null,
+                AvgEscapeSeconds: null, MedianEscapeSeconds: null, Replans: 0, AvgCoordinationScore: null,
+                LatencyP50Ms: null, LatencyP95Ms: null, LatencyP99Ms: null, WithinBudgetRate: null, FallbackRate: null);
             rows[key] = row with
             {
                 Replans = r.Replans,
@@ -171,6 +181,7 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
         return rows.Values.OrderBy(r => r.ContentVersionLabel).ThenBy(r => r.GroupLabel, StringComparer.Ordinal).ToList();
     }
 
+    // Lay do tre solver theo kich thuoc bai toan.
     public async Task<IReadOnlyList<ScalabilityRowDto>> GetScalabilityAsync(AnalyticsQuery query, CancellationToken ct = default)
     {
         var rows = await analytics.GetScalabilityAsync(ToFilter(query, sourceRequired: true), ct);
@@ -178,6 +189,7 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
             r.Replans, r.LatencyP50, r.LatencyP95, r.AvgObjective, r.WithinBudgetRate)).ToList();
     }
 
+    // Chon tap du lieu va chuan bi file CSV.
     public Task<CsvExport> PrepareExportAsync(string dataset, AnalyticsQuery query, CancellationToken ct = default)
     {
         var filter = ToFilter(query);
@@ -197,7 +209,7 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
         return Task.FromResult(export);
     }
 
-    // The events table is the big one: its export needs an explicit window of at most 92 days
+    // Xuat su kien voi khoang ngay toi da 92 ngay.
     private CsvExport EventsExport(AnalyticsQuery query, AnalyticsFilter filter, string stamp)
     {
         if (query.From is null || query.To is null || query.To - query.From > MaxEventExportRange)
@@ -206,9 +218,11 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
             (stream, token) => CsvWriter.WriteAsync(stream, CsvColumns.Events, analytics.ExportEventsAsync(filter, token), token));
     }
 
+    // Gom chi so cho mot version.
     private async Task<VersionSnapshotDto> SnapshotAsync(AnalyticsFilter filter, CancellationToken ct) =>
         new(filter.ContentVersionId!.Value, await OverviewAsync(filter, ct), await FunnelAsync(filter, ct), await WeaponsAsync(filter, ct));
 
+    // Tong hop phien, ket qua va so luong theo ngay.
     private async Task<OverviewDto> OverviewAsync(AnalyticsFilter filter, CancellationToken ct)
     {
         var summary = await analytics.GetOverviewAsync(filter, ct);
@@ -220,6 +234,7 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
             perDay.Select(d => new DailyCountDto(d.Day, d.Count)).ToList());
     }
 
+    // Dem phien bat dau, qua muc tieu va hoan thanh.
     private async Task<FunnelDto> FunnelAsync(AnalyticsFilter filter, CancellationToken ct)
     {
         var started = await analytics.CountSessionsAsync(filter, finishedOnly: false, ct);
@@ -231,6 +246,7 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
             completed, Ratio(completed, started));
     }
 
+    // Tinh muc su dung vu khi tren phien da ket thuc.
     private async Task<WeaponUsageDto> WeaponsAsync(AnalyticsFilter filter, CancellationToken ct)
     {
         var finished = await analytics.CountSessionsAsync(filter, finishedOnly: true, ct);
@@ -240,8 +256,10 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
             w.Weapon, w.Shots, w.Kills, Ratio(w.Kills, w.Shots), w.SessionsUsed, Ratio(w.SessionsUsed, finished))).ToList());
     }
 
+    // Tinh ty le khi mau so khac 0.
     private static double? Ratio(long part, long whole) => whole == 0 ? null : (double)part / whole;
 
+    // Kiem tra va chuan hoa bo loc telemetry.
     private static AnalyticsFilter ToFilter(AnalyticsQuery query, bool sourceRequired = false)
     {
         var errors = new Dictionary<string, string[]>();

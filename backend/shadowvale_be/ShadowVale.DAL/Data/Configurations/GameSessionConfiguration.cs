@@ -6,6 +6,7 @@ namespace ShadowVale.DAL.Data.Configurations;
 
 public class GameSessionConfiguration : IEntityTypeConfiguration<GameSession>
 {
+    // Khai bao anh xa EF va rang buoc cho phien choi.
     public void Configure(EntityTypeBuilder<GameSession> builder)
     {
         builder.Property(s => s.Outcome).IsEnumText();

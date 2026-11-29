@@ -6,6 +6,7 @@ type NativeSelectProps = Omit<React.ComponentProps<"select">, "size"> & {
   size?: "sm" | "default"
 }
 
+// Hien danh sach chon cua trinh duyet.
 function NativeSelect({
   className,
   size = "default",
@@ -31,6 +32,7 @@ function NativeSelect({
   )
 }
 
+// Hien mot lua chon.
 function NativeSelectOption({
   className,
   ...props
@@ -44,6 +46,7 @@ function NativeSelectOption({
   )
 }
 
+// Gom lua chon theo nhom.
 function NativeSelectOptGroup({
   className,
   ...props

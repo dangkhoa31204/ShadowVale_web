@@ -10,6 +10,7 @@ namespace ShadowVale.DAL.Repositories;
 // only fixed fragments chosen in code (group key, finished-only) are pasted into the text.
 public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsRepository
 {
+    // Lay chi so tong quan theo bo loc.
     public async Task<OverviewRow> GetOverviewAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -25,6 +26,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
         return rows.Single();
     }
 
+    // Dem phien theo ket qua.
     public Task<List<KeyCountRow>> GetOutcomeCountsAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -34,6 +36,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
             """).ToListAsync(ct);
     }
 
+    // Dem phien theo ngay bat dau.
     public Task<List<DayCountRow>> GetSessionsPerDayAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -43,6 +46,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
             """).ToListAsync(ct);
     }
 
+    // Dem su kien trong tung o toa do.
     public Task<List<HeatCellRow>> GetHeatmapAsync(
         AnalyticsFilter filter, string mapCode, IReadOnlyList<string> eventTypes, int cellSize, CancellationToken ct = default)
     {
@@ -64,6 +68,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
             """).ToListAsync(ct);
     }
 
+    // Dem phien thoa bo loc.
     public async Task<long> CountSessionsAsync(AnalyticsFilter filter, bool finishedOnly, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -74,6 +79,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
         return rows.Single();
     }
 
+    // Dem so phien qua tung muc tieu.
     public Task<List<FunnelStepRow>> GetObjectiveStepsAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -94,6 +100,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
             """).ToListAsync(ct);
     }
 
+    // Dem phien hoan thanh nhiem vu.
     public async Task<long> CountMissionsCompletedAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -107,6 +114,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
         return rows.Single();
     }
 
+    // Gom so lan dung, tan cong va ha guc theo vu khi.
     public Task<List<WeaponRow>> GetWeaponsAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -129,6 +137,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
             """).ToListAsync(ct);
     }
 
+    // Lay chi so giet len va bi phat hien.
     public async Task<PlaystyleRow> GetPlaystyleAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -146,6 +155,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
         return rows.Single();
     }
 
+    // Dem phien theo nhom ty le giet len.
     public Task<List<BucketRow>> GetStealthHistogramAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -161,6 +171,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
             """).ToListAsync(ct);
     }
 
+    // Gom luot cham tran theo version va solver.
     public Task<List<EncounterMetricsRow>> GetEncounterMetricsAsync(AnalyticsFilter filter, AnalyticsGroupBy groupBy, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -190,6 +201,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
             """).ToListAsync(ct);
     }
 
+    // Gom do tre va diem cua luot lap ke hoach lai.
     public Task<List<ReplanMetricsRow>> GetReplanMetricsAsync(AnalyticsFilter filter, AnalyticsGroupBy groupBy, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -214,6 +226,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
             """).ToListAsync(ct);
     }
 
+    // Gom do tre theo so quan va kich thuoc do thi.
     public Task<List<ScalabilityRow>> GetScalabilityAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -233,6 +246,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
             """).ToListAsync(ct);
     }
 
+    // Doc tung dong phien cho file CSV.
     public IAsyncEnumerable<SessionExportRow> ExportSessionsAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -254,6 +268,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
             """, ct);
     }
 
+    // Doc tung dong su kien cho file CSV.
     public IAsyncEnumerable<EventExportRow> ExportEventsAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -266,6 +281,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
             """, ct);
     }
 
+    // Doc tung dong cham tran cho file CSV.
     public IAsyncEnumerable<EncounterExportRow> ExportEncountersAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -286,6 +302,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
             """, ct);
     }
 
+    // Doc tung dong ket qua solver cho file CSV.
     public IAsyncEnumerable<ResultExportRow> ExportResultsAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -314,12 +331,14 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
             FROM sessions)
         """;
 
+    // Chon cot nhom solver theo che do so sanh.
     private static (string Key, string Label) GroupColumns(AnalyticsGroupBy groupBy) => groupBy switch
     {
         AnalyticsGroupBy.Family => ("sc.family", "sc.family"),
         _ => ("sc.id::text", "sc.code")
     };
 
+    // Tao truy van nen loc phien cho cac bao cao.
     // CTE "sessions": the filtered sessions every query starts from. A null filter value means "no filter".
     private static string Sessions(Sql sql, AnalyticsFilter filter, bool finishedOnly = false)
     {
@@ -344,8 +363,10 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
             """;
     }
 
+    // Tao truy van EF tu SQL da gan tham so.
     private IQueryable<T> Query<T>(Sql sql, string text) => context.Database.SqlQuery<T>(sql.Build(text));
 
+    // Doc dan cac dong ket qua tu co so du lieu.
     private async IAsyncEnumerable<T> Stream<T>(Sql sql, string text, [EnumeratorCancellation] CancellationToken ct)
     {
         await foreach (var row in context.Database.SqlQuery<T>(sql.Build(text)).AsAsyncEnumerable().WithCancellation(ct))
@@ -357,12 +378,14 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     {
         private readonly List<object?> _values = [];
 
+        // Them tham so SQL va tra vi tri dai dien.
         public string Add(object? value)
         {
             _values.Add(value);
             return $"{{{_values.Count - 1}}}";
         }
 
+        // Tao SQL co tham so cho truy van EF.
         public FormattableString Build(string text) => FormattableStringFactory.Create(text, _values.ToArray());
     }
 }

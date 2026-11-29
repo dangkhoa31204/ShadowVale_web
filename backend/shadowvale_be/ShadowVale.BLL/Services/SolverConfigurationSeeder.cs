@@ -32,6 +32,7 @@ public class SolverConfigurationSeeder(
         ("qaoa", "QAOA (numpy simulation)", SolverAlgorithm.Qaoa, "numpy", "{}", false)
     ];
 
+    // Tao du lieu khoi tao neu can.
     public async Task SeedAsync(CancellationToken ct = default)
     {
         if (await configurations.AnyAsync(ct))

@@ -10,15 +10,21 @@ export const resources = [
   ['crafting_recipes', 'recipes', 'CraftingRecipe'], ['quests', 'quests', 'Quest'],
 ] as const;
 export type EntitySet = Record<typeof resources[number][0], Entity[]>;
+// Doi ten sang kieu snake_case.
 export const snake = (key: string) => key.replace(/[A-Z]/g, c => '_' + c.toLowerCase()).replace(/^_/, '');
 const aliases: Record<string, string> = { type: 'item_type', class: 'weapon_class', reloadTimeSeconds: 'reload_time_s', useTimeSeconds: 'use_time_s', visionAngleDegrees: 'vision_angle_deg', facingDegrees: 'facing_deg', craftTimeSeconds: 'craft_time_s', minQuantity: 'min_qty', maxQuantity: 'max_qty' };
 const enumFields = new Set(['item_type','rarity','weapon_class','skill_type']);
+// Doi enum API sang gia tri cua editor.
 export const uiEnum = (value: string) => snake(value);
+// Doi gia tri editor sang enum cua API.
 export function apiEnum(value: JsonValue) { return String(value).split('_').map(s => s[0]?.toUpperCase() + s.slice(1)).join(''); }
+// Doi ten truong ve khoa ma editor dung.
 export function fieldKey(key: string, collection: CollectionKey) { return key === 'type' && collection === 'skills' ? 'skill_type' : aliases[key] || snake(key); }
+// Tao bundle rong co metadata version.
 export function emptyBundle(version?: ContentVersionDto): ContentBundle {
   return { version_no: Number(version?.versionNo || 0), label: version?.label || '', schema_version: version?.schemaVersion || '1.0', changelog: version?.changelog || '', content_version_id: version?.id, ...Object.fromEntries(collections.map(c => [c.key, []])) } as ContentBundle;
 }
+// Trai cac ban ghi con thanh bang editor.
 function flatten(dto: Record<string, JsonValue>, collection: CollectionKey): ContentRecord {
   const row: ContentRecord = {};
   for (const [k,v] of Object.entries(dto)) {
@@ -28,7 +34,9 @@ function flatten(dto: Record<string, JsonValue>, collection: CollectionKey): Con
   }
   return row;
 }
+// Lay cac dong con theo khoa cha.
 function children(value: JsonValue): Record<string, JsonValue>[] { return Array.isArray(value) ? value as Record<string, JsonValue>[] : []; }
+// Chuyen du lieu API thanh bundle editor.
 export function entitiesToEditor(version: ContentVersionDto, entities: EntitySet): ContentBundle {
   const b = emptyBundle(version);
   for (const [key] of resources) b[key] = entities[key].map(dto => flatten(dto,key));
@@ -47,8 +55,10 @@ export function entitiesToEditor(version: ContentVersionDto, entities: EntitySet
 }
 type Property = { type?: string | string[]; minimum?: number; maximum?: number; maxLength?: number; pattern?: string };
 type Schema = { properties?: Record<string,Property>; required?: string[] };
+// Lay schema request tu hop dong API.
 function requestSchema(name: string) { return (contract as Record<string, Schema>)[name]; }
 const childSchemas: Record<string,string> = { weapons:'WeaponRequest', consumables:'ConsumableRequest', loot_table_entries:'LootEntryRequest', enemy_placements:'EnemyPlacementRequest', map_loot_tables:'MapLootTableRequest', crafting_recipe_ingredients:'IngredientRequest', quest_rewards:'QuestRewardRequest' };
+// Ghep quy tac API vao khai bao truong.
 export function apiFields(collection: CollectionKey, enums?: EnumsDto): FieldDefinition[] {
   const resource = resources.find(r => r[0] === collection);
   const schema = requestSchema(resource ? 'Create' + resource[2] + 'Request' : childSchemas[collection]);
@@ -62,6 +72,7 @@ export function apiFields(collection: CollectionKey, enums?: EnumsDto): FieldDef
     return { ...f, ...(options ? { options } : {}), ...(p?.minimum !== undefined ? { min:p.minimum } : {}), ...(p?.maximum !== undefined ? { max:p.maximum } : {}), ...(p?.pattern ? { pattern:p.pattern } : {}), ...(p?.maxLength ? { maxLength:p.maxLength } : {}) };
   });
 }
+// Gom dong con vao payload cua ban ghi cha.
 function unflatten(row: ContentRecord, collection: CollectionKey, schemaName: string): ContentRecord {
   const payload: ContentRecord = {};
   for (const key of Object.keys(requestSchema(schemaName)?.properties || {})) {
@@ -73,6 +84,7 @@ function unflatten(row: ContentRecord, collection: CollectionKey, schemaName: st
   }
   return payload;
 }
+// Chuyen bundle editor thanh payload API.
 export function editorToEntities(b: ContentBundle): EntitySet {
   const out = {} as EntitySet;
   for (const [key,,name] of resources) out[key] = b[key].map(row => ({ ...unflatten(row,key,'Save'+name+'Request'), id:String(row.api_id || ''), code:String(row.code) }));
@@ -94,6 +106,7 @@ export function editorToEntities(b: ContentBundle): EntitySet {
   for (const quest of out.quests) quest.rewards = b.quest_rewards.filter(r => r.quest_code === quest.code).map(r => unflatten(r,'quest_rewards','QuestRewardRequest'));
   return out;
 }
+// Kiem tra bundle truoc khi luu.
 export function validateEditor(b: ContentBundle): string[] {
   const issues: string[] = [];
   for (const c of collections) {
@@ -125,6 +138,7 @@ export function validateEditor(b: ContentBundle): string[] {
   }
   return issues;
 }
+// Tao mo hinh ban nhap tu DTO version.
 export function draftFromApi(v: ContentVersionDto, bundle = emptyBundle(v)): Draft {
   return { id:v.id, version_no:Number(v.versionNo), label:v.label, title:v.label, changelog:v.changelog||'', parent_version_id:v.parentVersionId||undefined,
     status:uiEnum(v.status) as Draft['status'], revision:Number(v.revision), authorId:v.authoredById, authorName:v.authoredById===storageService.getUser()?.id ? storageService.getUser()!.callsign : v.authoredById,
@@ -133,6 +147,7 @@ export function draftFromApi(v: ContentVersionDto, bundle = emptyBundle(v)): Dra
     validated_at:v.validatedAt||undefined, bundle_checksum:v.bundleChecksum||undefined, published_by:v.publishedById||undefined, published_at:v.publishedAt||undefined };
 }
 
+// Gan bundle nguon vao ID version dich.
 /** Imported editor identities belong to the current version, never another version. */
 export function importToVersion(source: ContentBundle, version: ContentVersionDto): ContentBundle {
   const bundle = structuredClone(source);

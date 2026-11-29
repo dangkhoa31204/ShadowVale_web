@@ -25,6 +25,7 @@ const toggleVariants = cva(
   }
 )
 
+// Hien nut co trang thai bat tat.
 function Toggle({
   className,
   variant = "default",

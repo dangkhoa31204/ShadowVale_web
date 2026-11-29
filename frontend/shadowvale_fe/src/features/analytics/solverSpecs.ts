@@ -1,5 +1,7 @@
 export interface ParamSpec { min:number;max:number;step:number;options?:string[] }
+// Khai bao cau hinh nhap so nguyen.
 const int=(min:number,max:number):ParamSpec=>({min,max,step:1});
+// Khai bao cau hinh nhap so thuc.
 const real=(min:number,max:number):ParamSpec=>({min,max,step:0.000001});
 const fraction=real(0.01,1);
 export const solverSpecs:Record<string,Record<string,ParamSpec>>={

@@ -18,12 +18,14 @@ public class UserService(
     IPasswordHasher<User> passwordHasher,
     TimeProvider time) : IUserService
 {
+    // Kiem tra tai khoan co duoc truy cap.
     public async Task<bool> IsAccessAllowedAsync(Guid userId, string role, CancellationToken ct = default)
     {
         var user = await users.GetByIdAsync(userId, ct);
         return user is { IsActive: true } && user.Role.ToString() == role;
     }
 
+    // Tim va phan trang danh sach nguoi dung.
     public async Task<PagedResult<UserDto>> GetUsersAsync(UserQuery query, CancellationToken ct = default)
     {
         if (query.Page is < 1 or > 1000000 || query.PageSize is < 1 or > 100)
@@ -34,9 +36,11 @@ public class UserService(
         return new PagedResult<UserDto>(items.Select(u => u.ToDto()).ToList(), query.Page, query.PageSize, total);
     }
 
+    // Tim tai khoan theo ID.
     public async Task<UserDto> GetByIdAsync(Guid id, CancellationToken ct = default) =>
         (await FindAsync(id, ct)).ToDto();
 
+    // Kiem tra va tao tai khoan.
     public async Task<UserDto> CreateAsync(CreateUserRequest request, CancellationToken ct = default)
     {
         var role = UserMappings.ParseRole(request.Role);
@@ -62,6 +66,7 @@ public class UserService(
         return user.ToDto();
     }
 
+    // Kiem tra va cap nhat tai khoan.
     public async Task<UserDto> UpdateAsync(Guid id, UpdateUserRequest request, Guid currentUserId, CancellationToken ct = default)
     {
         if (request.IsActive is null)
@@ -95,6 +100,7 @@ public class UserService(
         return user.ToDto();
     }
 
+    // Doi mat khau va thu hoi phien cua tai khoan.
     public async Task ResetPasswordAsync(Guid id, ResetPasswordRequest request, CancellationToken ct = default)
     {
         var user = await FindAsync(id, ct);
@@ -107,6 +113,7 @@ public class UserService(
         }, ct);
     }
 
+    // Luu thay doi va xu ly loi ghi.
     private async Task SaveAsync(CancellationToken ct)
     {
         try { await users.SaveChangesAsync(ct); }
@@ -117,6 +124,7 @@ public class UserService(
         }
     }
 
+    // Tim ban ghi theo ID va pham vi yeu cau.
     private async Task<User> FindAsync(Guid id, CancellationToken ct) =>
         await users.GetByIdAsync(id, ct) ?? throw new NotFoundException(nameof(User), id);
 }

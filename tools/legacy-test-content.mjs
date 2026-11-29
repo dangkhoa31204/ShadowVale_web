@@ -3,6 +3,7 @@ export const legacyTestMaps = new Set(['test_field','test_safe_camp']);
 export const emptyLegacyCollections = ['consumables','skills','loot_tables','loot_table_entries','enemy_types','enemy_placements',
   'map_loot_tables','crafting_recipes','crafting_recipe_ingredients','quests','quest_rewards'];
 
+// Kiem tra bundle cu chi chua du lieu test.
 // Removing a published test bundle is explicit maintenance, never normal content authoring.
 export function assertLegacyTestBundle(versionNo, value) {
   if(!Number.isInteger(Number(versionNo)) || Number(versionNo)<3 || Number(versionNo)>14)

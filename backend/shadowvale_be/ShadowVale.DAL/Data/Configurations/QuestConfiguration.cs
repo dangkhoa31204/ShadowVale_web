@@ -9,6 +9,7 @@ public class QuestConfiguration : ContentEntityConfiguration<Quest>
 {
     protected override Expression<Func<ContentVersion, IEnumerable<Quest>?>> VersionCollection => v => v.Quests;
 
+    // Khai bao khoa va rang buoc cho nhiem vu.
     protected override void ConfigureContent(EntityTypeBuilder<Quest> builder)
     {
         builder.Property(q => q.Title).HasMaxLength(200);

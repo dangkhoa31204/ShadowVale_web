@@ -10,6 +10,7 @@ import { WorkspaceProvider } from '../features/content/WorkspaceProvider';
 import { useWorkspace } from '../features/content/workspaceContext';
 import { Icon } from '../features/shared/ui';
 const roleName = { admin: 'Admin', designer: 'Designer', analyst: 'Analyst' } as const;
+// Hien menu, dau trang va khu vuc noi dung.
 function Shell() {
   const { user } = useAuth(), { state } = useWorkspace();
   const [open, setOpen] = useState(false);
@@ -27,6 +28,7 @@ function Shell() {
     </div>
   </div>;
 }
+// Dat cac provider cho man hinh noi bo.
 export function InternalLayout() {
   const { user } = useAuth();
   return <WorkspaceProvider key={user?.id}><Shell /></WorkspaceProvider>;

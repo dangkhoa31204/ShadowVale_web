@@ -6,6 +6,7 @@ namespace ShadowVale.BLL.Services;
 
 public static class ContentBundleBuilder
 {
+    // Duyet cac hang thuoc version noi dung.
     public static IEnumerable<BaseEntity> ContentRows(ContentVersion version) =>
         version.Items.Cast<BaseEntity>()
             .Concat(version.Items.Where(i => i.Weapon != null).Select(i => i.Weapon!))
@@ -18,6 +19,7 @@ public static class ContentBundleBuilder
             .Concat(version.CraftingRecipes).Concat(version.CraftingRecipes.SelectMany(r => r.Ingredients))
             .Concat(version.Quests).Concat(version.Quests.SelectMany(q => q.Rewards));
 
+    // Tao bundle tu version va cac hang noi dung.
     public static JsonObject Build(ContentVersion v)
     {
         var items = v.Items.ToDictionary(i => i.Id, i => i.Code);
@@ -89,18 +91,23 @@ public static class ContentBundleBuilder
                 ("quest_code", Code(quests, i.QuestId)), ("item_code", Code(items, i.ItemId)), ("quantity", i.Quantity)))));
     }
 
+    // Doc chuoi tu ban ghi nguon.
     private static string Text<T>(T value) where T : Enum => JsonNamingPolicy.SnakeCaseLower.ConvertName(value.ToString());
+    // Tra ma cho khoa tham chieu.
     // A cross-version FK becomes an unresolved code and is rejected by validation.
     private static string? Code(Dictionary<Guid, string> lookup, Guid? id) => id == null ? null :
         lookup.GetValueOrDefault(id.Value) ?? $"unknown_reference_{id.Value:N}";
+    // Doc hoac tao gia tri JSON.
     private static JsonNode? Json(string? value)
     {
         if (value == null) return null;
         try { return JsonNode.Parse(value); }
         catch (JsonException) { return JsonValue.Create(value); }
     }
+    // Chuyen danh sach ban ghi thanh cac dong.
     private static JsonArray Rows<T>(IEnumerable<T> values, Func<T, JsonObject> build) =>
         new(values.Select(v => (JsonNode)build(v)).ToArray());
+    // Tao mot dong trong bundle.
     private static JsonObject Row(params (string Key, object? Value)[] fields)
     {
         var row = new JsonObject();

@@ -11,15 +11,19 @@ import { errorMessage, fieldError } from '../../services/api/errors';
 import { isDemoMode } from '../../config/environment';
 import { Icon, PageHeading, Panel } from '../shared/ui';
 
+// Hien bieu mau doi mat khau.
 export function ChangePasswordPage() {
   const [current, setCurrent] = useState(''), [next, setNext] = useState(''), [confirm, setConfirm] = useState('');
   const [show, setShow] = useState(false), [error, setError] = useState('');
   const [fields, setFields] = useState({ current: '', next: '' });
   // Success clears the session, so the router returns to sign-in.
   const change = useMutation({
+    // Gui thao tac dang chon toi API.
     mutationFn: () => authService.changePassword(current, next),
+    // Hien loi cua thao tac vua gui.
     onError: e => { setError(errorMessage(e)); setFields({ current: fieldError(e, 'CurrentPassword'), next: fieldError(e, 'NewPassword') }); },
   });
+  // Gui bieu mau sau khi kiem tra.
   function submit(e: React.FormEvent) {
     e.preventDefault(); setError(''); setFields({ current: '', next: '' });
     if (next !== confirm) { setError('Passwords do not match.'); return; }

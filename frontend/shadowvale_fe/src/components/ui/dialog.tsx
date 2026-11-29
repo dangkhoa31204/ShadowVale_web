@@ -7,30 +7,35 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
 
+// Quan ly mo dong hop thoai.
 function Dialog({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
 }
 
+// Xac dinh nut mo hop thoai.
 function DialogTrigger({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
   return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
 }
 
+// Dat hop thoai vao lop noi.
 function DialogPortal({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Portal>) {
   return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
 }
 
+// Nut dong hop thoai.
 function DialogClose({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Close>) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 }
 
+// Lam mo noi dung phia sau hop thoai.
 function DialogOverlay({
   className,
   ...props
@@ -47,6 +52,7 @@ function DialogOverlay({
   )
 }
 
+// Hien noi dung hop thoai.
 function DialogContent({
   className,
   children,
@@ -86,6 +92,7 @@ function DialogContent({
   )
 }
 
+// Bo tri phan dau hop thoai.
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -96,6 +103,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+// Bo tri cac nut cuoi hop thoai.
 function DialogFooter({
   className,
   showCloseButton = false,
@@ -123,6 +131,7 @@ function DialogFooter({
   )
 }
 
+// Hien tieu de hop thoai.
 function DialogTitle({
   className,
   ...props
@@ -139,6 +148,7 @@ function DialogTitle({
   )
 }
 
+// Hien mo ta hop thoai.
 function DialogDescription({
   className,
   ...props

@@ -15,6 +15,7 @@ public enum DataErrorKind
 // Names the database errors a request itself can cause, so the BLL can react without knowing EF Core or PostgreSQL
 public static class DataErrors
 {
+    // Phan loai loi rang buoc cua PostgreSQL.
     // EF wraps the Npgsql error in DbUpdateException; raw SQL throws it directly
     public static DataErrorKind? Classify(Exception exception)
     {

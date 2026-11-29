@@ -9,6 +9,7 @@ public class CraftingRecipeConfiguration : ContentEntityConfiguration<CraftingRe
 {
     protected override Expression<Func<ContentVersion, IEnumerable<CraftingRecipe>?>> VersionCollection => v => v.CraftingRecipes;
 
+    // Khai bao khoa va rang buoc cho cong thuc.
     protected override void ConfigureContent(EntityTypeBuilder<CraftingRecipe> builder)
     {
         builder.Property(r => r.Name).HasMaxLength(100);

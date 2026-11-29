@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 
 // Opt-in import into ONE NEW Draft. Never updates existing versions, publishes, or drops a table.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Doc gia tri tuy chon dong lenh.
 const option = flag => process.argv[process.argv.indexOf(flag) + 1];
 const modulePath = process.argv.includes('--pg-module') ? pathToFileURL(path.resolve(option('--pg-module'))).href : 'pg';
 const { default: pg } = await import(modulePath);
@@ -36,9 +37,12 @@ const validate=new Ajv({allErrors:true,multipleOfPrecision:8}).compile(schema);
 if(!validate(b)) throw new Error('Authoring bundle failed schema validation: '+JSON.stringify(validate.errors));
 const counts=Object.fromEntries(Object.entries(b).filter(([,v])=>Array.isArray(v)).map(([k,v])=>[k,v.length]));
 if(!process.argv.includes('--write')) { console.log(JSON.stringify({mode:'plan',sourceHash:catalog.sourceHash,counts,notes:catalog.importNotes})); process.exit(0); }
+// Doi ten sang kieu PascalCase.
 const pascal=s=>s.split('_').map(w=>w[0].toUpperCase()+w.slice(1)).join('');
 const ids={};
+// Tao ID moi cho du lieu demo.
 const id=(kind,code)=>{if(!ids[kind]?.has(code))throw new Error(`Missing ${kind} reference: ${code}`);return ids[kind].get(code);};
+// Doc hoac chuan hoa gia tri JSON.
 const json=v=>JSON.stringify(v);
 let transaction=false;
 try {
@@ -54,6 +58,7 @@ try {
     const liveBefore=(await client.query("SELECT id,bundle_checksum,revision FROM shadowvale.content_versions WHERE status='Published'")).rows;
     const versionId=crypto.randomUUID();
     const version=(await client.query("INSERT INTO shadowvale.content_versions (id,label,changelog,status,revision,schema_version,authored_by_id,created_at,updated_at) VALUES ($1,$2,$3,'Draft',1,'1.0',$4,now(),now()) RETURNING id,version_no,status",[versionId,`Unity import ${new Date().toISOString().slice(0,10)}`,marker+'\n'+catalog.importNotes.join('\n'),authors[0].id])).rows[0];
+    // Them ban ghi trong giao dich dong bo.
     async function insert(table,data,kind,code) {
       const row={id:crypto.randomUUID(),...data};const columns=Object.keys(row);
       await client.query(`INSERT INTO shadowvale."${table}" (${columns.map(c=>'"'+c+'"').join(',')},created_at,updated_at) VALUES (${columns.map((_,i)=>'$'+(i+1)).join(',')},now(),now())`,Object.values(row));

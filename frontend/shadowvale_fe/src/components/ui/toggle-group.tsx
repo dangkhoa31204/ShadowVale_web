@@ -17,6 +17,7 @@ const ToggleGroupContext = React.createContext<
   orientation: "horizontal",
 })
 
+// Quan ly nhom nut bat tat.
 function ToggleGroup({
   className,
   variant,
@@ -53,6 +54,7 @@ function ToggleGroup({
   )
 }
 
+// Hien mot nut trong nhom bat tat.
 function ToggleGroupItem({
   className,
   children,

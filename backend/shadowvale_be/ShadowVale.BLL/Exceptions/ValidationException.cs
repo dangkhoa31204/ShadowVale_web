@@ -6,12 +6,14 @@ public class ValidationException : AppException
 {
     public IReadOnlyDictionary<string, string[]> Errors { get; }
 
+    // Tao loi kiem tra dau vao.
     public ValidationException(IReadOnlyDictionary<string, string[]> errors)
         : base("One or more validation errors occurred.")
     {
         Errors = errors;
     }
 
+    // Tao loi kiem tra dau vao.
     public ValidationException(string field, string error)
         : this(new Dictionary<string, string[]> { [field] = [error] }) { }
 }

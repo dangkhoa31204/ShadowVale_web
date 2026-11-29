@@ -10,15 +10,18 @@ namespace ShadowVale.BLL.Services.Content;
 
 public class SkillService(IContentRepository content, ContentEditor editor) : ISkillService
 {
+    // Doc danh sach ky nang.
     public async Task<IReadOnlyList<SkillDto>> GetAllAsync(Guid versionId, CancellationToken ct = default)
     {
         await editor.EnsureVersionExistsAsync(versionId, ct);
         return (await content.ListAsync<Skill>(versionId, ct)).Select(ToDto).ToList();
     }
 
+    // Tim ky nang theo ID.
     public async Task<SkillDto> GetByIdAsync(Guid versionId, Guid id, CancellationToken ct = default) =>
         ToDto(await FindAsync(versionId, id, ct));
 
+    // Kiem tra va tao ky nang.
     public async Task<SkillDto> CreateAsync(Guid versionId, CreateSkillRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -32,6 +35,7 @@ public class SkillService(IContentRepository content, ContentEditor editor) : IS
         return ToDto(skill);
     }
 
+    // Kiem tra va cap nhat ky nang.
     public async Task<SkillDto> UpdateAsync(Guid versionId, Guid id, SaveSkillRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -42,6 +46,7 @@ public class SkillService(IContentRepository content, ContentEditor editor) : IS
         return ToDto(skill);
     }
 
+    // Kiem tra va xoa ky nang.
     public async Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -52,6 +57,7 @@ public class SkillService(IContentRepository content, ContentEditor editor) : IS
         await editor.SaveAsync(ct);
     }
 
+    // Gan gia tri request vao ban ghi.
     private static void Apply(Skill skill, SaveSkillRequest request)
     {
         var xpCurve = ContentJson.Array(request.XpCurve, nameof(request.XpCurve));
@@ -65,15 +71,18 @@ public class SkillService(IContentRepository content, ContentEditor editor) : IS
         skill.Effects = ContentJson.Object(request.Effects, nameof(request.Effects));
     }
 
+    // Tim ban ghi theo ID va pham vi yeu cau.
     private async Task<Skill> FindAsync(Guid versionId, Guid id, CancellationToken ct) =>
         await content.FindAsync<Skill>(versionId, id, ct) ?? throw new NotFoundException("Skill", id);
 
+    // Chuyen ban ghi sang du lieu tra ve.
     private static SkillDto ToDto(Skill s) => new(
         s.Id, s.Code, s.Name, s.Type.ToString(), s.MaxLevel, ContentJson.ToElement(s.XpCurve), ContentJson.ToElement(s.Effects), s.UpdatedAt);
 }
 
 public class LootTableService(IContentRepository content, ContentEditor editor) : ILootTableService
 {
+    // Doc danh sach bang loot.
     public async Task<IReadOnlyList<LootTableDto>> GetAllAsync(Guid versionId, CancellationToken ct = default)
     {
         await editor.EnsureVersionExistsAsync(versionId, ct);
@@ -81,9 +90,11 @@ public class LootTableService(IContentRepository content, ContentEditor editor) 
         return (await content.ListAsync<LootTable>(versionId, ct)).Select(l => ToDto(l, codes)).ToList();
     }
 
+    // Tim bang loot theo ID.
     public async Task<LootTableDto> GetByIdAsync(Guid versionId, Guid id, CancellationToken ct = default) =>
         ToDto(await FindAsync(versionId, id, ct), await content.CodesAsync<Item>(versionId, ct));
 
+    // Kiem tra va tao bang loot.
     public async Task<LootTableDto> CreateAsync(Guid versionId, CreateLootTableRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -98,6 +109,7 @@ public class LootTableService(IContentRepository content, ContentEditor editor) 
         return ToDto(table, items);
     }
 
+    // Kiem tra va cap nhat bang loot.
     public async Task<LootTableDto> UpdateAsync(Guid versionId, Guid id, SaveLootTableRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -109,6 +121,7 @@ public class LootTableService(IContentRepository content, ContentEditor editor) 
         return ToDto(table, items);
     }
 
+    // Kiem tra va xoa bang loot.
     public async Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -119,6 +132,7 @@ public class LootTableService(IContentRepository content, ContentEditor editor) 
         await editor.SaveAsync(ct);
     }
 
+    // Gan gia tri request vao ban ghi.
     // The entries are replaced as a whole: the client always sends the full list
     private void Apply(LootTable table, SaveLootTableRequest request, Dictionary<Guid, string> items)
     {
@@ -156,9 +170,11 @@ public class LootTableService(IContentRepository content, ContentEditor editor) 
         }
     }
 
+    // Tim ban ghi theo ID va pham vi yeu cau.
     private async Task<LootTable> FindAsync(Guid versionId, Guid id, CancellationToken ct) =>
         await content.FindAsync<LootTable>(versionId, id, ct) ?? throw new NotFoundException("Loot table", id);
 
+    // Chuyen ban ghi sang du lieu tra ve.
     private static LootTableDto ToDto(LootTable l, Dictionary<Guid, string> items) => new(
         l.Id, l.Code, l.Name, l.RollsMin, l.RollsMax,
         l.Entries.OrderBy(e => e.Tier).ThenByDescending(e => e.Weight)

@@ -8,8 +8,11 @@ export default mergeConfig(base, defineConfig({
   server: { host: '127.0.0.1', port: 15174, strictPort: true },
   plugins: [{
     name: 'maestro-local-api',
+    // Gan API mau vao may chu dev.
     configureServer(server) { server.middlewares.use(mockApi()); },
+    // Gan API mau vao may chu preview.
     configurePreviewServer(server) { server.middlewares.use(mockApi()); },
+    // Chen cau hinh kiem thu vao trang HTML.
     // Avoid screenshot-based idle detection waiting on blinking input carets.
     transformIndexHtml() { return [{ tag: 'style', children: '*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;caret-color:transparent!important}', injectTo: 'head' }]; },
   }],

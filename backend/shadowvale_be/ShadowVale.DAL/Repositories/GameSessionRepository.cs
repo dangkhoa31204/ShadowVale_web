@@ -7,6 +7,7 @@ namespace ShadowVale.DAL.Repositories;
 
 public class GameSessionRepository(ShadowValeDbContext context) : IGameSessionRepository
 {
+    // Gom cac lenh nhan phien trong cung giao dich.
     public async Task<T> InTransactionAsync<T>(Func<Task<T>> work, CancellationToken ct = default)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(ct);
@@ -15,6 +16,7 @@ public class GameSessionRepository(ShadowValeDbContext context) : IGameSessionRe
         return result;
     }
 
+    // Tao hoac cap nhat player theo ID cai dat.
     public async Task<Guid> UpsertPlayerAsync(Guid installId, DateTime seenAt, CancellationToken ct = default)
     {
         // DO UPDATE (not DO NOTHING) so RETURNING also yields the id of an existing player, and the row gets locked
@@ -29,6 +31,7 @@ public class GameSessionRepository(ShadowValeDbContext context) : IGameSessionRe
         return ids.Single();
     }
 
+    // Chi tao phien khi ID chua ton tai.
     public Task InsertIfMissingAsync(GameSession session, CancellationToken ct = default)
     {
         var now = DateTime.UtcNow;
@@ -46,6 +49,7 @@ public class GameSessionRepository(ShadowValeDbContext context) : IGameSessionRe
             """, ct);
     }
 
+    // Khoa dong phien truoc khi xu ly du lieu.
     public async Task<GameSession?> LockAsync(Guid sessionId, CancellationToken ct = default)
     {
         // ToListAsync keeps the SQL as written (FirstOrDefault would wrap it in a subquery)
@@ -55,17 +59,22 @@ public class GameSessionRepository(ShadowValeDbContext context) : IGameSessionRe
         return sessions.SingleOrDefault();
     }
 
+    // Lay ID su kien da luu cua phien.
     public async Task<HashSet<Guid>> GetEventIdsAsync(Guid sessionId, CancellationToken ct = default) =>
         (await context.TelemetryEvents.Where(e => e.SessionId == sessionId).Select(e => e.ClientEventId).ToListAsync(ct)).ToHashSet();
 
+    // Tim ID ket qua solver da ton tai.
     public async Task<HashSet<Guid>> GetExistingResultIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
         ids.Count == 0
             ? []
             : (await context.CoordinationResults.Where(r => ids.Contains(r.Id)).Select(r => r.Id).ToListAsync(ct)).ToHashSet();
 
+    // Them cac su kien moi vao hang cho ghi.
     public void AddEvents(IEnumerable<TelemetryEvent> events) => context.TelemetryEvents.AddRange(events);
 
+    // Them ket qua solver moi vao hang cho ghi.
     public void AddResults(IEnumerable<CoordinationResult> results) => context.CoordinationResults.AddRange(results);
 
+    // Ghi cac thay doi dang cho vao co so du lieu.
     public Task SaveChangesAsync(CancellationToken ct = default) => context.SaveChangesAsync(ct);
 }

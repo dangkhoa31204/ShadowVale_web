@@ -10,15 +10,14 @@ using ShadowVale.DAL.Repositories.Interfaces;
 
 namespace ShadowVale.BLL.Services;
 
-// Session registration (solver assignment) and the end-of-session telemetry upload.
-// Both are idempotent: the game resends on network errors and 5xx, so a repeat must give the same answer and
-// never store anything twice. Errors caused by the data are 4xx so the game stops resending.
+// Dang ky phien va nhan telemetry tu game.
 public class GameSessionService(
     IGameSessionRepository sessions,
     ISolverConfigurationRepository solverConfigurations,
     IGameContentRepository content,
     TimeProvider time) : IGameSessionService
 {
+    // Dang ky phien va gan solver.
     public async Task<StartSessionResponse> StartAsync(StartSessionRequest request, CancellationToken ct = default)
     {
         var source = GameSessionValidator.ValidateStart(request);
@@ -50,7 +49,7 @@ public class GameSessionService(
                     ClientVersion = request.ClientVersion,
                     Platform = request.Platform
                 }, ct);
-                // Another request may have inserted it first: read whatever is stored now
+                // Doc phien da luu sau khi thu tao.
                 existing = await sessions.LockAsync(request.SessionId, ct)
                     ?? throw new InvalidOperationException($"Session {request.SessionId} vanished after insert.");
             }
@@ -65,6 +64,7 @@ public class GameSessionService(
         return new StartSessionResponse { Solver = configuration is null ? null : ToAssignedSolver(configuration) };
     }
 
+    // Luu telemetry cuoi phien va loai ban gui trung.
     public async Task<SessionUploadResponse> UploadAsync(Guid sessionId, SessionUpload upload, CancellationToken ct = default)
     {
         var batch = GameSessionValidator.ValidateUpload(sessionId, upload);
@@ -78,7 +78,7 @@ public class GameSessionService(
         {
             var playerId = await sessions.UpsertPlayerAsync(upload.InstallId, now, ct);
 
-            // Normally registered at start; created here when the game was offline then (no solver assigned)
+            // Tao phien bu neu game bat dau luc offline.
             await sessions.InsertIfMissingAsync(new GameSession
             {
                 Id = sessionId,
@@ -110,8 +110,9 @@ public class GameSessionService(
             response.Events.Rejected = batch.RejectedEvents;
             response.CoordinationResults.Rejected = batch.RejectedResults;
 
-            var storedEvents = await sessions.GetEventIdsAsync(sessionId, ct);
-            var newEvents = batch.Events.Where(e => !storedEvents.Contains(e.ClientEventId)).ToList();
+            // Khoa phien va dung ID su kien de tranh dem trung.
+            var storedEventIds = await sessions.GetEventIdsAsync(sessionId, ct);
+            var newEvents = batch.Events.Where(e => !storedEventIds.Contains(e.ClientEventId)).ToList();
             sessions.AddEvents(newEvents.Select(e => new TelemetryEvent
             {
                 SessionId = sessionId,
@@ -138,6 +139,7 @@ public class GameSessionService(
                     continue;
                 }
 
+                // Doi chieu solver cua ket qua voi cau hinh phien.
                 var configuration = SolverAssignment.ForResult(result.Variant, sessionConfiguration, byCode);
                 if (configuration is null)
                 {
@@ -173,7 +175,7 @@ public class GameSessionService(
         }, ct));
     }
 
-    // Same session id from another install, or human vs replay mixed up: refuse (409, the game stops resending)
+    // Kiem tra chu so huu va nguon cua phien.
     private static void EnsureSameSession(GameSession session, Guid playerId, SessionSource source)
     {
         if (session.PlayerId != playerId)
@@ -182,13 +184,14 @@ public class GameSessionService(
             throw new ConflictException($"This session was registered as '{session.Source.ToString().ToLowerInvariant()}'.");
     }
 
-    // An unknown version (e.g. the game's built-in fallback bundle) is stored as null instead of failing the session
+    // Version chua biet duoc luu voi ID null.
     private async Task<Guid?> KnownVersionAsync(Guid? versionId, CancellationToken ct) =>
         versionId is { } id && await content.VersionExistsAsync(id, ct) ? id : null;
 
-    // Postgres keeps microseconds, .NET keeps 100 ns ticks
+    // So thoi diem voi sai so duoi mot mili giay.
     private static bool SameInstant(DateTime a, DateTime b) => Math.Abs((a - b).Ticks) < TimeSpan.TicksPerMillisecond;
 
+    // Dong goi cau hinh solver gui cho game.
     private static AssignedSolver ToAssignedSolver(SolverConfiguration configuration) => new()
     {
         ConfigurationId = configuration.Id,

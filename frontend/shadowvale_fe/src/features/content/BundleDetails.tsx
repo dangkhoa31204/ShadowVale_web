@@ -8,6 +8,7 @@ import { fieldLabel } from './comparisonFields';
 import { emptyBundle } from './apiModel';
 
 const metadata = ['/version_no', '/label', '/changelog', '/content_version_id', '/checksum', '/published_at'];
+// Tao nhan thay doi tu khoa va ten truong.
 function changeLabel(path: string, before: ContentBundle | undefined, after: ContentBundle) {
   const [, key, identity, field, ...nested] = path.split('/');
   const collection = collections.find(collection => collection.key === key);
@@ -18,6 +19,7 @@ function changeLabel(path: string, before: ContentBundle | undefined, after: Con
   return [collection.label, record ? recordLabel(collection.key, record, after) : identity, field && (label || fieldLabel(field)), ...nested.map(key => fieldLabel(key))].filter(Boolean).join(' · ');
 }
 
+// Hien noi dung day du theo nhom ban ghi.
 /** Every record of a bundle, grouped by content table. */
 export function BundleSnapshot({ bundle, section }: { bundle: ContentBundle; section: string }) {
   return <div className="grid gap-2 p-6">{collections.filter(s => section === 'all' || s.key === section).map(s => {
@@ -35,6 +37,7 @@ export function BundleSnapshot({ bundle, section }: { bundle: ContentBundle; sec
   })}</div>;
 }
 
+// Hien bundle va khac biet voi ban goc.
 export function BundleDetails({ before, after, compact = false }: { before?: ContentBundle; after: ContentBundle; compact?: boolean }) {
   const baseline = before ?? emptyBundle();
   const changes: Change[] = compareBundles(baseline, after)
