@@ -6,6 +6,7 @@ namespace ShadowVale.DAL.Data.Configurations;
 
 public class EnemyPlacementConfiguration : IEntityTypeConfiguration<EnemyPlacement>
 {
+    // Khai bao anh xa EF va rang buoc cho vi tri xuat hien cua dich.
     public void Configure(EntityTypeBuilder<EnemyPlacement> builder)
     {
         builder.Property(p => p.SquadTag).HasMaxLength(50);

@@ -10,6 +10,7 @@ namespace ShadowVale.API.Controllers;
 [Authorize]
 public class MetaController(IMetaService meta) : ControllerBase
 {
+    // Tra cac nhom gia tri de web tao lua chon.
     [HttpGet("enums")]
     public ActionResult<EnumsDto> GetEnums() => Ok(meta.GetEnums());
 }

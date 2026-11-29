@@ -13,6 +13,7 @@ namespace ShadowVale.BLL.Services;
 // - every active configuration shares the same latency budget and QUBO weights, so A/B arms differ only by algorithm.
 public class SolverConfigurationService(ISolverConfigurationRepository configurations) : ISolverConfigurationService
 {
+    // Doc danh sach cau hinh solver.
     public async Task<IReadOnlyList<SolverConfigurationDto>> GetAllAsync(SolverConfigurationQuery query, CancellationToken ct = default)
     {
         var family = EnumParsing.ParseOptional<SolverFamily>(query.Family, nameof(query.Family));
@@ -22,9 +23,11 @@ public class SolverConfigurationService(ISolverConfigurationRepository configura
         return items.Select(u => u.ToDto()).ToList();
     }
 
+    // Tim cau hinh solver theo ID.
     public async Task<SolverConfigurationDto> GetByIdAsync(Guid id, CancellationToken ct = default) =>
         (await FindUsageAsync(id, ct)).ToDto();
 
+    // Kiem tra va tao cau hinh solver.
     public async Task<SolverConfigurationDto> CreateAsync(CreateSolverConfigurationRequest request, CancellationToken ct = default)
     {
         var algorithm = EnumParsing.Parse<SolverAlgorithm>(request.Algorithm, nameof(request.Algorithm));
@@ -48,6 +51,7 @@ public class SolverConfigurationService(ISolverConfigurationRepository configura
         return await AddAsync(configuration, ct);
     }
 
+    // Kiem tra va cap nhat cau hinh solver.
     public async Task<SolverConfigurationDto> UpdateAsync(Guid id, UpdateSolverConfigurationRequest request, CancellationToken ct = default)
     {
         var usage = await FindUsageAsync(id, ct);
@@ -78,6 +82,7 @@ public class SolverConfigurationService(ISolverConfigurationRepository configura
         return (usage with { Configuration = configuration }).ToDto();
     }
 
+    // Tao cau hinh solver moi tu ban co san.
     public async Task<SolverConfigurationDto> CloneAsync(Guid id, CloneSolverConfigurationRequest request, CancellationToken ct = default)
     {
         var source = await FindAsync(id, ct);
@@ -99,6 +104,7 @@ public class SolverConfigurationService(ISolverConfigurationRepository configura
         return await AddAsync(clone, ct);
     }
 
+    // Cap nhat trang thai hoat dong cua solver.
     public async Task<SolverConfigurationDto> SetActiveAsync(Guid id, bool isActive, CancellationToken ct = default)
     {
         var configuration = await FindAsync(id, ct);
@@ -117,6 +123,7 @@ public class SolverConfigurationService(ISolverConfigurationRepository configura
         return (await FindUsageAsync(id, ct)).ToDto();
     }
 
+    // Kiem tra va xoa cau hinh solver.
     public async Task DeleteAsync(Guid id, CancellationToken ct = default)
     {
         var usage = await FindUsageAsync(id, ct);
@@ -129,6 +136,7 @@ public class SolverConfigurationService(ISolverConfigurationRepository configura
         await DatabaseErrors.GuardAsync(() => configurations.SaveChangesAsync(ct));
     }
 
+    // Kiem tra dieu kien so sanh cong bang cua solver.
     // Every active configuration must share the latency budget and QUBO weights with this one
     private async Task EnsureFairAsync(SolverConfiguration configuration, CancellationToken ct)
     {
@@ -143,12 +151,14 @@ public class SolverConfigurationService(ISolverConfigurationRepository configura
                 "Align the settings or deactivate the other configuration first.");
     }
 
+    // Kiem tra ma cau hinh solver chua ton tai.
     private async Task EnsureCodeFreeAsync(string code, CancellationToken ct)
     {
         if (await configurations.CodeExistsAsync(code, ct))
             throw new ConflictException($"Solver configuration code '{code}' is already taken.");
     }
 
+    // Them ban ghi moi vao hang cho ghi.
     private async Task<SolverConfigurationDto> AddAsync(SolverConfiguration configuration, CancellationToken ct)
     {
         await configurations.AddAsync(configuration, ct);
@@ -157,12 +167,15 @@ public class SolverConfigurationService(ISolverConfigurationRepository configura
         return new SolverConfigurationUsage(configuration, 0, 0).ToDto();
     }
 
+    // Tim ban ghi theo ID va pham vi yeu cau.
     private async Task<SolverConfiguration> FindAsync(Guid id, CancellationToken ct) =>
         await configurations.GetByIdAsync(id, ct) ?? throw new NotFoundException("Solver configuration", id);
 
+    // Lay so lan cau hinh solver duoc su dung.
     private async Task<SolverConfigurationUsage> FindUsageAsync(Guid id, CancellationToken ct) =>
         await configurations.GetUsageAsync(id, ct) ?? throw new NotFoundException("Solver configuration", id);
 
+    // So sanh noi dung JSON da chuan hoa.
     private static bool SameJson(string a, string b) =>
         System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(a), System.Text.Json.Nodes.JsonNode.Parse(b));
 }

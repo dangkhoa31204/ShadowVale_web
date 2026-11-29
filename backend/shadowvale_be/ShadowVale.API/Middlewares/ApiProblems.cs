@@ -4,6 +4,7 @@ namespace ShadowVale.API.Middlewares;
 
 public static class ApiProblems
 {
+    // Gan metadata chung cho loi HTTP.
     public static void Customize(HttpContext context, ProblemDetails problem)
     {
         var (code, title, message) = problem.Status switch
@@ -31,6 +32,7 @@ public static class ApiProblems
         problem.Extensions["traceId"] = context.TraceIdentifier;
     }
 
+    // Ghi phan hoi HTTP theo chuan ProblemDetails.
     // Error responses must remain JSON even when Accept requests HTML or CSV.
     public static Task WriteAsync(HttpContext context, ProblemDetails problem, CancellationToken ct = default)
     {

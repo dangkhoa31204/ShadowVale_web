@@ -9,6 +9,7 @@ namespace ShadowVale.BLL.Services.Content;
 
 public class EnemyTypeService(IContentRepository content, ContentEditor editor) : IEnemyTypeService
 {
+    // Doc danh sach loai dich.
     public async Task<IReadOnlyList<EnemyTypeDto>> GetAllAsync(Guid versionId, CancellationToken ct = default)
     {
         await editor.EnsureVersionExistsAsync(versionId, ct);
@@ -16,6 +17,7 @@ public class EnemyTypeService(IContentRepository content, ContentEditor editor) 
         return (await content.ListAsync<EnemyType>(versionId, ct)).Select(e => ToDto(e, weapons, lootTables)).ToList();
     }
 
+    // Tim loai dich theo ID.
     public async Task<EnemyTypeDto> GetByIdAsync(Guid versionId, Guid id, CancellationToken ct = default)
     {
         var enemy = await FindAsync(versionId, id, ct);
@@ -23,6 +25,7 @@ public class EnemyTypeService(IContentRepository content, ContentEditor editor) 
         return ToDto(enemy, weapons, lootTables);
     }
 
+    // Kiem tra va tao loai dich.
     public async Task<EnemyTypeDto> CreateAsync(Guid versionId, CreateEnemyTypeRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -37,6 +40,7 @@ public class EnemyTypeService(IContentRepository content, ContentEditor editor) 
         return ToDto(enemy, weapons, lootTables);
     }
 
+    // Kiem tra va cap nhat loai dich.
     public async Task<EnemyTypeDto> UpdateAsync(Guid versionId, Guid id, SaveEnemyTypeRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -48,6 +52,7 @@ public class EnemyTypeService(IContentRepository content, ContentEditor editor) 
         return ToDto(enemy, weapons, lootTables);
     }
 
+    // Kiem tra va xoa loai dich.
     public async Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -58,6 +63,7 @@ public class EnemyTypeService(IContentRepository content, ContentEditor editor) 
         await editor.SaveAsync(ct);
     }
 
+    // Nap tham chieu can thiet de doc noi dung.
     // weapon row id -> code of its item; loot table id -> code
     private async Task<(Dictionary<Guid, string> Weapons, Dictionary<Guid, string> LootTables)> LookupsAsync(Guid versionId, CancellationToken ct)
     {
@@ -66,6 +72,7 @@ public class EnemyTypeService(IContentRepository content, ContentEditor editor) 
         return (weapons, await content.CodesAsync<LootTable>(versionId, ct));
     }
 
+    // Ap dung gia tri request vao ban ghi dang sua.
     private static void Apply(EnemyType enemy, SaveEnemyTypeRequest request, Dictionary<Guid, string> weapons, Dictionary<Guid, string> lootTables)
     {
         enemy.Name = request.Name.Trim();
@@ -86,9 +93,11 @@ public class EnemyTypeService(IContentRepository content, ContentEditor editor) 
         enemy.FsmParams = ContentJson.Object(request.FsmParams, nameof(request.FsmParams));
     }
 
+    // Tim ban ghi theo ID va pham vi yeu cau.
     private async Task<EnemyType> FindAsync(Guid versionId, Guid id, CancellationToken ct) =>
         await content.FindAsync<EnemyType>(versionId, id, ct) ?? throw new NotFoundException("Enemy type", id);
 
+    // Chuyen ban ghi sang du lieu tra ve.
     private static EnemyTypeDto ToDto(EnemyType e, Dictionary<Guid, string> weapons, Dictionary<Guid, string> lootTables) => new(
         e.Id, e.Code, e.Name, e.Archetype, e.IsBoss, e.MaxHp, e.MoveSpeed, e.VisionRange, e.VisionAngleDegrees, e.HearingRange,
         e.Accuracy, ContentReferences.CodeOf(weapons, e.WeaponId), ContentReferences.CodeOf(lootTables, e.LootTableId),
@@ -97,6 +106,7 @@ public class EnemyTypeService(IContentRepository content, ContentEditor editor) 
 
 public class MapService(IContentRepository content, ContentEditor editor) : IMapService
 {
+    // Doc danh sach map.
     public async Task<IReadOnlyList<MapSummaryDto>> GetAllAsync(Guid versionId, CancellationToken ct = default)
     {
         await editor.EnsureVersionExistsAsync(versionId, ct);
@@ -106,9 +116,11 @@ public class MapService(IContentRepository content, ContentEditor editor) : IMap
             .ToList();
     }
 
+    // Tim map theo ID.
     public async Task<MapDto> GetByIdAsync(Guid versionId, Guid id, CancellationToken ct = default) =>
         ToDto(await FindAsync(versionId, id, ct), await content.CodesAsync<EnemyType>(versionId, ct), await content.CodesAsync<LootTable>(versionId, ct));
 
+    // Kiem tra va tao map.
     public async Task<MapDto> CreateAsync(Guid versionId, CreateMapRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -126,6 +138,7 @@ public class MapService(IContentRepository content, ContentEditor editor) : IMap
         return ToDto(map, enemies, lootTables);
     }
 
+    // Kiem tra va cap nhat map.
     public async Task<MapDto> UpdateAsync(Guid versionId, Guid id, SaveMapRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -140,6 +153,7 @@ public class MapService(IContentRepository content, ContentEditor editor) : IMap
         return ToDto(map, enemies, lootTables);
     }
 
+    // Kiem tra va xoa map.
     public async Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -147,6 +161,7 @@ public class MapService(IContentRepository content, ContentEditor editor) : IMap
         await editor.SaveAsync(ct);
     }
 
+    // Gioi han mot map trai an toan trong version.
     // Exactly one Safe Camp hub per version (also enforced when validating, since a version can have none yet)
     private static void EnsureSingleSafeCamp(List<Map> maps, Guid? self, bool isSafeCamp)
     {
@@ -155,6 +170,7 @@ public class MapService(IContentRepository content, ContentEditor editor) : IMap
             throw new ConflictException($"Map '{other.Code}' is already the Safe Camp of this content version. A version has exactly one.");
     }
 
+    // Ap dung gia tri request vao ban ghi dang sua.
     private void Apply(Map map, SaveMapRequest request, Dictionary<Guid, string> enemies, Dictionary<Guid, string> lootTables)
     {
         var placements = (request.EnemyPlacements ?? []).Select((p, i) => new EnemyPlacement
@@ -195,9 +211,11 @@ public class MapService(IContentRepository content, ContentEditor editor) : IMap
             content.Add(row);
     }
 
+    // Tim ban ghi theo ID va pham vi yeu cau.
     private async Task<Map> FindAsync(Guid versionId, Guid id, CancellationToken ct) =>
         await content.FindAsync<Map>(versionId, id, ct) ?? throw new NotFoundException("Map", id);
 
+    // Chuyen ban ghi sang du lieu tra ve.
     private static MapDto ToDto(Map m, Dictionary<Guid, string> enemies, Dictionary<Guid, string> lootTables) => new(
         m.Id, m.Code, m.Name, m.SceneKey, m.IsSafeCamp, m.SortOrder, ContentJson.ToElement(m.NavGraph), ContentJson.ToElement(m.Layout),
         m.EnemyPlacements.OrderBy(p => p.SquadTag).ThenBy(p => p.CreatedAt).Select(p => new EnemyPlacementDto(
@@ -209,6 +227,7 @@ public class MapService(IContentRepository content, ContentEditor editor) : IMap
 
 public class CraftingRecipeService(IContentRepository content, ContentEditor editor) : ICraftingRecipeService
 {
+    // Doc danh sach cong thuc.
     public async Task<IReadOnlyList<CraftingRecipeDto>> GetAllAsync(Guid versionId, CancellationToken ct = default)
     {
         await editor.EnsureVersionExistsAsync(versionId, ct);
@@ -217,9 +236,11 @@ public class CraftingRecipeService(IContentRepository content, ContentEditor edi
         return (await content.ListAsync<CraftingRecipe>(versionId, ct)).Select(r => ToDto(r, items, skills)).ToList();
     }
 
+    // Tim cong thuc theo ID.
     public async Task<CraftingRecipeDto> GetByIdAsync(Guid versionId, Guid id, CancellationToken ct = default) =>
         ToDto(await FindAsync(versionId, id, ct), await content.CodesAsync<Item>(versionId, ct), await content.CodesAsync<Skill>(versionId, ct));
 
+    // Kiem tra va tao cong thuc.
     public async Task<CraftingRecipeDto> CreateAsync(Guid versionId, CreateCraftingRecipeRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -237,6 +258,7 @@ public class CraftingRecipeService(IContentRepository content, ContentEditor edi
         return ToDto(recipe, items, skills);
     }
 
+    // Kiem tra va cap nhat cong thuc.
     public async Task<CraftingRecipeDto> UpdateAsync(Guid versionId, Guid id, SaveCraftingRecipeRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -253,6 +275,7 @@ public class CraftingRecipeService(IContentRepository content, ContentEditor edi
         return ToDto(recipe, items, skills);
     }
 
+    // Kiem tra va xoa cong thuc.
     public async Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -260,6 +283,7 @@ public class CraftingRecipeService(IContentRepository content, ContentEditor edi
         await editor.SaveAsync(ct);
     }
 
+    // Ap dung gia tri request vao ban ghi dang sua.
     private static void Apply(CraftingRecipe recipe, SaveCraftingRecipeRequest request, Dictionary<Guid, string> items, Dictionary<Guid, string> skills)
     {
         if (request.Ingredients.Count == 0)
@@ -284,6 +308,7 @@ public class CraftingRecipeService(IContentRepository content, ContentEditor edi
         recipe.Station = request.Station.Trim();
     }
 
+    // Gan nguyen lieu cho cong thuc.
     private void AddIngredients(CraftingRecipe recipe, SaveCraftingRecipeRequest request, Dictionary<Guid, string> items)
     {
         for (var i = 0; i < request.Ingredients.Count; i++)
@@ -298,9 +323,11 @@ public class CraftingRecipeService(IContentRepository content, ContentEditor edi
         }
     }
 
+    // Tim ban ghi theo ID va pham vi yeu cau.
     private async Task<CraftingRecipe> FindAsync(Guid versionId, Guid id, CancellationToken ct) =>
         await content.FindAsync<CraftingRecipe>(versionId, id, ct) ?? throw new NotFoundException("Recipe", id);
 
+    // Chuyen ban ghi sang du lieu tra ve.
     private static CraftingRecipeDto ToDto(CraftingRecipe r, Dictionary<Guid, string> items, Dictionary<Guid, string> skills) => new(
         r.Id, r.Code, r.Name, ContentReferences.CodeOf(items, r.OutputItemId) ?? "", r.OutputQuantity, r.CraftTimeSeconds,
         ContentReferences.CodeOf(skills, r.RequiredSkillId), r.RequiredSkillLevel, r.Station,
@@ -310,6 +337,7 @@ public class CraftingRecipeService(IContentRepository content, ContentEditor edi
 
 public class QuestService(IContentRepository content, ContentEditor editor) : IQuestService
 {
+    // Doc danh sach nhiem vu.
     public async Task<IReadOnlyList<QuestDto>> GetAllAsync(Guid versionId, CancellationToken ct = default)
     {
         await editor.EnsureVersionExistsAsync(versionId, ct);
@@ -317,9 +345,11 @@ public class QuestService(IContentRepository content, ContentEditor editor) : IQ
         return (await content.ListAsync<Quest>(versionId, ct)).OrderBy(q => q.SortOrder).ThenBy(q => q.Code).Select(q => ToDto(q, items)).ToList();
     }
 
+    // Tim nhiem vu theo ID.
     public async Task<QuestDto> GetByIdAsync(Guid versionId, Guid id, CancellationToken ct = default) =>
         ToDto(await FindAsync(versionId, id, ct), await content.CodesAsync<Item>(versionId, ct));
 
+    // Kiem tra va tao nhiem vu.
     public async Task<QuestDto> CreateAsync(Guid versionId, CreateQuestRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -336,6 +366,7 @@ public class QuestService(IContentRepository content, ContentEditor editor) : IQ
         return ToDto(quest, items);
     }
 
+    // Kiem tra va cap nhat nhiem vu.
     public async Task<QuestDto> UpdateAsync(Guid versionId, Guid id, SaveQuestRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -352,6 +383,7 @@ public class QuestService(IContentRepository content, ContentEditor editor) : IQ
         return ToDto(quest, items);
     }
 
+    // Kiem tra va xoa nhiem vu.
     public async Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -362,6 +394,7 @@ public class QuestService(IContentRepository content, ContentEditor editor) : IQ
         await editor.SaveAsync(ct);
     }
 
+    // Ap dung gia tri request vao ban ghi dang sua.
     private static void Apply(Quest quest, SaveQuestRequest request, HashSet<string> questCodes)
     {
         var objectives = ContentJson.Array(request.Objectives, nameof(request.Objectives));
@@ -387,6 +420,7 @@ public class QuestService(IContentRepository content, ContentEditor editor) : IQ
         quest.RewardXp = request.RewardXp;
     }
 
+    // Gan phan thuong cho nhiem vu.
     private void AddRewards(Quest quest, SaveQuestRequest request, Dictionary<Guid, string> items)
     {
         var rewards = request.Rewards ?? [];
@@ -401,9 +435,11 @@ public class QuestService(IContentRepository content, ContentEditor editor) : IQ
         }
     }
 
+    // Tim ban ghi theo ID va pham vi yeu cau.
     private async Task<Quest> FindAsync(Guid versionId, Guid id, CancellationToken ct) =>
         await content.FindAsync<Quest>(versionId, id, ct) ?? throw new NotFoundException("Quest", id);
 
+    // Chuyen ban ghi sang du lieu tra ve.
     private static QuestDto ToDto(Quest q, Dictionary<Guid, string> items) => new(
         q.Id, q.Code, q.Title, q.Description, q.IsMain, q.SortOrder, ContentJson.ToElement(q.Objectives), q.Prerequisites, q.RewardXp,
         q.Rewards.Select(r => new QuestRewardDto(ContentReferences.CodeOf(items, r.ItemId) ?? "", r.Quantity)).OrderBy(r => r.ItemCode).ToList(),

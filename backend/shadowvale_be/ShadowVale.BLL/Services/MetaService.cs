@@ -7,6 +7,7 @@ namespace ShadowVale.BLL.Services;
 // Allowed values for dropdowns and filters, read from the enums so the frontend never hard-codes them
 public class MetaService : IMetaService
 {
+    // Tra cac nhom gia tri de web tao lua chon.
     public EnumsDto GetEnums() => new(
         Enum.GetNames<SolverAlgorithm>(),
         Enum.GetNames<SolverFamily>(),

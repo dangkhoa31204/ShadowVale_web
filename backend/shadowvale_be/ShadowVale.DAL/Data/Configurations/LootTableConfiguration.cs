@@ -9,6 +9,7 @@ public class LootTableConfiguration : ContentEntityConfiguration<LootTable>
 {
     protected override Expression<Func<ContentVersion, IEnumerable<LootTable>?>> VersionCollection => v => v.LootTables;
 
+    // Khai bao khoa va rang buoc cho bang loot.
     protected override void ConfigureContent(EntityTypeBuilder<LootTable> builder)
     {
         builder.Property(l => l.Name).HasMaxLength(100);

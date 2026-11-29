@@ -12,6 +12,7 @@ public class GameCatalogService(IGameContentRepository content)
             entry => entry.Value!.AsArray().Select(preset => preset!["id"]!.GetValue<string>()).ToHashSet(StringComparer.Ordinal));
     private static readonly HashSet<string> EmptyPresets = new(StringComparer.Ordinal);
 
+    // Lay cac bo tri Unity cho map.
     internal static IReadOnlySet<string> LayoutPresetsFor(string mapCode) =>
         LayoutPresets.GetValueOrDefault(mapCode) ?? EmptyPresets;
     private static readonly Dictionary<string, string[]> Keys = new()
@@ -22,8 +23,10 @@ public class GameCatalogService(IGameContentRepository content)
         ["maps"] = ["code"], ["map_loot_tables"] = ["map_code", "container_tag"]
     };
 
+    // Tra snapshot catalog danh cho Designer.
     public static JsonObject GetSnapshot() => JsonNode.Parse(Snapshot)!.AsObject();
 
+    // Doi chieu catalog voi version live.
     public async Task<JsonObject> ComparePublishedAsync(CancellationToken ct = default)
     {
         var manifest = await content.GetPublishedManifestAsync(ct);
@@ -42,6 +45,7 @@ public class GameCatalogService(IGameContentRepository content)
         };
     }
 
+    // So sanh noi dung theo khoa on dinh.
     public static JsonArray Compare(JsonObject projection, JsonObject published)
     {
         var differences = new JsonArray();
@@ -49,6 +53,7 @@ public class GameCatalogService(IGameContentRepository content)
         {
             var localRows = (projection[collection] as JsonArray ?? []).OfType<JsonObject>().ToList();
             var remoteRows = (published[collection] as JsonArray ?? []).OfType<JsonObject>().ToList();
+            // Tao khoa so sanh cho ban ghi catalog.
             string Key(JsonObject row) => string.Join("/", keys.Select(k => row[k]?.ToJsonString() ?? "null"));
             foreach (var local in localRows)
             {
@@ -61,6 +66,7 @@ public class GameCatalogService(IGameContentRepository content)
             foreach (var remote in remoteRows.Where(r => !localRows.Any(l => keys.All(k => Equal(l[k], r[k])))))
                 Add("published_only", Key(remote), null, null, remote);
 
+            // Them mot dong thay doi vao ket qua so sanh.
             void Add(string kind, string key, string? field, JsonNode? local, JsonNode? remote) => differences.Add(new JsonObject
             {
                 ["collection"] = collection, ["key"] = key, ["kind"] = kind, ["field"] = field,
@@ -70,6 +76,7 @@ public class GameCatalogService(IGameContentRepository content)
         return differences;
     }
 
+    // Kiem tra hai gia tri catalog co khop.
     private static bool Equal(JsonNode? a, JsonNode? b)
     {
         if (a is JsonValue av && b is JsonValue bv &&
@@ -79,6 +86,7 @@ public class GameCatalogService(IGameContentRepository content)
         return JsonNode.DeepEquals(a, b);
     }
 
+    // Doc snapshot catalog duoc dong goi.
     private static string ReadSnapshot()
     {
         using var stream = typeof(GameCatalogService).Assembly.GetManifestResourceStream("ShadowVale.BLL.Catalog.unity-catalog.json")

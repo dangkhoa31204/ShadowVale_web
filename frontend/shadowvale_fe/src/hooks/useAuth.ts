@@ -1,6 +1,7 @@
 import { useContext } from 'react';
 import { AuthContext } from '../contexts/authContextValue';
 
+// Lay trang thai xac thuc tu context.
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {

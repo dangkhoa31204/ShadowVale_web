@@ -6,6 +6,7 @@ namespace ShadowVale.DAL.Data.Configurations;
 
 public class ContentPublicationHistoryConfiguration : IEntityTypeConfiguration<ContentPublicationHistory>
 {
+    // Khai bao anh xa EF va rang buoc cho lich su phat hanh.
     public void Configure(EntityTypeBuilder<ContentPublicationHistory> builder)
     {
         builder.ToTable("content_publication_history");

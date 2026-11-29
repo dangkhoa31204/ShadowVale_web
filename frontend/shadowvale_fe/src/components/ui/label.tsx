@@ -2,6 +2,7 @@ import * as React from "react"
 import { cn } from "cn"
 import { Label as LabelPrimitive } from "radix-ui"
 
+// Hien nhan gan voi dieu khien.
 function Label({
   className,
   ...props

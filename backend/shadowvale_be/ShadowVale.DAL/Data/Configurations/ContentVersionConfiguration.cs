@@ -6,6 +6,7 @@ namespace ShadowVale.DAL.Data.Configurations;
 
 public class ContentVersionConfiguration : IEntityTypeConfiguration<ContentVersion>
 {
+    // Khai bao anh xa EF va rang buoc cho version noi dung.
     public void Configure(EntityTypeBuilder<ContentVersion> builder)
     {
         builder.Property(v => v.VersionNo).UseIdentityAlwaysColumn();

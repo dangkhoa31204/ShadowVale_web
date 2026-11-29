@@ -15,6 +15,7 @@ const familyColors: Record<string, string> = {
   quantum_hardware: 'var(--chart-5)',
 };
 
+// Ve so phien theo tung moc nhiem vu.
 export function MissionProgressChart({ steps, started }: { steps: { name: string; label: string; sessions: number }[]; started: number }) {
   return <ChartContainer config={sessionsConfig} className="h-64 w-full aspect-auto px-3">
     <AreaChart data={steps} margin={{ left: 0, right: 16, top: 12 }} accessibilityLayer>
@@ -27,6 +28,7 @@ export function MissionProgressChart({ steps, started }: { steps: { name: string
   </ChartContainer>;
 }
 
+// Ve ty le phien hoan thanh nhiem vu.
 export function CompletionDonut({ funnel }: { funnel: FunnelDto }) {
   const started = Number(funnel.sessionsStarted);
   if (!started) return <Empty title="No mission starts" />;
@@ -57,6 +59,7 @@ export function CompletionDonut({ funnel }: { funnel: FunnelDto }) {
   </>;
 }
 
+// Ve phan bo phien theo ty le giet len.
 export function StealthHistogram({ buckets }: { buckets: HistogramBucketDto[] }) {
   if (!buckets.some(bucket => Number(bucket.sessions) > 0)) return <Empty title="No sessions with kills" />;
   const data = buckets.map(bucket => ({
@@ -74,6 +77,7 @@ export function StealthHistogram({ buckets }: { buckets: HistogramBucketDto[] })
   </ChartContainer>;
 }
 
+// Ve do tre P95 theo kich thuoc do thi.
 export function SolverLatencyScatter({ rows }: { rows: ScalabilityRowDto[] }) {
   const points = rows.filter(row => row.latencyP95Ms != null).map(row => ({
     family: row.family, solver: row.code,

@@ -38,6 +38,7 @@ import { detailLabel, enemyReadOnly, relatedSection, replaceRelatedRows, setKnif
 import { MapDifficultyEditor } from './MapDifficultyEditor';
 import { bundledLayoutPresets, jsonObject } from './mapDifficulty';
 
+// Lay lua chon cho truong tham chieu.
 function referenceOptions(field: FieldDefinition, bundle: ContentBundle) {
   if (!field.reference) return [];
   const { collection, filter, valueField = 'code' } = field.reference;
@@ -47,6 +48,7 @@ function referenceOptions(field: FieldDefinition, bundle: ContentBundle) {
 }
 
 /** Choose real FK values for relation keys instead of adding a made-up *_copy item code. */
+// Tao ban ghi voi khoa khong trung.
 function newRecord(collection: CollectionKey, bundle: ContentBundle, source?: ContentRecord): ContentRecord {
   const candidate = source ? structuredClone(source) : createContentRecord(collection, bundle);
   delete candidate.api_id;
@@ -77,6 +79,7 @@ function newRecord(collection: CollectionKey, bundle: ContentBundle, source?: Co
     return [candidate[key], ...Array.from({ length: 20 }, (_, i) => `${String(candidate[key] || 'default')}_copy_${i + 1}`)];
   });
   let attempts = 0;
+  // Tim to hop khoa con trong.
   function find(index: number): boolean {
     if (++attempts > 10000) return false;
     if (index === keys.length) return !existing.has(recordIdentity(collection, candidate));
@@ -87,6 +90,7 @@ function newRecord(collection: CollectionKey, bundle: ContentBundle, source?: Co
   return candidate;
 }
 
+// Chinh sua va quan ly ban nhap.
 function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
   const { user } = useAuth(), { busy, execute, reload } = useWorkspace(), confirm = useConfirm();
   const navigate = useNavigate();
@@ -100,7 +104,9 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
   const [apiError, setApiError] = useState('');
   const [serverFields, setServerFields] = useState<Record<string, string>>({});
   const validate = useMutation({
+    // Gui thao tac dang chon toi API.
     mutationFn: () => contentApi.validate(draft.id, draft.revision),
+    // Cap nhat giao dien sau khi API thanh cong.
     onSuccess: async report => {
       if (report.isValid) toast.success('Validation passed.');
       const codes = bundle.maps.map(row => String(row.code)).sort();
@@ -113,6 +119,7 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
       setApiError(report.isValid ? 'Validation passed.' : report.errors.map(i => i.path + ': ' + i.message).join('\n'));
       await reload();
     },
+    // Hien loi cua thao tac vua gui.
     onError: e => setApiError(errorMessage(e)),
   });
   const structuredErrors = structuredContentErrors(bundle, draft.bundle);
@@ -131,17 +138,19 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
   const savedRecord = record && draft.bundle[category].find(row => recordIdentity(category, row) === recordIdentity(category, record));
   const categoryInfo = collections.find(collection => collection.key === category)!;
   const categoryGroup = contentNavigation.find(group => group.records.some(record => record.key === category))!;
-  const catalog = useQuery({ queryKey: ['game-catalog'], queryFn: ({ signal }) => gameCatalogApi.get(signal), staleTime: 60_000, enabled: !isDemoMode });
+  const catalog = useQuery({ queryKey: ['game-catalog'], /* Tai du lieu tham chieu tu Unity. */ queryFn: ({ signal }) => gameCatalogApi.get(signal), staleTime: 60_000, enabled: !isDemoMode });
   const unitySource = catalog.data;
   const importMissing = draft.status === 'draft' && owner && !draft.submitted_at && unitySource?.authoringBundle &&
     isUnityImport(draft.changelog, unitySource.sourceHash) ? missingUnityContent(unitySource.authoringBundle, draft.bundle) : [];
   const completeImport = useMutation({
+    // Gui thao tac dang chon toi API.
     mutationFn: async () => {
       if (!unitySource?.authoringBundle) throw new Error('Unity source content is unavailable.');
       await contentApi.importUnity(unitySource.authoringBundle, unitySource.sourceHash, draft.id);
       await reload();
     },
   });
+  // Ban bi tra lai can sua mot ban ghi de ve Draft.
   const editable = (draft.status === 'draft' || (!isDemoMode && draft.status === 'rejected')) && owner && !completeImport.isPending;
   const related = relatedSection(category);
   const visibleTabs = categoryGroup.records;
@@ -153,22 +162,27 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
   const savedStockLayout = draft.bundle.maps.find(map => map.code === stockMap?.code)?.layout;
   useEffect(() => {
     if (!dirty && !parseError) return;
+    // Hien canh bao cua thao tac chinh sua.
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
     window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn);
   }, [dirty, parseError]);
+  // Chon nhom noi dung dang chinh.
   function chooseCategory(key: CollectionKey) {
     if (parseError) { toast.error('Resolve the field error before switching content.'); return; }
     setEditingRules(false); setCategory(key); setSelected(0); setSearch('');
   }
+  // Chuyen tab noi dung hoac quy tac.
   function selectContentTab(value: string) {
     if (value !== 'rules') { chooseCategory(value as CollectionKey); return; }
     if (parseError) { toast.error('Resolve the field error before switching content.'); return; }
     setEditingRules(true);
   }
+  // Cap nhat quy tac cua map.
   function changeRuleLayout(mapCode: string, layout: JsonValue) {
     setBundle(current => updateDraftMapLayout(current, mapCode, layout));
     setDirty(true);
   }
+  // Luu thay doi vao ban ghi dang chinh.
   function updateRecord(value: ContentRecord) {
     if (related && record?.code !== value.code && bundle[category].some((row, index) => index !== selected && row.code === value.code)) {
       toast.error('Mã này đã được sử dụng.');
@@ -182,11 +196,13 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
     });
     setDirty(true);
   }
+  // Cap nhat du lieu lien quan den ban ghi.
   function updateRelated(rows: ContentRecord[]) {
     if (!related || !record) return;
     setBundle(current => replaceRelatedRows(current, related, record.code, rows));
     setDirty(true);
   }
+  // Cap nhat thoi gian giua hai don dao.
   function updateKnifeCooldown(seconds: number) {
     setBundle(current => setKnifeAttackInterval(current, seconds));
     setDirty(true);
@@ -194,6 +210,7 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
   const importedKnife = catalog.data?.authoringBundle?.weapons.find(weapon => weapon.item_code === 'knife');
   const importedKnifeItem = catalog.data?.authoringBundle?.items.find(item => item.code === 'knife');
   const existingKnifeItem = bundle.items.find(item => item.code === 'knife');
+  // Them dao tu du lieu Unity.
   function addKnife() {
     if (!importedKnife || !importedKnifeItem || bundle.weapons.some(weapon => weapon.item_code === 'knife')) return;
     setBundle(current => ({
@@ -205,6 +222,7 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
     }));
     setSelected(bundle.weapons.length); setSearch(''); setDirty(true);
   }
+  // Them moi hoac nhan ban ban ghi.
   function addRecord(duplicate = false) {
     try {
       const added = newRecord(category, bundle, duplicate ? record : undefined);
@@ -217,6 +235,7 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
       setSelected(bundle[category].length); setSearch(''); setDirty(true);
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not add record.'); }
   }
+  // Gui duyet bang revision sau khi luu.
   async function save(submit = false) {
     if (busy) return;
     if (submit && submitErrors.length) {
@@ -238,6 +257,7 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
       setDirty(false);
     } catch (error) { setApiError(errorMessage(error)); setServerFields(editorFieldErrors(error, bundle)); }
   }
+  // Xac nhan va xoa ban nhap hien tai.
   async function deleteDraft() {
     const discard = dirty || !!parseError;
     const approved = await confirm({
@@ -248,6 +268,7 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
     });
     if (!approved) return;
 
+    // Hop xoa da canh bao ve chinh sua chua luu.
     deletingDraft.current = true;
     setApiError('');
     try {
@@ -338,6 +359,7 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
   </div>;
 }
 
+// Nhap danh sach gia tri dang chuoi.
 function StringArrayField({ field, value, disabled, onChange }: { field: FieldDefinition; value: JsonValue; disabled: boolean; onChange: (value: JsonValue) => void }) {
   const current = Array.isArray(value) ? value.join(', ') : '';
   const [edit, setEdit] = useState({ current, text: current });
@@ -348,20 +370,23 @@ function StringArrayField({ field, value, disabled, onChange }: { field: FieldDe
   }} /><small className="sv-field-help">Comma-separated values</small></label>;
 }
 
+// Hien bieu mau theo loai ban ghi.
 function RecordEditor({ collection, bundle, savedBundle, catalog, record, savedRecord, existing, editable, enums, serverErrors, onChange, onRelatedChange, onKnifeCooldownChange, onError }: { collection: CollectionKey; bundle: ContentBundle; savedBundle: ContentBundle; catalog?: GameCatalog; record: ContentRecord; savedRecord?: ContentRecord; existing: boolean; editable: boolean; enums?: EnumsDto; serverErrors: Record<string, string>; onChange: (row: ContentRecord) => void; onRelatedChange: (rows: ContentRecord[]) => void; onKnifeCooldownChange: (seconds: number) => void; onError: (message: string) => void }) {
   const fieldErrors = useRef<Record<string, string>>({});
+  // Bao loi kiem tra cua truong.
   function report(key: string, message: string) {
     fieldErrors.current[key] = message;
     onError(Object.entries(fieldErrors.current).filter(([, message]) => message).map(([key, message]) => key + ': ' + message).join(' '));
   }
+  // Cap nhat gia tri cua truong.
   function field(key: string, value: JsonValue) {
     if (!editable || definitions.find(field => field.key === key)?.readOnly) return;
     if (key === 'skill_type' || key === 'item_type') fieldErrors.current = {};
     report(key, '');
     const next = { ...record, [key]: value };
-    // A new record's code follows its name until the designer types one (locked once saved)
+    // Goi y ma theo ten cho den khi Designer tu nhap.
     if (!existing && (key === 'name' || key === 'title') && typeof value === 'string' && typeof record.code === 'string' && collectionIdentity[collection].includes('code')) {
-      // Every other record's code: the list holds this record too (once, under its current code)
+      // Bo ma cua ban ghi dang chinh khi kiem tra trung.
       const others = bundle[collection].map(row => String(row.code ?? ''));
       others.splice(others.indexOf(record.code), 1);
       next.code = codeAfterRename(record.code, String(record[key] ?? ''), value, others, collection.replace(/s$/, ''));
@@ -374,6 +399,7 @@ function RecordEditor({ collection, bundle, savedBundle, catalog, record, savedR
   const visibleDefinitions = designerFields(collection, definitions).filter(field =>
     (!isKnife || ['damage', 'effective_range'].includes(field.key)) && (!isUnitySkill || field.key !== 'max_level'));
   const knifeDefaultInterval = catalog?.weapons.find(weapon => weapon.id === 'knife')?.cooldown_seconds ?? .75;
+  // Lay hoi chieu cua dao hoac gia tri mac dinh.
   function knifeInterval(version: ContentBundle) {
     const value = jsonObject(version.items.find(item => item.code === 'knife')?.stats).melee_cooldown_s;
     return typeof value === 'number' ? value : knifeDefaultInterval;
@@ -383,6 +409,7 @@ function RecordEditor({ collection, bundle, savedBundle, catalog, record, savedR
   const runtimeLoot = catalog?.lootTables.some(table => table.code === record.code);
   const sourceRecipe = collection === 'crafting_recipes' ? catalog?.recipes.find(recipe => recipe.id === record.code) : undefined;
   const recipeInputs = collection === 'crafting_recipes' ? bundle.crafting_recipe_ingredients.filter(row => row.recipe_code === record.code) : [];
+  // Tra ten vat pham theo ma.
   const itemName = (code: JsonValue) => String(bundle.items.find(item => item.code === code)?.name ?? code ?? 'Chưa chọn');
   const lootSources = collection === 'loot_tables' ? [
     ...bundle.map_loot_tables.filter(row => row.loot_table_code === record.code).map(row => `${bundle.maps.find(map => map.code === row.map_code)?.name ?? row.map_code} · ${row.container_tag}`),
@@ -454,6 +481,7 @@ function RecordEditor({ collection, bundle, savedBundle, catalog, record, savedR
   </>;
 }
 
+// Hien danh sach va luong tao ban nhap.
 export function ContentPage({ embedded = false }: { embedded?: boolean }) {
   const { state, execute, busy, reload } = useWorkspace(), { user } = useAuth();
   const { draftId } = useParams(), navigate = useNavigate();
@@ -461,6 +489,7 @@ export function ContentPage({ embedded = false }: { embedded?: boolean }) {
   const [pendingImportId, setResumeId] = useState<string>();
   const resumeId = state.drafts.some(draft => draft.id === pendingImportId && draft.status === 'archived') ? undefined : pendingImportId;
   const createDraft = useMutation({
+    // Gui thao tac dang chon toi API.
     mutationFn: async (label: string) => {
       if (isDemoMode) {
         const next = await execute({ type: 'createDraft', title: label, label });
@@ -470,16 +499,19 @@ export function ContentPage({ embedded = false }: { embedded?: boolean }) {
       await reload();
       return id;
     },
+    // Cap nhat giao dien sau khi API thanh cong.
     onSuccess: id => {
       setCreating(false);
       setNewLabel('');
       setResumeId(undefined);
       navigate('/admin/content/' + id);
     },
+    // Hien loi cua thao tac vua gui.
     onError: error => { if (error instanceof UnityImportError) setResumeId(error.draftId); },
   });
   const drafts = state.drafts.filter(draft => (user?.role === 'admin' || draft.authorId === user?.id) && draft.status !== 'archived');
   const selected = draftId ? drafts.find(draft => draft.id === draftId) : drafts.find(draft => ['draft', 'rejected'].includes(draft.status)) || drafts[0];
+  // Gui bieu mau tao nhap khi ten hop le.
   function create(event: React.FormEvent) {
     event.preventDefault();
     if (!createDraft.isPending && newLabel.trim()) createDraft.mutate(newLabel.trim());
@@ -502,8 +534,9 @@ export function ContentPage({ embedded = false }: { embedded?: boolean }) {
     {selected ? isDemoMode ? <DraftEditor key={selected.id + ':' + selected.revision} draft={selected} /> : <ApiDraftEditor key={selected.id + ':' + selected.revision + ':' + selected.status + ':' + selected.updatedAt} id={selected.id} version={selected.revision + ':' + selected.status + ':' + selected.updatedAt} /> : <Empty title={draftId ? "Content version not found" : "Create your first draft"} />}
   </div>;
 }
+// Tai du lieu cho trinh sua ban nhap.
 function ApiDraftEditor({ id, version }: { id: string; version: string }) {
-  // One load per server version: the editor keeps its own edits, so this data must not refresh underneath it.
+  // Chi tai theo revision de bao toan chinh sua local.
   const editor = useQuery({ queryKey: ['content-editor', id, version], queryFn: () => contentApi.editor(id), staleTime: Infinity, gcTime: 0, refetchOnWindowFocus: false, refetchOnReconnect: false });
   const enums = useQuery({ queryKey: ['enums'], queryFn: contentApi.enums, staleTime: Infinity });
   const error = editor.error || enums.error;

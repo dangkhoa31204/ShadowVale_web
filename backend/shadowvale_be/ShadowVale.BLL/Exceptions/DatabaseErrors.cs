@@ -6,6 +6,7 @@ namespace ShadowVale.BLL.Exceptions;
 // same way, so it must never surface as 5xx: the game treats 5xx as "send again" and would retry forever.
 public static class DatabaseErrors
 {
+    // Chuyen loi co so du lieu thanh loi nghiep vu.
     public static async Task<T> GuardAsync<T>(Func<Task<T>> write)
     {
         try
@@ -18,6 +19,7 @@ public static class DatabaseErrors
         }
     }
 
+    // Chuyen loi co so du lieu thanh loi nghiep vu.
     public static async Task GuardAsync(Func<Task> write)
     {
         try
@@ -30,6 +32,7 @@ public static class DatabaseErrors
         }
     }
 
+    // Anh xa loi du lieu sang ma loi cong khai.
     // The DAL recognises the database error (DataErrors); this only decides what it means for the caller
     public static AppException? Map(Exception exception) =>
         DataErrors.Classify(exception) switch

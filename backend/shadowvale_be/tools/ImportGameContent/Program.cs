@@ -9,6 +9,7 @@ using ShadowVale.BLL.Services;
 //                                                                      the token of a Designer or Admin comes from SVL_TOKEN
 // Submit, approve and publish stay in the web app, so the bundle goes through the normal review.
 var command = args.FirstOrDefault();
+// Doc gia tri tuy chon dong lenh.
 string? Option(string name) => args.SkipWhile(a => a != name).Skip(1).FirstOrDefault();
 
 try

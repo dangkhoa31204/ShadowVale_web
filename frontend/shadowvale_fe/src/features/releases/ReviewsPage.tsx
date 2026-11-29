@@ -13,11 +13,14 @@ import { Empty, Icon, PageHeading, Panel, Status } from '../shared/ui';
 import { dateLabel } from '../shared/format';
 import { isDemoMode } from '../../config/environment';
 import { ApiReviewsPage } from './ApiVersions';
+// Hien man hinh duyet noi dung.
 export function ReviewsPage() { return isDemoMode ? <DemoReviewsPage /> : <ApiReviewsPage />; }
+// Hien va duyet ban nhap trong demo.
 function DemoReviewsPage() {
   const { state, execute, busy, reload } = useWorkspace();
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('draft') || '';
+  // Cap nhat submission dang chon trong URL.
   function setSelectedId(id: string) { const query = new URLSearchParams(params); if (id) query.set('draft', id); else query.delete('draft'); setParams(query, { replace: true }); }
   const [note, setNote] = useState('');
   const [status, setStatus] = useState('all');
@@ -27,6 +30,7 @@ function DemoReviewsPage() {
   const draft = visible.find(d => d.id === selectedId) || visible.find(d => d.status === 'in_review') || visible[0];
   const baseline = state.releases.find(r => r.sourceDraftId === draft?.parent_version_id);
   const errors = draft ? validateBundle(draft.bundle) : [];
+  // Luu ket qua duyet hoac tra lai.
   async function review(approve: boolean) {
     if (!draft) return;
     try { await execute({ type: 'reviewDraft', id: draft.id, revision: draft.revision, approve, note }); setSelectedId(draft.id); setNote(''); }

@@ -6,6 +6,7 @@ namespace ShadowVale.DAL.Data.Configurations;
 
 public class MapLootTableConfiguration : IEntityTypeConfiguration<MapLootTable>
 {
+    // Khai bao anh xa EF va rang buoc cho bang loot gan voi map.
     public void Configure(EntityTypeBuilder<MapLootTable> builder)
     {
         builder.Property(m => m.ContainerTag).HasMaxLength(50);

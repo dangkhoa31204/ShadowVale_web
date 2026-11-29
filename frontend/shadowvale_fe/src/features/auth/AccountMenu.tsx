@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useAuth } from '../../hooks/useAuth';
 import { Icon } from '../shared/ui';
+// Hien tai khoan va hanh dong dang xuat.
 export function AccountMenu() {
   const { user, logout } = useAuth();
   return <DropdownMenu>

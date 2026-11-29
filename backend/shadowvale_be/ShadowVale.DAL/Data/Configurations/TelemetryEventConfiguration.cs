@@ -6,6 +6,7 @@ namespace ShadowVale.DAL.Data.Configurations;
 
 public class TelemetryEventConfiguration : IEntityTypeConfiguration<TelemetryEvent>
 {
+    // Khai bao anh xa EF va rang buoc cho su kien telemetry.
     public void Configure(EntityTypeBuilder<TelemetryEvent> builder)
     {
         builder.Property(e => e.Id).UseIdentityAlwaysColumn();

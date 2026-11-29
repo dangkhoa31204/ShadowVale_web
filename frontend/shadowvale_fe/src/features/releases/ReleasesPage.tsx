@@ -18,11 +18,14 @@ import { isDemoMode } from '../../config/environment';
 import { ApiReleasesPage } from './ApiVersions';
 
 
+// Hien man hinh phat hanh noi dung.
 export function ReleasesPage() {
   const { user } = useAuth();
   return user?.role === 'designer' ? <Navigate to="/admin/content?view=published" replace /> : <ContentVersions />;
 }
+// Chon danh sach version theo che do chay.
 export function ContentVersions({ embedded = false }: { embedded?: boolean }) { return isDemoMode ? <DemoReleasesPage embedded={embedded} /> : <ApiReleasesPage embedded={embedded} />; }
+// Hien phat hanh va so sanh trong demo.
 function DemoReleasesPage({ embedded = false }: { embedded?: boolean }) {
   const { state, execute, busy } = useWorkspace(), { user } = useAuth();
   const visibleReleases = state.releases.filter(r => user?.role !== 'designer' || r.status !== 'archived');
@@ -42,14 +45,17 @@ function DemoReleasesPage({ embedded = false }: { embedded?: boolean }) {
     if (detailId) detailRef.current?.scrollIntoView({ block: 'nearest' });
   }, [detailId]);
 
+  // Dong chi tiet ban phat hanh.
   function closeDetails() {
     document.getElementById('release-toggle-' + detailId)?.focus();
     setDetailId('');
   }
+  // Phat hanh version da duoc duyet.
   // Proposal: one-click publish of an approved version; only rollback asks for a reason.
   async function publish(id: string, revision: number) {
     try { await execute({ type: 'publishDraft', id, revision }); } catch { /* Provider displays the error. */ }
   }
+  // Khoi phuc ban da phat hanh truoc do.
   async function rollback() {
     if (!confirm || !reason.trim()) return;
     try {
@@ -57,6 +63,7 @@ function DemoReleasesPage({ embedded = false }: { embedded?: boolean }) {
       setConfirm(null); setReason('');
     } catch { /* Provider displays the error. */ }
   }
+  // Tra nhan version tu ID.
   function versionName(id: string | null) {
     if (!id) return '—';
     const version = state.drafts.find(d => d.id === id) || state.releases.find(r => r.sourceDraftId === id);

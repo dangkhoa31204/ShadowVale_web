@@ -20,6 +20,8 @@ export interface GameCatalog {
 }
 export interface CatalogComparison { status: 'nothing_published' | 'bundle_unavailable' | 'covered_fields_match' | 'different'; versionId?: string; versionNo?: number; label?: string; scope?: string; differences: { collection: string; key: string; kind: string; field: string | null; unity: unknown; published: unknown }[] }
 export const gameCatalogApi = {
+  // Tai snapshot Unity Catalog.
   get: async (signal?: AbortSignal) => (await axiosClient.get<GameCatalog>('/game-catalog', { signal })).data,
+  // Doi chieu snapshot Unity voi ban Published.
   compare: async (signal?: AbortSignal) => (await axiosClient.get<CatalogComparison>('/game-catalog/comparison', { signal })).data,
 };

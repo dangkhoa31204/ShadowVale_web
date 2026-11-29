@@ -18,6 +18,7 @@ export const ruleTabs = {
 
 export type RuleSection = typeof ruleTabs[keyof typeof ruleTabs]['section'];
 
+// Tim tab chua mot nhom quy tac.
 export function ruleTab(group: CollectionKey) {
   return Object.hasOwn(ruleTabs, group) ? ruleTabs[group as keyof typeof ruleTabs] : undefined;
 }
@@ -29,6 +30,7 @@ export const contentNavigation = contentGroups.map(group => {
   return { ...collection, records: group.filter(entry => entry !== child).map(entry => collections.find(item => item.key === entry)!), rules: ruleTab(key) };
 });
 
+// Cap nhat layout dung map trong bundle.
 export function updateDraftMapLayout(bundle: ContentBundle, mapCode: string, layout: JsonValue): ContentBundle {
   return { ...bundle, maps: bundle.maps.map(map => map.code === mapCode ? { ...map, layout } : map) };
 }
@@ -40,6 +42,7 @@ const hidden: Partial<Record<CollectionKey, readonly string[]>> = {
   enemy_types: ['accuracy', 'fsm_params'],
 };
 
+// Chon truong cho phep Designer chinh.
 export function designerFields(collection: CollectionKey, fields: FieldDefinition[]) {
   return fields.filter(field => !hidden[collection]?.includes(field.key));
 }

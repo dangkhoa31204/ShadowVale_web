@@ -12,6 +12,7 @@ import { isDemoMode } from '../../config/environment';
 import { safeRedirect } from './access';
 import { errorMessage, fieldError } from '../../services/api/errors';
 import { Icon } from '../shared/ui';
+// Hien bieu mau dang nhap.
 export function InternalLoginPage() {
   const { user, login, isLoading, sessionError } = useAuth();
   const navigate = useNavigate(), [params] = useSearchParams();
@@ -21,6 +22,7 @@ export function InternalLoginPage() {
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   if (isLoading) return <div className="portal-state flex items-center gap-2" role="status"><Spinner />Validating your session…</div>;
   if (user) return <Navigate to={safeRedirect(params.get('redirect'), user.role)} replace />;
+  // Gui bieu mau sau khi kiem tra.
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setError(''); setFieldErrors({ username: '', password: '' }); setBusy(true);
     try {

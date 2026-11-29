@@ -8,6 +8,7 @@ public sealed class BearerSecuritySchemeTransformer : IOpenApiDocumentTransforme
 {
     private const string SchemeId = "Bearer";
 
+    // Bo sung metadata vao tai lieu OpenAPI.
     public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
     {
         document.Components ??= new OpenApiComponents();

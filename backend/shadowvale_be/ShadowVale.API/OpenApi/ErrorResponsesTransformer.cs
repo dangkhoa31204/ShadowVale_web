@@ -6,6 +6,7 @@ namespace ShadowVale.API.OpenApi;
 
 public sealed class ErrorResponsesTransformer : IOpenApiOperationTransformer
 {
+    // Bo sung metadata vao tai lieu OpenAPI.
     public async Task TransformAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken ct)
     {
         var schema = await context.GetOrCreateSchemaAsync(typeof(ValidationProblemDetails), null, ct);

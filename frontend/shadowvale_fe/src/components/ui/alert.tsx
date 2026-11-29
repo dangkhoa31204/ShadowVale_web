@@ -18,6 +18,7 @@ const alertVariants = cva(
   }
 )
 
+// Hien thong bao trang thai trong trang.
 function Alert({
   className,
   variant,
@@ -33,6 +34,7 @@ function Alert({
   )
 }
 
+// Hien tieu de thong bao.
 function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -46,6 +48,7 @@ function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+// Hien noi dung thong bao.
 function AlertDescription({
   className,
   ...props
@@ -62,6 +65,7 @@ function AlertDescription({
   )
 }
 
+// Dat nut xu ly ben canh thong bao.
 function AlertAction({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div

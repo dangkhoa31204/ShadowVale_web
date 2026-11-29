@@ -3,12 +3,14 @@ import { cn } from "cn"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 import { CheckIcon, ChevronRightIcon } from "lucide-react"
 
+// Quan ly menu tha xuong.
 function DropdownMenu({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
   return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />
 }
 
+// Dat menu trong lop noi.
 function DropdownMenuPortal({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Portal>) {
@@ -17,6 +19,7 @@ function DropdownMenuPortal({
   )
 }
 
+// Xac dinh nut mo menu.
 function DropdownMenuTrigger({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
@@ -28,6 +31,7 @@ function DropdownMenuTrigger({
   )
 }
 
+// Bo tri noi dung khi menu mo.
 function DropdownMenuContent({
   className,
   align = "start",
@@ -47,6 +51,7 @@ function DropdownMenuContent({
   )
 }
 
+// Gom cac muc menu cung nhom.
 function DropdownMenuGroup({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Group>) {
@@ -55,6 +60,7 @@ function DropdownMenuGroup({
   )
 }
 
+// Hien muc thao tac trong menu.
 function DropdownMenuItem({
   className,
   inset,
@@ -78,6 +84,7 @@ function DropdownMenuItem({
   )
 }
 
+// Hien muc menu co the bat tat.
 function DropdownMenuCheckboxItem({
   className,
   children,
@@ -112,6 +119,7 @@ function DropdownMenuCheckboxItem({
   )
 }
 
+// Quan ly nhom muc chi chon mot.
 function DropdownMenuRadioGroup({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.RadioGroup>) {
@@ -123,6 +131,7 @@ function DropdownMenuRadioGroup({
   )
 }
 
+// Hien lua chon trong nhom radio.
 function DropdownMenuRadioItem({
   className,
   children,
@@ -155,6 +164,7 @@ function DropdownMenuRadioItem({
   )
 }
 
+// Hien ten nhom trong menu.
 function DropdownMenuLabel({
   className,
   inset,
@@ -175,6 +185,7 @@ function DropdownMenuLabel({
   )
 }
 
+// Tach cac nhom muc menu.
 function DropdownMenuSeparator({
   className,
   ...props
@@ -188,6 +199,7 @@ function DropdownMenuSeparator({
   )
 }
 
+// Hien phim tat cua thao tac.
 function DropdownMenuShortcut({
   className,
   ...props
@@ -204,12 +216,14 @@ function DropdownMenuShortcut({
   )
 }
 
+// Quan ly menu con.
 function DropdownMenuSub({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Sub>) {
   return <DropdownMenuPrimitive.Sub data-slot="dropdown-menu-sub" {...props} />
 }
 
+// Xac dinh muc mo menu con.
 function DropdownMenuSubTrigger({
   className,
   inset,
@@ -234,6 +248,7 @@ function DropdownMenuSubTrigger({
   )
 }
 
+// Hien danh sach trong menu con.
 function DropdownMenuSubContent({
   className,
   ...props

@@ -9,6 +9,7 @@ public class MapConfiguration : ContentEntityConfiguration<Map>
 {
     protected override Expression<Func<ContentVersion, IEnumerable<Map>?>> VersionCollection => v => v.Maps;
 
+    // Khai bao khoa va rang buoc cho map.
     protected override void ConfigureContent(EntityTypeBuilder<Map> builder)
     {
         builder.Property(m => m.Name).HasMaxLength(100);

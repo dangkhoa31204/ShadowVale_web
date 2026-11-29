@@ -6,6 +6,7 @@ namespace ShadowVale.DAL.Data.Configurations;
 
 public class CraftingRecipeIngredientConfiguration : IEntityTypeConfiguration<CraftingRecipeIngredient>
 {
+    // Khai bao anh xa EF va rang buoc cho nguyen lieu che tao.
     public void Configure(EntityTypeBuilder<CraftingRecipeIngredient> builder)
     {
         builder.HasIndex(i => new { i.RecipeId, i.ItemId }).IsUnique();

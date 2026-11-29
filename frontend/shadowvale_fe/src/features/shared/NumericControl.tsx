@@ -13,11 +13,13 @@ interface NumericControlProps extends NumericRules {
   onError: (message: string) => void;
 }
 
+// Dong bo o so, thanh truot va loi nhap.
 export function NumericControl({ label, value, savedValue, unit, disabled, serverError, onChange, onError, ...rules }: NumericControlProps) {
   const id = useId();
   const [edit, setEdit] = useState({ value, text: value === null ? '' : String(value), error: '' });
   if (edit.value !== value) setEdit({ value, text: value === null ? '' : String(value), error: '' });
   const range = sliderBounds(value, rules);
+  // Kiem tra va cap nhat gia tri vua nhap.
   function input(text: string) {
     const parsed = parseNumericInput(text, rules);
     const error = parsed.valid ? '' : parsed.error;

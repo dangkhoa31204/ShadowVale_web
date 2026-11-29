@@ -24,19 +24,21 @@ import { fieldLabel } from '../content/comparisonFields';
 import {
   bundledLayoutPresets, difficultyFields, difficultyLabels, difficultyLevels, jsonObject, readDifficulty,
 } from '../content/mapDifficulty';
-import type { ContentBundle } from '../content/types';
+import type { ContentBundle, ContentRecord } from '../content/types';
 import { errorMessage } from '../../services/api/errors';
 import { Empty, Icon, PageHeading, Panel, Status, panelTable } from '../shared/ui';
 import { dateLabel } from '../shared/format';
+// Chuyen trang danh sach.
 export function Pager({page,setPage,total}: {page:number;setPage:(n:number)=>void;total:number}) {
   const pages=Math.max(1,Math.ceil(total/20));
   return <div className="flex items-center justify-center gap-4 border-t p-4 text-xs text-muted-foreground"><Button variant="outline" size="sm" disabled={page<=1} onClick={()=>setPage(page-1)}>Previous</Button><span>Page {page} / {pages} · {total} records</span><Button variant="outline" size="sm" disabled={page>=pages} onClick={()=>setPage(page+1)}>Next</Button></div>;
 }
+// Doi khoa API thanh nhan de doc.
 function changeInfo(path: string, bundle: ContentBundle, before: unknown, after: unknown) {
   const parts=path.split('/').slice(1).map(p=>p.replaceAll('~1','/').replaceAll('~0','~'));
   const section=collections.find(c=>c.key===parts[0]);
   let identity=parts[1]||'';
-  try {const value=JSON.parse(identity);if(Array.isArray(value))identity=value.join(' · ');} catch { /* A section-wide change has no code identity. */ }
+  try {const value=JSON.parse(identity);if(Array.isArray(value))identity=value.join(' · ');} catch { /* Thay doi ca nhom khong co ma ban ghi. */ }
   if (identity === 'knife' && parts[0] === 'weapons') {
     if (parts[2] === 'damage') return { title: 'Dao · Sát thương mỗi đòn', unit: 'HP' };
     if (parts[2] === 'effective_range') return { title: 'Dao · Tầm đánh', unit: 'm' };
@@ -54,12 +56,55 @@ function changeInfo(path: string, bundle: ContentBundle, before: unknown, after:
     unit: parts.length === 3 ? field?.unit : undefined,
   };
 }
+// Kiem tra map co cau hinh do kho.
+function hasMapDifficulty(map?: ContentRecord) {
+  return Boolean(jsonObject(jsonObject(map?.layout).game_rules).difficulty);
+}
+
+// So sanh do kho va bo tri map.
+function describeMapDifficultyChanges(previousMaps: ContentRecord[], currentMaps: ContentRecord[]): Change[] {
+  const changes: Change[] = [];
+  for (const map of currentMaps) {
+    const previous = previousMaps.find(row => row.code === map.code);
+    if (!hasMapDifficulty(map) && !hasMapDifficulty(previous)) continue;
+
+    const before = readDifficulty(previous?.layout);
+    const after = readDifficulty(map.layout);
+    const path = '/maps/' + String(map.code) + '/layout/game_rules/difficulty';
+    const name = String(map.name || map.code);
+    const presets = bundledLayoutPresets[String(map.code)];
+    // Ghi nhan truong do kho co thay doi.
+    const add = (field: string, label: string, previousValue: string | number, currentValue: string | number) => {
+      if (previousValue === currentValue) return;
+      const key = path + '/' + field;
+      changes.push({
+        key, path: key, title: name + ' · ' + label, kind: 'Updated',
+        before: previousValue, after: currentValue, unit: typeof currentValue === 'number' ? '%' : undefined,
+      });
+    };
+    add('active_level', 'Mức áp dụng', difficultyLabels[before.active_level], difficultyLabels[after.active_level]);
+    for (const level of difficultyLevels) {
+      for (const field of Object.keys(difficultyFields) as (keyof typeof difficultyFields)[]) {
+        // Hien ten bo tri hoac gia tri do kho.
+        const display = (setting: string | number) => typeof setting === 'number'
+          ? setting
+          : presets?.find(preset => preset.id === setting)?.name || setting;
+        add(level + '/' + field, difficultyLabels[level] + ' · ' + difficultyFields[field],
+          display(before.levels[level][field]), display(after.levels[level][field]));
+      }
+    }
+  }
+  return changes;
+}
+
+// Tai khac biet va kiem tra revision.
 async function loadComparison(afterId:string,beforeId?:string,expectedRevision?:number){
   const [after,diff]=await Promise.all([contentApi.details(afterId),beforeId?contentApi.compare(beforeId,afterId):Promise.resolve(null)]);
   if(expectedRevision!==undefined&&(Number(after.version.revision)!==expectedRevision||diff&&Number(diff.targetRevision)!==expectedRevision))throw new Error('This version changed. Refresh submissions and review it again.');
   const bundle=after.bundle as ContentBundle;
   if(!bundle || typeof bundle!=='object')throw new Error('Content is unavailable for this version. Refresh or ask the designer to save the content again.');
   const differences=diff?.differences||collections.flatMap(c=>(bundle[c.key]||[]).map((row,i)=>({path:'/'+c.key+'/'+String(row.code||row.item_code||i+1),before:null,after:row})));
+  // Hien hoi chieu chung voi cac chi so dao.
   const knifePath = '/weapons/["knife"]';
   const ordinaryChanges = differences.flatMap(change => {
     const path = change.path.replace(/^\/(items|weapons)\/knife(?=\/|$)/, '/$1/["knife"]');
@@ -74,41 +119,20 @@ async function loadComparison(afterId:string,beforeId?:string,expectedRevision?:
     }
     return [change];
   });
-  const difficultyChanges: Change[] = [];
-  const includesDifficulty = bundle.maps.some(row => jsonObject(jsonObject(row.layout).game_rules).difficulty) ||
+  const includesDifficulty = bundle.maps.some(hasMapDifficulty) ||
     differences.some(change => change.path.startsWith('/maps/') && change.path.split('/').includes('difficulty'));
   const baseline = beforeId && includesDifficulty ? await contentApi.details(beforeId) : undefined;
-  const previous = (baseline?.bundle as ContentBundle | undefined)?.maps ?? [];
-  if (baseline && diff && Number(baseline.version.revision)!==Number(diff.sourceRevision))
+  if (baseline && diff && Number(baseline.version.revision) !== Number(diff.sourceRevision))
     throw new Error('The baseline version changed. Refresh and review the comparison again.');
-  for (const map of bundle.maps) {
-    const old = previous.find(row=>row.code===map.code);
-    const hasDifficulty = (row: typeof old) => !!jsonObject(jsonObject(row?.layout).game_rules).difficulty;
-    if (!hasDifficulty(map) && !hasDifficulty(old)) continue;
-    const a = readDifficulty(old?.layout), b = readDifficulty(map.layout);
-    const path = '/maps/' + String(map.code) + '/layout/game_rules/difficulty';
-    const mapName = String(map.name || map.code);
-    const add = (field: string, label: string, before: string | number, after: string | number) => {
-      if (before === after) return;
-      const key = path + '/' + field;
-      difficultyChanges.push({ key, path: key, title: mapName + ' · ' + label, kind: 'Updated', before, after, unit: typeof after === 'number' ? '%' : undefined });
-    };
-    add('active_level', 'Mức áp dụng', difficultyLabels[a.active_level], difficultyLabels[b.active_level]);
-    for (const level of difficultyLevels) {
-      function display(value: ReturnType<typeof readDifficulty>, field: keyof typeof difficultyFields) {
-        const setting = value.levels[level][field];
-        if (typeof setting === 'number') return setting;
-        return bundledLayoutPresets[String(map.code)]?.find(preset=>preset.id===setting)?.name || setting;
-      }
-      for (const field of Object.keys(difficultyFields) as (keyof typeof difficultyFields)[])
-        add(level + '/' + field, difficultyLabels[level] + ' · ' + difficultyFields[field], display(a, field), display(b, field));
-    }
-  }
+
+  const previousMaps = (baseline?.bundle as ContentBundle | undefined)?.maps ?? [];
+  const difficultyChanges = describeMapDifficultyChanges(previousMaps, bundle.maps);
   const changes:Change[]=ordinaryChanges.map((d,i)=>({key:d.path+':'+i,path:d.path,...changeInfo(d.path, bundle, d.before, d.after),kind:d.before===null?'Added':d.after===null?'Removed':'Updated',before:d.before,after:d.after}));
   return {bundle,changes:[...difficultyChanges,...changes],revision:Number(after.version.revision)};
 }
+// Hien khac biet va bao san sang duyet.
 export function ApiCompare({beforeId,afterId,onReady,expectedRevision,compact=false}: {beforeId?:string;afterId:string;onReady?:(ready:boolean)=>void;expectedRevision?:number;compact?:boolean}) {
-  const comparison=useQuery({queryKey:['content-compare',afterId,beforeId,expectedRevision],queryFn:()=>loadComparison(afterId,beforeId,expectedRevision)});
+  const comparison=useQuery({queryKey:['content-compare',afterId,beforeId,expectedRevision],/* Nap du lieu cho truy van cua man hinh. */ queryFn:()=>loadComparison(afterId,beforeId,expectedRevision)});
   const ready=comparison.isSuccess&&!comparison.isFetching;
   useEffect(()=>{onReady?.(ready);},[ready,onReady]);
   if(comparison.error)return <Alert variant="destructive" className="m-6 w-auto"><AlertDescription className="flex items-center justify-between gap-4">{errorMessage(comparison.error)}<Button variant="outline" size="sm" onClick={()=>void comparison.refetch()}>Retry</Button></AlertDescription></Alert>;
@@ -117,10 +141,12 @@ export function ApiCompare({beforeId,afterId,onReady,expectedRevision,compact=fa
   return <ComparisonView summary compact={compact} changes={result.changes} beforeLabel={'Before · '+(beforeId?'Baseline version':'First release')} afterLabel={'After · Version #'+result.bundle.version_no+' · Revision '+result.revision} content={section=><BundleSnapshot bundle={result.bundle} section={section}/>}/>;
 }
 
+// Hien mot muc trong hang cho duyet.
 function QueueItem({active,onClick,children}:{active:boolean;onClick:()=>void;children:React.ReactNode}){
   return <button onClick={onClick} aria-current={active||undefined} className={cn('grid w-full gap-1 border-b border-l-2 border-l-transparent px-5 py-4 text-left transition-colors last:border-b-0 hover:bg-muted/50',active&&'border-l-primary bg-primary/5')}>{children}</button>;
 }
 
+// Hien danh sach va thao tac duyet.
 export function ApiReviewsPage(){
   const {state,execute,busy,reload}=useWorkspace();
   const [params,setParams]=useSearchParams();
@@ -135,13 +161,16 @@ export function ApiReviewsPage(){
   const reviewKey=draft?.id+':'+draft?.revision;
   const reviewReady=useCallback((value:boolean)=>setReady(value?reviewKey:''),[reviewKey]);
   const baseline=draft?.parent_version_id || (state.activeReleaseId!==draft?.id?state.activeReleaseId:undefined);
+  // Loc danh sach theo trang thai.
   function chooseStatus(next:string){
     setStatus(next);setPage(1);setNote('');setError('');
     const p=new URLSearchParams(params);p.delete('draft');p.set('status',next);setParams(p,{replace:true});
   }
+  // Chon ban gui duyet can xem.
   function chooseDraft(id:string){
     const p=new URLSearchParams(params);p.set('draft',id);setParams(p,{replace:true});setNote('');setError('');
   }
+  // Gui ket qua duyet hoac tra lai.
   async function review(approve:boolean){
     if(!draft)return;setError('');
     try{await execute({type:'reviewDraft',id:draft.id,revision:draft.revision,approve,note});setNote('');}catch(e){setError(errorMessage(e));}
@@ -180,6 +209,7 @@ export function ApiReviewsPage(){
     </div>
   </div>;
 }
+// Quan ly phat hanh va lich su.
 export function ApiReleasesPage({ embedded = false }: { embedded?: boolean }){
   const {state,execute,busy,reload}=useWorkspace(),{user}=useAuth();
   const admin=user?.role==='admin';
@@ -189,8 +219,9 @@ export function ApiReleasesPage({ embedded = false }: { embedded?: boolean }){
   const [detail,setDetail]=useState(''),[before,setBefore]=useState(''),[after,setAfter]=useState(''),[page,setPage]=useState(1),[historyPage,setHistoryPage]=useState(1);
   const [confirm,setConfirm]=useState<{id:string}|null>(null),[reason,setReason]=useState(''),[error,setError]=useState('');
   const approved=state.drafts.filter(d=>d.status==='approved');
-  // Proposal: one-click publish of an approved version (Admin already approved it in Review).
+  // Phat hanh ban da duoc duyet.
   async function publish(id:string,revision:number){setError('');try{await execute({type:'publishDraft',id,revision});}catch(e){setError(errorMessage(e));}}
+  // Khoi phuc ban da phat hanh truoc do.
   async function rollback(){if(!confirm||!reason.trim())return;setError('');try{
     await execute({type:'restoreRelease',id:confirm.id,reason});
     setConfirm(null);setReason('');
@@ -201,6 +232,7 @@ export function ApiReleasesPage({ embedded = false }: { embedded?: boolean }){
   const selected=state.drafts.find(d=>d.id===detail);
   const baseline=selected?.parent_version_id||(state.activeReleaseId!==selected?.id?state.activeReleaseId:undefined);
   const target=state.drafts.find(d=>d.id===confirm?.id);
+  // Hien so version tu ID.
   const versionNo=(id:string|null)=>id?'#'+(state.drafts.find(d=>d.id===id)?.version_no||id):'—';
   return <div className="sv-page">
     {!embedded && <PageHeading title={admin?"Publish content":"Content versions"} description={admin?"Publish approved JSON content bundles and track the content used by the game.":"Published content bundles and the version running in the game."} action={<Button variant="outline" disabled={busy} onClick={()=>void reload()}><Icon name="sync"/>Refresh</Button>}/>}

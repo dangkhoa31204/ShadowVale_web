@@ -6,6 +6,7 @@ namespace ShadowVale.DAL.Data.Configurations;
 
 public class SolverConfigurationConfiguration : IEntityTypeConfiguration<SolverConfiguration>
 {
+    // Khai bao anh xa EF va rang buoc cho cau hinh solver.
     public void Configure(EntityTypeBuilder<SolverConfiguration> builder)
     {
         builder.Property(s => s.Code).HasMaxLength(64);

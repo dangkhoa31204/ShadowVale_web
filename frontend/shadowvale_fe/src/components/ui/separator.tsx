@@ -4,6 +4,7 @@ import * as React from "react"
 import { cn } from "cn"
 import { Separator as SeparatorPrimitive } from "radix-ui"
 
+// Tao duong phan cach trong giao dien.
 function Separator({
   className,
   orientation = "horizontal",

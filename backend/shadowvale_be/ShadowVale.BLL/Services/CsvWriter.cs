@@ -12,6 +12,7 @@ public static class CsvWriter
 {
     private static readonly char[] FormulaStarts = ['=', '+', '-', '@', '\t', '\r'];
 
+    // Ghi tieu de va tung dong CSV vao stream.
     public static async Task WriteAsync<T>(Stream stream, IReadOnlyList<CsvColumn<T>> columns, IAsyncEnumerable<T> rows, CancellationToken ct)
     {
         await stream.WriteAsync(Encoding.UTF8.Preamble.ToArray(), ct);
@@ -26,6 +27,7 @@ public static class CsvWriter
         await writer.FlushAsync(ct);
     }
 
+    // Dinh dang gia tri cho cot CSV.
     public static string Format(object? value, bool text)
     {
         var raw = value switch
@@ -43,6 +45,7 @@ public static class CsvWriter
         return Escape(raw);
     }
 
+    // Bao chuoi CSV va thoat dau nhay kep.
     private static string Escape(string value) =>
         value.IndexOfAny([',', '"', '\r', '\n']) >= 0 ? $"\"{value.Replace("\"", "\"\"")}\"" : value;
 }

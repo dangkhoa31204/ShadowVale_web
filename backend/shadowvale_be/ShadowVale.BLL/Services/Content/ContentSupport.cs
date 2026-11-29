@@ -8,8 +8,10 @@ namespace ShadowVale.BLL.Services.Content;
 // JSON columns (stats, nav graph, objectives...) arrive as JsonElement and are stored as their raw text
 internal static class ContentJson
 {
+    // Chuyen JSON thanh JsonElement cho DTO.
     public static JsonElement ToElement(string json) => JsonDocument.Parse(json).RootElement.Clone();
 
+    // Chuan hoa gia tri truoc khi luu.
     // Missing / null -> fallback; wrong kind (e.g. an array where an object is expected) -> 400 on that field
     public static string Normalize(JsonElement? value, JsonValueKind expected, string field, string fallback)
     {
@@ -20,13 +22,16 @@ internal static class ContentJson
         return value.Value.GetRawText();
     }
 
+    // Doc hoac kiem tra gia tri JSON object.
     public static string Object(JsonElement? value, string field) => Normalize(value, JsonValueKind.Object, field, "{}");
+    // Doc hoac kiem tra gia tri JSON array.
     public static string Array(JsonElement? value, string field) => Normalize(value, JsonValueKind.Array, field, "[]");
 }
 
 // Turns the code a designer typed into the id of that row in the same version
 internal static class ContentReferences
 {
+    // Doc ban ghi bat buoc theo ma.
     public static async Task<Guid> RequireAsync<T>(IContentRepository content, Guid versionId, string? code, string field, CancellationToken ct)
         where T : ContentEntity
     {
@@ -34,6 +39,7 @@ internal static class ContentReferences
         return Require(codes, code, field);
     }
 
+    // Kiem tra tham chieu bat buoc co ton tai.
     public static Guid Require(Dictionary<Guid, string> codes, string? code, string field)
     {
         var match = codes.FirstOrDefault(c => c.Value == code);
@@ -42,6 +48,7 @@ internal static class ContentReferences
             : match.Key;
     }
 
+    // Tra ma nghiep vu cua ID duoc tham chieu.
     public static string? CodeOf(Dictionary<Guid, string> codes, Guid? id) =>
         id is { } key && codes.TryGetValue(key, out var code) ? code : null;
 }
@@ -49,12 +56,14 @@ internal static class ContentReferences
 // Gate for every content change: only a Draft (or a Rejected version, which goes back to Draft on its first edit) can change
 public class ContentEditor(IContentRepository content)
 {
+    // Yeu cau version phai ton tai.
     public async Task EnsureVersionExistsAsync(Guid versionId, CancellationToken ct)
     {
         if (!await content.VersionExistsAsync(versionId, ct))
             throw new NotFoundException("Content version", versionId);
     }
 
+    // Kiem tra version cho phep chinh sua.
     // Marks the version as changed: the stored bundle no longer matches, and the revision (concurrency token) moves on
     public async Task<ContentVersion> OpenForEditAsync(Guid versionId, CancellationToken ct)
     {
@@ -72,15 +81,18 @@ public class ContentEditor(IContentRepository content)
         return version;
     }
 
+    // Luu thay doi va xu ly loi ghi.
     // Duplicate codes and bad references surface as 409/400 from the database; two editors saving at once as 409
     public Task SaveAsync(CancellationToken ct) => DatabaseErrors.GuardAsync(() => content.SaveChangesAsync(ct));
 
+    // Kiem tra ma chua duoc dung.
     public static void EnsureCodeFree(IEnumerable<string> existingCodes, string code, string what)
     {
         if (existingCodes.Contains(code))
             throw new ConflictException($"{what} code '{code}' is already used in this content version.");
     }
 
+    // Chan xoa ban ghi dang duoc tham chieu.
     public static void EnsureUnreferenced(List<string> references, string what, string code)
     {
         if (references.Count > 0)

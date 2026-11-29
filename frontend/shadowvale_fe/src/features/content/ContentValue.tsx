@@ -2,6 +2,7 @@ import { displayValue } from '../shared/format';
 import { displayFields, fieldLabel } from './comparisonFields';
 import type { CollectionKey } from './types';
 
+// Hien gia tri, danh sach va object co nhan.
 export function ContentValue({ value, collection }: { value: unknown; collection?: CollectionKey }) {
   if (Array.isArray(value)) return value.length
     ? <ol className="grid list-decimal gap-2 pl-5">{value.map((entry, index) => <li key={index}><ContentValue value={entry} /></li>)}</ol>

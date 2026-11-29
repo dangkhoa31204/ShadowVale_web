@@ -12,10 +12,12 @@ export const demoAccounts: { callsign: string; role: Role; name: string }[] = [
   { callsign: 'analyst@shadowvale.dev', role: 'analyst', name: 'Sam Analyst' },
   { callsign: 'admin@shadowvale.dev', role: 'admin', name: 'Jordan Admin' },
 ];
+// Tao thong tin tai khoan demo.
 export const demoUser = (account: typeof demoAccounts[number]): User => ({
   id: account.role, username: account.role, fullName: account.name, callsign: account.name, email: account.callsign, role: account.role,
   createdAt: '2026-09-18T00:00:00Z',
 });
+// Lay tai khoan demo dang luu.
 function currentDemoUser(account: typeof demoAccounts[number]): User | null {
   const stored = localStorage.getItem(DEMO_WORKSPACE_KEY);
   if (!stored) return demoUser(account);
@@ -24,6 +26,7 @@ function currentDemoUser(account: typeof demoAccounts[number]): User | null {
   return user?.active && ['designer', 'analyst', 'admin'].includes(user.role) ? user : null;
 }
 export const authService = {
+  // Dang nhap va nap phien moi.
   login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
     let response: AuthResponse;
     if (isDemoMode) {
@@ -42,16 +45,19 @@ export const authService = {
     storageService.setAuth(response.token, response.user, false);
     return response;
   },
+  // Dang xuat va don phien tren trinh duyet.
   logout: async (): Promise<void> => {
     try { await withSessionLock(async () => {
       try { const session = storageService.getSession(); if (!isDemoMode && session?.refreshToken) await authClient.post('/auth/logout', { refreshToken: session.refreshToken }); }
       finally { storageService.clearAuth(); }
     }); } finally { storageService.clearAuth(); }
   },
+  // Doi mat khau cua nguoi dang nhap.
   changePassword: async (currentPassword: string, newPassword: string) => {
     if (isDemoMode) throw new Error('Password changes are unavailable in demo mode.');
     await axiosClient.put('/auth/me/password', { currentPassword, newPassword }); storageService.clearAuth();
   },
+  // Lay thong tin nguoi dung cua phien.
   getCurrentUser: async (): Promise<User | null> => {
     if (!storageService.getToken()) return null;
     if (isDemoMode) {

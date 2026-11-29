@@ -6,6 +6,7 @@ namespace ShadowVale.DAL.Data.Configurations;
 
 public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
 {
+    // Khai bao anh xa EF va rang buoc cho refresh token.
     public void Configure(EntityTypeBuilder<RefreshToken> builder)
     {
         // Hex-encoded SHA-256

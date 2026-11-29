@@ -10,6 +10,7 @@ import { familyNames, mapNames, num, pct } from './analyticsPresentation';
 type Gameplay = Awaited<ReturnType<typeof analyticsApi.gameplay>>;
 const weaponNames: Record<string, string> = { knife: 'Knife', rifle_standard: 'AK47', rifle_m16: 'M16', rifle_mosin: 'Mosin', pistol_k54: 'K-54' };
 
+// Hien bang chi so va trang thai rong.
 export function MetricsTable({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) {
   if (!rows.length) return <Empty title="No data for these filters" />;
   return <div className="overflow-x-auto"><Table className={panelTable}>
@@ -18,6 +19,7 @@ export function MetricsTable({ headers, rows }: { headers: string[]; rows: React
   </Table></div>;
 }
 
+// Hien cac the chi so tong quan.
 export function MetricTiles({ items }: { items: { label: string; value: string; note: string }[] }) {
   return <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
     {items.map(item => <div key={item.label} className="rounded-xl border bg-card px-5 py-4">
@@ -28,6 +30,7 @@ export function MetricTiles({ items }: { items: { label: string; value: string; 
   </dl>;
 }
 
+// Ve thanh ty le theo gia tri cua tung dong.
 function Distribution({ rows, ceiling }: { rows: { name: string; value: number; text: string; tone?: string }[]; ceiling?: number }) {
   if (!rows.length) return <Empty title="No data for these filters" />;
   const max = Math.max(Number.EPSILON, ceiling ?? 0, ...rows.map(row => row.value));
@@ -41,6 +44,7 @@ function Distribution({ rows, ceiling }: { rows: { name: string; value: number; 
   </ul>;
 }
 
+// Hien tien do nhiem vu, vu khi va loi choi.
 export function GameplayPanels({ data, map }: { data: Gameplay; map: string }) {
   const { funnel, weapons, playstyle } = data;
   const [weaponMetric, setWeaponMetric] = useState<'sessionsUsed' | 'shots' | 'kills'>('sessionsUsed');
@@ -99,11 +103,12 @@ export function GameplayPanels({ data, map }: { data: Gameplay; map: string }) {
 
 const aiMetrics = {
   captureRate: { label: 'Capture rate', format: pct, detail: 'Captured encounters divided by completed encounters.' },
-  avgEscapeSeconds: { label: 'Average escape time', format: (value: number | string | null) => value == null ? '—' : num(value) + ' s', detail: 'Average duration among escapes.' },
+  avgEscapeSeconds: { label: 'Average escape time', /* Hien thoi gian thoat tinh bang giay. */ format: (value: number | string | null) => value == null ? '—' : num(value) + ' s', detail: 'Average duration among escapes.' },
   avgCoordinationScore: { label: 'Average coordination score', format: num, detail: 'Average score across recorded replans.' },
 } as const;
 type AiMetric = keyof typeof aiMetrics;
 
+// Hien chi so AI theo version va nhom solver.
 export function ComparisonPanel({ rows }: { rows: AiComparisonRowDto[] }) {
   const [metric, setMetric] = useState<AiMetric>('captureRate');
   const selected = aiMetrics[metric];
@@ -134,6 +139,7 @@ export function ComparisonPanel({ rows }: { rows: AiComparisonRowDto[] }) {
   </Panel>;
 }
 
+// Hien bang do tre, so mau va kich thuoc.
 export function ScalabilityTable({ rows }: { rows: ScalabilityRowDto[] }) {
   return <MetricsTable headers={['Configuration', 'Family', 'Agents', 'Graph nodes', 'Replans', 'P50 (ms)', 'P95 (ms)', 'Objective value', 'Within budget']}
     rows={rows.map(row => [row.code, familyNames[row.family] ?? row.family, row.numAgents, row.nodesFrom + '–' + row.nodesTo, num(row.replans),

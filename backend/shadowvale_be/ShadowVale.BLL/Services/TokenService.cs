@@ -19,6 +19,7 @@ public class TokenService(IOptions<JwtOptions> options, TimeProvider time) : ITo
     private readonly JwtOptions _options = options.Value;
     private readonly JsonWebTokenHandler _handler = new();
 
+    // Tao access token co claim va thoi han.
     public (string Token, DateTime ExpiresAt) CreateAccessToken(User user, Guid? sessionId = null)
     {
         var now = time.GetUtcNow().UtcDateTime;
@@ -48,6 +49,7 @@ public class TokenService(IOptions<JwtOptions> options, TimeProvider time) : ITo
         return (_handler.CreateToken(descriptor), expiresAt);
     }
 
+    // Tao refresh token ngau nhien.
     public (string Token, string TokenHash, DateTime ExpiresAt) CreateRefreshToken()
     {
         var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(64));
@@ -55,6 +57,7 @@ public class TokenService(IOptions<JwtOptions> options, TimeProvider time) : ITo
         return (token, HashRefreshToken(token), expiresAt);
     }
 
+    // Bam refresh token truoc khi luu.
     // Plain SHA-256 is enough here: the token is 512 random bits, so there is nothing to brute-force
     public string HashRefreshToken(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));

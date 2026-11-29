@@ -5,6 +5,7 @@ import { assertLegacyTestBundle, legacyTestItems, legacyTestMaps } from './legac
 
 // Plan by default. Explicit maintenance retires only reviewed legacy test content; real game data and telemetry stay untouched.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Doc gia tri tuy chon dong lenh.
 const option = flag => process.argv[process.argv.indexOf(flag) + 1];
 const modulePath = process.argv.includes('--pg-module') ? pathToFileURL(path.resolve(option('--pg-module'))).href : 'pg';
 const { default: pg } = await import(modulePath);
@@ -23,6 +24,7 @@ if(process.argv.includes('--write')&&(!process.argv.includes('--retire-published
    Object.entries(expected).some(([k,n])=>!process.argv.includes('--expected-'+k)||!Number.isSafeInteger(n)||n<0)))
   throw new Error('--write requires --retire-published-test and reviewed --expected-items/weapons/maps/bundles counts.');
 const parents=['items','maps','skills','enemy_types','loot_tables','crafting_recipes','quests'];
+// Tao dau bam de doi chieu du lieu.
 const digest=async(versionIds,itemIds)=>{
   const result={};
   for(const table of [...parents,'content_versions']){

@@ -37,12 +37,14 @@ public class ShadowValeDbContext(DbContextOptions<ShadowValeDbContext> options) 
     public DbSet<TelemetryEvent> TelemetryEvents => Set<TelemetryEvent>();
     public DbSet<CoordinationResult> CoordinationResults => Set<CoordinationResult>();
 
+    // Ap dung anh xa va rang buoc cho DbContext.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ShadowValeDbContext).Assembly);
     }
 
+    // Gan moc thoi gian roi ghi thay doi.
     // Every SaveChanges/SaveChangesAsync overload funnels into these two
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -50,12 +52,14 @@ public class ShadowValeDbContext(DbContextOptions<ShadowValeDbContext> options) 
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
+    // Gan moc thoi gian va ghi thay doi bat dong bo.
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         StampTimestamps();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
+    // Gan thoi gian tao va cap nhat.
     private void StampTimestamps()
     {
         var now = DateTime.UtcNow;

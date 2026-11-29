@@ -21,35 +21,39 @@ import { SolverLatencyScatter } from './TelemetryCharts';
 import { mapImage } from './mapImages';
 type Gameplay=Awaited<ReturnType<typeof analyticsApi.gameplay>>;
 type Data={gameplay?:Gameplay;heatmap?:HeatmapDto;comparison?:AiComparisonRowDto[]};
-function heatmapShape(data:HeatmapDto){
-  const nodes=data.map?.nodes.map(n=>({x:Number(n.x),z:Number(n.z),cover:n.cover,escape:n.escape}))??[];
-  const size=Number(data.cellSize),cells=data.cells.map(c=>({x:Number(c.x),y:Number(c.y),count:Number(c.count)}));
-  return {nodes,size,cells,max:Math.max(1,...cells.map(c=>c.count))};
+// Chuan hoa toa do Y cua API thanh Z cua Unity.
+function heatmapShape(data: HeatmapDto) {
+  const nodes = data.map?.nodes.map(node => ({
+    x: Number(node.x), z: Number(node.z), cover: node.cover, escape: node.escape,
+  })) ?? [];
+  const cells = data.cells.map(cell => ({ x: Number(cell.x), z: Number(cell.y), count: Number(cell.count) }));
+  return { nodes, size: Number(data.cellSize), cells, max: Math.max(1, ...cells.map(cell => cell.count)) };
 }
+// Ve o su kien tren anh va so do map.
 function HeatmapMap({data}:{data:HeatmapDto}){
   const {nodes,size,cells,max}=heatmapShape(data);
   if(!cells.length&&!nodes.length)return <Empty title="No spatial events"/>;
-  // The map's picture and nav graph (world X/Z, same axes as the cells) set the frame so cells sit on the map
+  // Can khung theo anh map, luoi va so do di chuyen.
   const image=mapImage(data.mapCode);
-  const xs=[...cells.flatMap(c=>[c.x,c.x+size]),...nodes.map(n=>n.x)],zs=[...cells.flatMap(c=>[c.y,c.y+size]),...nodes.map(n=>n.z)];
+  const xs=[...cells.flatMap(c=>[c.x,c.x+size]),...nodes.map(n=>n.x)],zs=[...cells.flatMap(c=>[c.z,c.z+size]),...nodes.map(n=>n.z)];
   const pad=image?0:size;
   const minX=Math.min(...xs,...(image?[image.minX]:[]))-pad,maxX=Math.max(...xs,...(image?[image.maxX]:[]))+pad;
   const minZ=Math.min(...zs,...(image?[image.minZ]:[]))-pad,maxZ=Math.max(...zs,...(image?[image.maxZ]:[]))+pad;
   const width=Math.max(size,maxX-minX),height=Math.max(size,maxZ-minZ);
   const dot=Math.max(width,height)/320;
   const edges=data.map?.edges.map(e=>[Number(e[0]),Number(e[1])]).filter(([a,b])=>nodes[a]&&nodes[b])??[];
-  // On the picture the graph is drawn in white so it stays readable over grass, water and roofs
+  // Dung net trang de noi bat tren nen anh.
   const line=image?'#fff':'var(--muted-foreground)';
-  // The map keeps its own shape (about square), as large as the column allows and never taller than the screen
+  // Giu ty le ban do theo khung hien thi.
   return <svg role="img" aria-label={"Difficulty heatmap for "+data.mapCode} viewBox={`${minX} ${-minZ-height} ${width} ${height}`} style={{aspectRatio:`${width} / ${height}`}} className="mx-auto block max-h-[calc(100vh-8rem)] w-full rounded-lg bg-muted">
     {image&&<image href={image.url} x={image.minX} y={-image.maxZ} width={image.maxX-image.minX} height={image.maxZ-image.minZ} preserveAspectRatio="none"/>}
     {edges.length>0&&<path d={edges.map(([a,b])=>`M${nodes[a].x} ${-nodes[a].z}L${nodes[b].x} ${-nodes[b].z}`).join('')} fill="none" stroke={line} strokeOpacity={image?0.12:0.3} strokeWidth={1} vectorEffect="non-scaling-stroke"/>}
     {nodes.filter(n=>n.cover).map((n,i)=><circle key={'c'+i} cx={n.x} cy={-n.z} r={dot} fill={line} fillOpacity={image?0.7:0.55}/>)}
-    {cells.map(c => <rect key={c.x+':'+c.y} x={c.x} y={-c.y-size} width={size} height={size} fill="var(--chart-3)" fillOpacity={0.35+0.6*c.count/max} stroke="#fff" strokeOpacity={0.6} strokeWidth={0.5} vectorEffect="non-scaling-stroke"><title>X {c.x}, Z {c.y}: {c.count} events</title></rect>)}
+    {cells.map(c => <rect key={c.x+':'+c.z} x={c.x} y={-c.z-size} width={size} height={size} fill="var(--chart-3)" fillOpacity={0.35+0.6*c.count/max} stroke="#fff" strokeOpacity={0.6} strokeWidth={0.5} vectorEffect="non-scaling-stroke"><title>X {c.x}, Z {c.z}: {c.count} events</title></rect>)}
     {nodes.filter(n=>n.escape).map((n,i)=><circle key={'e'+i} cx={n.x} cy={-n.z} r={dot*2.2} fill="none" stroke={image?'#fff':'var(--foreground)'} strokeWidth={1.5} vectorEffect="non-scaling-stroke"><title>Exit · X {num(n.x)}, Z {num(n.z)}</title></circle>)}
   </svg>;
 }
-// Sequential: one hue, opacity grows with the event count (see the legend)
+// Hien chu giai va cac diem nhieu su kien.
 function HeatmapDetails({data}:{data:HeatmapDto}){
   const {nodes,size,cells,max}=heatmapShape(data);
   const total=cells.reduce((sum,c)=>sum+c.count,0);
@@ -76,47 +80,51 @@ function HeatmapDetails({data}:{data:HeatmapDto}){
     </section>
     <section className="grid gap-2 rounded-xl border bg-card p-4 text-sm" aria-label="Highest event counts">
       <h3 className="font-semibold">Highest event counts</h3>
-      {cells.length?<MetricsTable headers={['World X', 'World Z', 'Events']} rows={hotspots.map(cell => [num(cell.x), num(cell.y), num(cell.count)])}/>
+      {cells.length?<MetricsTable headers={['World X', 'World Z', 'Events']} rows={hotspots.map(cell => [num(cell.x), num(cell.z), num(cell.count)])}/>
       :<p className="text-muted-foreground">No events of this type in the selected range.</p>}
     </section>
   </>;
 }
-// The date inputs are local days; toISOString() would give the UTC day, a day behind before 07:00 in Vietnam
+// Dinh dang ngay theo mui gio local.
 const localDay=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const tabs=[['gameplay','Gameplay'],['heatmap','Difficulty heatmap'],['comparison','AI comparison'],['solvers','Solver configurations']] as const;
 type Tab=typeof tabs[number][0];
+// Hien dashboard va bo loc telemetry.
 export function ApiAnalyticsPage(){
   const [tab,setTab]=useState<Tab>('gameplay'),[from,setFrom]=useState(()=>localDay(new Date(Date.now()-7*86400000))),[to,setTo]=useState(()=>localDay(new Date())),[source,setSource]=useState<'human'|'replay'>('human');
   const [version,setVersion]=useState(''),[map,setMap]=useState(''),[family,setFamily]=useState(''),[solver,setSolver]=useState(''),[group,setGroup]=useState('family');
   const [cell,setCell]=useState(5),[cellError,setCellError]=useState(''),[event,setEvent]=useState('player_death');
   const enums=useQuery({queryKey:['enums'],queryFn:contentApi.enums,staleTime:Infinity});
-  // Published versions only: telemetry can only come from a version the game downloaded. Same list for every role.
+  // Bo loc chi liet ke cac ban tung phat hanh.
   const versions=useQuery({queryKey:['analytics-content-versions'],queryFn:({signal})=>analyticsApi.contentVersions(signal)});
-  const solvers=useQuery({queryKey:['solver-configurations'],queryFn:({signal})=>analyticsApi.solvers(signal)});
+  const solvers=useQuery({queryKey:['solver-configurations'],/* Nap du lieu cho truy van cua man hinh. */ queryFn:({signal})=>analyticsApi.solvers(signal)});
   const start=new Date(from+'T00:00:00'),end=new Date(to+'T23:59:59.999');
   const validDates=Number.isFinite(start.getTime())&&Number.isFinite(end.getTime())&&end>=start&&(end.getTime()-start.getTime())<=366*86400000;
   const query:AnalyticsFilters={source,from:validDates?start.toISOString():'',to:validDates?end.toISOString():'',...(version?{contentVersionId:version}:{}),...(map.trim()?{mapCode:map.trim()}:{}),...(family?{family}:{}),...(solver?{solverConfigurationId:solver}:{})};
   const needsInput=tab==='heatmap'&&!map.trim();
   const extra=tab==='heatmap'?{cell,event}:tab==='comparison'?{group}:{};
+  const canLoadAnalytics = tab !== 'solvers' && validDates && !needsInput && !(tab === 'heatmap' && cellError);
   const analytics=useQuery({
     queryKey:['analytics',tab,query,extra],
-    enabled:tab!=='solvers'&&validDates&&!needsInput&&!(tab==='heatmap'&&cellError),
+    enabled: canLoadAnalytics,
+    // Nap du lieu cho truy van cua man hinh.
     queryFn:async({signal}):Promise<Data>=>{
       if(tab==='gameplay')return {gameplay:await analyticsApi.gameplay(query,signal)};
       if(tab==='heatmap')return {heatmap:await analyticsApi.heatmap(query,cell,[event],signal)};
       return {comparison:await analyticsApi.comparison(query,group,signal)};
     },
-    // A filter change keeps the same tab's numbers on screen (dimmed) until the new slice arrives.
+    // Giu so lieu cu cua tab trong luc tai bo loc moi.
     placeholderData:(previous,previousQuery)=>previousQuery?.queryKey[1]===tab?previous:undefined,
   });
   const [showScalability, setShowScalability] = useState(false);
   const scalability = useQuery({
     queryKey: ['analytics', 'scalability', query],
     enabled: tab === 'comparison' && validDates && showScalability,
+    // Nap du lieu cho truy van cua man hinh.
     queryFn: ({ signal }) => analyticsApi.scalability(query, signal),
   });
   const data=analytics.data;
-  return <div className="sv-page"><PageHeading title="Telemetry analytics" description="Gameplay progression, difficulty and enemy AI performance." action={<Button variant="outline" disabled={analytics.isFetching || versions.isFetching} onClick={() => { void versions.refetch(); void solvers.refetch(); if (tab !== 'solvers' && validDates && !needsInput && !(tab === 'heatmap' && cellError)) void analytics.refetch(); }}>Refresh</Button>} />
+  return <div className="sv-page"><PageHeading title="Telemetry analytics" description="Gameplay progression, difficulty and enemy AI performance." action={<Button variant="outline" disabled={analytics.isFetching || versions.isFetching} onClick={() => { void versions.refetch(); void solvers.refetch(); if (canLoadAnalytics) void analytics.refetch(); }}>Refresh</Button>} />
     <Tabs value={tab} onValueChange={value=>setTab(value as Tab)} className="overflow-x-auto">
       <TabsList variant="line" aria-label="Analytics views">{tabs.map(([id,label])=><TabsTrigger key={id} value={id} className="flex-none">{label}</TabsTrigger>)}</TabsList>
     </Tabs>

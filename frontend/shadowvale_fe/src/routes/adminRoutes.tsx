@@ -5,6 +5,7 @@ import { ProtectedRoute } from './guards/ProtectedRoute';
 import { permissions, type Permission } from '../features/auth/access';
 import { HomeRedirect } from '../features/auth/RoleHome';
 import { Content, Reviews, Releases, Analytics, Users, ChangePassword } from './routePages';
+// Gioi han route theo quyen cua vai tro.
 function guard(permission: Permission, element: React.ReactNode) {
   return <ProtectedRoute allowedRoles={permissions[permission]}>{element}</ProtectedRoute>;
 }

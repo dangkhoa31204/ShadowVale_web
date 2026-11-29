@@ -34,8 +34,10 @@ const algorithms: SolverAlgorithm[] = ['greedy', 'genetic', 'classical_sa', 'tab
 const families: SolverFamily[] = ['classical', 'classical', 'classical', 'classical', 'quantum_inspired', 'quantum_inspired', 'quantum_inspired', 'quantum_hardware'];
 const outcomes: SessionOutcome[] = ['completed', 'completed', 'completed', 'died', 'quit', 'crashed', 'in_progress'];
 const encounters: EncounterOutcome[] = ['player_captured', 'player_escaped', 'squad_eliminated', 'aborted'];
+// Tao ID cho du lieu telemetry demo.
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const analyticsService = {
+  // Tao telemetry demo theo khoang ngay va version.
   load: async (days: number, versionId: string, demoVersionIds: string[] = []): Promise<AnalyticsData> => {
     if (!isDemoMode) throw new Error('Use the aggregate analytics API service.');
     const now = Date.now(), versions = demoVersionIds.length ? demoVersionIds : [uuid(1), uuid(2)];
@@ -54,6 +56,7 @@ export const analyticsService = {
       const i = Number(session.id.slice(-12)) - 1000;
       const map_code = 'map01_docks', occurred_at = new Date(Date.parse(session.started_at) + 60000).toISOString();
       let eventIndex = 0;
+      // Tao su kien cho phien demo.
       const event = (event_type: string, payload: TelemetryEvent['payload'], pos_x: number | null = null, pos_y: number | null = null) => {
         const id = 4000 + i * 100 + eventIndex++;
         telemetry_events.push({ id, session_id: session.id, client_event_id: uuid(id), event_type, map_code, occurred_at, pos_x, pos_y, payload });

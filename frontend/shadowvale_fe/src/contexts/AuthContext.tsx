@@ -7,6 +7,7 @@ import { storageService, AUTH_CHANGED_EVENT, SESSION_KEY } from '../services/sto
 import { statusOf } from '../services/api/errors';
 import { AuthContext } from './authContextValue';
 
+// Quan ly nguoi dung va trang thai dang nhap.
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -26,7 +27,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }).catch(error => {
       if (active) { setSessionError('Could not validate your session. Retry signing in when the API is available.'); if (statusOf(error) === 401) storageService.clearAuth(false); }
     }).finally(() => { if (active) setIsLoading(false); });
+    // Xoa phien dang nhap local.
     const clear = () => applyUser(storageService.getUser());
+    // Dong bo trang thai phien tu bo luu tru.
     const sync = (event: StorageEvent) => {
       if (event.key === SESSION_KEY || event.key === null) clear();
     };
@@ -35,10 +38,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       active = false; window.removeEventListener(AUTH_CHANGED_EVENT, clear); window.removeEventListener('storage', sync);
     };
   }, [applyUser]);
+  // Dang nhap va nap phien moi.
   const login = async (credentials: LoginCredentials) => {
     const response = await authService.login(credentials);
     setSessionError(''); applyUser(response.user); return response.user;
   };
+  // Dang xuat va don phien tren trinh duyet.
   const logout = async () => { await authService.logout(); applyUser(null); };
   return <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, sessionError, login, logout }}>{children}</AuthContext.Provider>;
 };

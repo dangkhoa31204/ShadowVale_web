@@ -4,6 +4,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 
 // Plan by default. Remove known test items only from never-published, unreferenced versions.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Doc gia tri tuy chon dong lenh.
 const option = flag => process.argv[process.argv.indexOf(flag) + 1];
 const modulePath = process.argv.includes('--pg-module') ? pathToFileURL(path.resolve(option('--pg-module'))).href : 'pg';
 const { default: pg } = await import(modulePath);
@@ -21,14 +22,17 @@ const testCodes=['test_ammo_pistol','test_ammo_rifle','test_pistol','test_rifle'
 const expectedCount=Number(option('--expected-items'));
 if(process.argv.includes('--write')&&(!process.argv.includes('--expected-items')||!Number.isSafeInteger(expectedCount)||expectedCount<1))
   throw new Error('--write requires --expected-items <reviewed plan count>.');
+// Lay day du danh sach item can doi chieu.
 const allItems=()=>client.query(`SELECT i.*,v.version_no,v.status,v.revision,v.published_at,
  (SELECT count(*)::int FROM shadowvale.game_sessions s WHERE s.content_version_id=v.id) AS sessions,
  (SELECT count(*)::int FROM shadowvale.content_publication_history h WHERE h.content_version_id=v.id OR h.previous_version_id=v.id) AS history
  FROM shadowvale.items i JOIN shadowvale.content_versions v ON v.id=i.content_version_id
  WHERE left(i.code,5)='test_' OR i.name ILIKE 'test %' ORDER BY v.version_no,i.code`);
+// Gom ket qua don du lieu theo nhom.
 const summarize=rows=>Object.values(rows.reduce((groups,row)=>{
   const n=row.version_no;groups[n]??={versionNo:n,status:row.status,items:0};groups[n].items++;return groups;
 },{}));
+// Tao dau bam cua du lieu can bao toan.
 // Digests stay inside the transaction: never export users, tokens, session payloads or telemetry.
 const protectedDigest=async versionIds=>{
   const result={};

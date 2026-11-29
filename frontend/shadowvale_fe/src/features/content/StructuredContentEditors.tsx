@@ -9,8 +9,10 @@ import { itemStatKeys, itemStatsErrors, patchValue, skillColumns, skillTableErro
 import type { ContentRecord, JsonValue } from './types';
 
 type ReportError = (key: string, message: string) => void;
+// Doc gia tri so cho o nhap.
 const numeric = (value: JsonValue | undefined) => typeof value === 'number' ? value : null;
 
+// Hien o nhap so va thong bao loi.
 function NumberBox({ label, value, before, editable, unit, onChange, onError, ...rules }: NumericRules & {
   label: string; value: number | null; before?: number | null; editable: boolean; unit?: string;
   onChange: (value: number | null) => void; onError: (error: string) => void;
@@ -31,6 +33,7 @@ function NumberBox({ label, value, before, editable, unit, onChange, onError, ..
   </div>;
 }
 
+// Hien gia tri ky thuat chi doc.
 function TechnicalValue({ value }: { value: JsonValue }) {
   if (value && typeof value === 'object') {
     return <dl className="space-y-1 border-l pl-3">{Object.entries(value).map(([key, entry]) => <div key={key}><dt className="text-muted-foreground">{Array.isArray(value) ? Number(key) + 1 : key}</dt><dd><TechnicalValue value={entry} /></dd></div>)}</dl>;
@@ -38,6 +41,7 @@ function TechnicalValue({ value }: { value: JsonValue }) {
   return <span className="wrap-anywhere">{value === null ? '—' : typeof value === 'boolean' ? value ? 'Có' : 'Không' : value}</span>;
 }
 
+// Hien cac truong ky thuat cua ban ghi.
 function TechnicalFields({ fields }: { fields: ContentRecord }) {
   if (!Object.keys(fields).length) return null;
   return <details className="my-4 rounded-lg border p-3 text-sm">
@@ -47,8 +51,10 @@ function TechnicalFields({ fields }: { fields: ContentRecord }) {
 }
 
 const itemNumbers = { found_min: 'Độ bền tối thiểu khi nhặt', found_max: 'Độ bền tối đa khi nhặt', salvage_good: 'Ngưỡng độ bền để nhận thêm vật liệu' };
+// Doi ty le thanh phan tram hien thi.
 const percent = (value: JsonValue | undefined) => typeof value === 'number' ? Number((value * 100).toPrecision(12)) : null;
 
+// Hien danh sach chon vat pham.
 function ItemSelect({ label, value, items, editable, onChange, empty }: {
   label: string; value: JsonValue; items: ContentRecord[]; editable: boolean; onChange: (value: string) => void; empty?: string;
 }) {
@@ -60,14 +66,17 @@ function ItemSelect({ label, value, items, editable, onChange, empty }: {
   </NativeSelect></label>;
 }
 
+// Chinh cac thong so tuy theo loai vat pham.
 export function ItemStatsEditor({ record, saved, items, editable, onChange, onError }: {
   record: ContentRecord; saved?: ContentRecord; items: ContentRecord[]; editable: boolean;
   onChange: (stats: ContentRecord) => void; onError: ReportError;
 }) {
   const stats = jsonObject(record.stats), before = jsonObject(saved?.stats);
   const rows = values(stats.salvage);
+  // Loc lua chon hop le cho truong.
   const eligible = (current?: JsonValue) => items.filter(item => item.code !== record.code && !rows.some(row => jsonObject(row).item === item.code && item.code !== current));
   const hidden = Object.fromEntries(Object.entries(stats).filter(([key]) => !itemStatKeys.includes(key) && key !== 'melee_cooldown_s'));
+  // Cap nhat gia tri dang nhap trong bieu mau.
   const set = (key: string, value: JsonValue) => onChange(patchValue(stats, key, value));
   const support = (record.item_type === 'weapon' && record.code !== 'knife') || itemStatKeys.some(key => Object.hasOwn(stats, key));
   return <>
@@ -84,7 +93,9 @@ export function ItemStatsEditor({ record, saved, items, editable, onChange, onEr
         {!rows.length && <p className="text-sm text-muted-foreground">Chưa có dòng vật liệu.</p>}
         {rows.map((entry, index) => {
           const row = jsonObject(entry), savedRow = jsonObject(values(before.salvage).find(candidate => jsonObject(candidate).item === row.item));
+          // Thay du lieu cua muc dang chinh.
           const replace = (key: string, value: JsonValue) => set('salvage', rows.map((current, i) => i === index ? { ...row, [key]: value } : current));
+          // Xoa loi cu khi danh sach thay doi.
           const clearErrors = (rowIndex: number) => ['min', 'max'].forEach(key => onError(`Tháo dỡ ${rowIndex + 1} · ${key}`, ''));
           return <div key={`${row.item}:${index}`} className="grid items-start gap-3 rounded-md border p-3 sm:grid-cols-[minmax(0,2fr)_1fr_1fr_auto]">
             <ItemSelect label="Vật liệu" items={eligible(row.item)} value={row.item} editable={editable} onChange={value => { clearErrors(index); replace('item', value); }} />
@@ -103,6 +114,7 @@ export function ItemStatsEditor({ record, saved, items, editable, onChange, onEr
   </>;
 }
 
+// Chinh cac moc va thong so ky nang.
 export function SkillLevelsEditor({ record, saved, source, editable, onChange, onError }: {
   record: ContentRecord; saved?: ContentRecord; source?: ContentRecord; editable: boolean;
   onChange: (record: ContentRecord) => void; onError: ReportError;
@@ -113,12 +125,14 @@ export function SkillLevelsEditor({ record, saved, source, editable, onChange, o
   const thresholds = xp.length ? xp : defaultXp;
   const columns = { xp_curve: 'Ngưỡng XP', ...effects };
   const existing = jsonObject(record.effects), savedEffects = jsonObject(saved?.effects), sourceEffects = jsonObject(source?.effects);
+  // Lay gia tri mac dinh tu mau Unity.
   const fallback = (key: string) => key === 'repair_bonus_fractions' ? 0 : key === 'field_repair_caps' ? .8 : 1;
   const table: Record<string, JsonValue[]> = { xp_curve: thresholds };
   for (const key of Object.keys(effects)) {
     const series = values(existing[key]), defaults = values(sourceEffects[key]);
     table[key] = thresholds.map((_, index) => series[index] ?? defaults[index] ?? fallback(key));
   }
+  // Doi so dong cua bang ky nang.
   function resize(add: boolean) {
     const length = thresholds.length;
     if (!add) Object.keys(columns).forEach(key => onError(`skill:${key}:${length - 1}`, ''));

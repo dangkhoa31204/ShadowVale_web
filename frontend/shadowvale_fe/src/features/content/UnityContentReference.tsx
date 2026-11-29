@@ -7,10 +7,13 @@ const packs: Record<string, string> = {
 };
 const unused = ['scout', 'heavy'];
 
+// Hien thong so dich tham chieu tu Unity.
 export function EnemyDetails({ row, bundle }: { row: ContentRecord; bundle: ContentBundle }) {
   const code = String(row.code), stats = jsonObject(row.fsm_params);
+  // Tra ten vat pham theo ma.
   const itemName = (id: unknown) => String(bundle.items.find(item => item.code === id)?.name ?? id ?? '');
   if (Object.hasOwn(packs, code)) {
+    // Hien khoang gia tri cua thong so.
     const range = (min: unknown, max: unknown) => typeof min === 'number' && typeof max === 'number' ? `${Math.round(min * 100)}–${Math.round(max * 100)}%` : '—';
     return <section className="my-4 space-y-1 rounded-lg border p-4 text-sm" aria-label="Nguồn Unity">
       <h3 className="font-semibold">Map 1 · {packs[code]}</h3>
@@ -25,6 +28,7 @@ export function EnemyDetails({ row, bundle }: { row: ContentRecord; bundle: Cont
   return <p className="my-4 rounded-lg border p-4 text-sm text-muted-foreground">{text}</p>;
 }
 
+// Hien nhom dich tham chieu cua Map 2.
 export function MapTwoEnemyReference() {
   return <details className="mb-4 rounded-lg border p-3 text-sm">
     <summary className="cursor-pointer font-semibold">Nhóm địch Map 2 trong Unity</summary>
@@ -36,6 +40,7 @@ export function MapTwoEnemyReference() {
   </details>;
 }
 
+// Hien vu khi do kich ban Unity dieu khien.
 export function ScriptedWeapons({ catalog }: { catalog?: GameCatalog }) {
   const weapons = catalog?.weapons.filter(weapon => weapon.playable && weapon.scripted) ?? [];
   if (!weapons.length) return null;

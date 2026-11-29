@@ -9,6 +9,7 @@ import { detailLabel, lootChances, type RelatedSection } from './recordDetails';
 import { schemaFields, recordIdentity } from './schemaFields';
 import type { ContentBundle, ContentRecord, JsonValue } from './types';
 
+// Chinh cac dong con cua ban ghi.
 export function RelatedRows({ section, code, bundle, savedBundle, catalog, editable, forRuntimeLoot, outputItem, rollsMax, onChange, onError }: {
   section: RelatedSection; code: JsonValue; bundle: ContentBundle; savedBundle: ContentBundle; catalog?: GameCatalog; editable: boolean;
   forRuntimeLoot?: boolean; outputItem?: JsonValue; rollsMax?: JsonValue;
@@ -19,11 +20,13 @@ export function RelatedRows({ section, code, bundle, savedBundle, catalog, edita
   const odds = loot ? lootChances(rows, bundle.maps.find(row => row.code === 'map01')?.layout, catalog?.tierOdds) : [];
   const fields = schemaFields[section.collection].filter(field => (section.fields as readonly string[]).includes(field.key));
   const knownLoot = forRuntimeLoot && catalog ? new Set(catalog.items.filter(item => item.loot).map(item => item.code)) : null;
+  // Tao danh sach lua chon vat pham.
   const itemOptions = (row?: ContentRecord, tier = row?.tier ?? 1) => bundle.items.filter(item =>
     item.code !== outputItem && (!knownLoot || knownLoot.has(String(item.code))) &&
     !rows.some(entry => entry !== row && entry.item_code === item.code && (!loot || entry.tier === tier)));
   const nextTier = (loot ? [1, 2, 3, 4, 5] : [1]).find(tier => itemOptions(undefined, tier).length > 0);
   const nextItem = nextTier === undefined ? undefined : itemOptions(undefined, nextTier)[0];
+  // Them dong vao danh sach dang chinh.
   const add = () => {
     if (!nextItem) return;
     const defaults = Object.fromEntries(fields.map(field => [field.key, field.defaultValue ?? 1]));
@@ -35,8 +38,10 @@ export function RelatedRows({ section, code, bundle, savedBundle, catalog, edita
     {rows.map((row, index) => {
       const identity = recordIdentity(section.collection, row);
       const saved = savedBundle[section.collection].find(entry => recordIdentity(section.collection, entry) === identity);
+      // Cap nhat dong lien quan trong ban nhap.
       const update = (key: string, value: JsonValue) => onChange(rows.map((entry, i) => i === index ? { ...entry, [key]: value } : entry));
       const options = itemOptions(row);
+      // Xoa loi cu khi danh sach thay doi.
       const clearErrors = () => fields.forEach(field => onError(identity + field.key, ''));
       return <div className="space-y-3 rounded-lg border bg-muted/10 p-4" key={identity}>
         <div className="flex flex-wrap items-end gap-3">
@@ -66,6 +71,7 @@ export function RelatedRows({ section, code, bundle, savedBundle, catalog, edita
   </section>;
 }
 
+// Chinh danh sach muc tieu cua nhiem vu.
 export function QuestObjectives({ value, editable, onChange }: { value: JsonValue; editable: boolean; onChange: (value: JsonValue) => void }) {
   const entries = Array.isArray(value) ? value : [];
   const objectives = entries.map((entry, index) => ({ row: jsonObject(entry), entry, index })).sort((a, b) =>
@@ -81,6 +87,7 @@ export function QuestObjectives({ value, editable, onChange }: { value: JsonValu
         const target = objectives.find(objective => objective.row.id === id);
         return typeof target?.row.title === 'string' ? `${target.row.title} (${id})` : String(id);
       }) : [];
+      // Ghi thay doi vao mot phan du lieu.
       const patch = (key: string, next: string) => onChange(entries.map((current, i) => i === index ? { ...row, [key]: next } : current));
       return <details className="rounded-lg border p-4" key={`${code}:${index}`}>
         <summary className="cursor-pointer text-sm font-medium">{position + 1}. {String(row.title ?? (typeof entry === 'string' ? entry : code))} <span className="text-muted-foreground">· {code}</span></summary>

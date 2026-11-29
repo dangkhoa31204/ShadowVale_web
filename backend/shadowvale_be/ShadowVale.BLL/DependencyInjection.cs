@@ -10,6 +10,7 @@ namespace ShadowVale.BLL;
 
 public static class DependencyInjection
 {
+    // Dang ky service va validator nghiep vu.
     // API only calls this; BLL wires up DAL so the API never touches the data layer directly.
     // Options (JwtOptions, SeedAdminOptions) are bound by the API, which owns configuration.
     public static IServiceCollection AddBll(this IServiceCollection services, string connectionString)

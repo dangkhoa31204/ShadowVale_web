@@ -7,13 +7,16 @@ export const skillEffects = {
   engineering: { repair_bonus_fractions: 'Phần độ bền cộng thêm', field_repair_caps: 'Giới hạn sửa dã chiến' },
 } satisfies Record<string, Record<string, string>>;
 
+// Lay cac cot thong so cua bang ky nang.
 export function skillColumns(type: JsonValue) {
   return (skillEffects as Record<string, Record<string, string>>)[String(type)] ?? {};
 }
 
 export const itemStatKeys = ['found_min', 'found_max', 'salvage_good', 'salvage_good_item', 'salvage'];
+// Doc danh sach gia tri cua cau hinh.
 export const values = (value: JsonValue | undefined) => Array.isArray(value) ? value : [];
 
+// Cap nhat mot gia tri trong bang.
 export function patchValue(object: ContentRecord, key: string, value: JsonValue) {
   const next = { ...object };
   if (value === null) delete next[key];
@@ -21,11 +24,13 @@ export function patchValue(object: ContentRecord, key: string, value: JsonValue)
   return next;
 }
 
+// Ghi cac muc ky nang vao bundle.
 export function updateSkillLevels(record: ContentRecord, columns: Record<string, JsonValue[]>, syncLevelCount = false): ContentRecord {
   const { xp_curve, ...modifiers } = columns;
   return { ...record, xp_curve, effects: { ...jsonObject(record.effects), ...modifiers }, ...(syncLevelCount ? { max_level: xp_curve.length } : {}) };
 }
 
+// Kiem tra cac gia tri cua bang ky nang.
 export function skillTableErrors(record: ContentRecord) {
   const columns = skillColumns(record.skill_type);
   if (!Object.keys(columns).length) return [];
@@ -48,6 +53,7 @@ export function skillTableErrors(record: ContentRecord) {
   return errors;
 }
 
+// Kiem tra thong so vat pham theo loai.
 export function itemStatsErrors(stats: ContentRecord) {
   const errors: string[] = [];
   if (typeof stats.found_min === 'number' && typeof stats.found_max === 'number' && stats.found_min > stats.found_max)
@@ -60,7 +66,9 @@ export function itemStatsErrors(stats: ContentRecord) {
   return errors;
 }
 
+// Gom loi cua cac bieu mau noi dung.
 export function structuredContentErrors(current: ContentBundle, saved: ContentBundle) {
+  // Tim cac gia tri ky nang da thay doi.
   const changes = (key: 'items' | 'skills', fields: string[], validate: (row: ContentRecord) => string[]) => current[key].flatMap(row => {
     const previous = saved[key].find(candidate => candidate.code === row.code);
     return fields.some(field => JSON.stringify(row[field]) !== JSON.stringify(previous?.[field]))

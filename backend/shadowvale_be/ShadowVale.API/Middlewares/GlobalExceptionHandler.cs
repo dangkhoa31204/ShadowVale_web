@@ -11,6 +11,7 @@ public sealed class GlobalExceptionHandler(
 {
     private const int ClientClosedRequest = 499;
 
+    // Chuyen exception thanh phan hoi chuan.
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         // Client disconnected mid-request: nobody is listening, so don't log it as a server error

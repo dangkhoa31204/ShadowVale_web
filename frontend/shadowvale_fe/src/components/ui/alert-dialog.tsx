@@ -4,12 +4,14 @@ import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
 
+// Hop xac nhan thao tac can chu y.
 function AlertDialog({
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
 }
 
+// Xac dinh nut mo hop xac nhan.
 function AlertDialogTrigger({
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Trigger>) {
@@ -18,6 +20,7 @@ function AlertDialogTrigger({
   )
 }
 
+// Dat hop xac nhan vao lop noi.
 function AlertDialogPortal({
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Portal>) {
@@ -26,6 +29,7 @@ function AlertDialogPortal({
   )
 }
 
+// Lam mo noi dung phia sau hop xac nhan.
 function AlertDialogOverlay({
   className,
   ...props
@@ -42,6 +46,7 @@ function AlertDialogOverlay({
   )
 }
 
+// Hien noi dung va giu focus trong hop xac nhan.
 function AlertDialogContent({
   className,
   size = "default",
@@ -65,6 +70,7 @@ function AlertDialogContent({
   )
 }
 
+// Can le phan dau hop xac nhan.
 function AlertDialogHeader({
   className,
   ...props
@@ -81,6 +87,7 @@ function AlertDialogHeader({
   )
 }
 
+// Can le cac nut xac nhan va huy.
 function AlertDialogFooter({
   className,
   ...props
@@ -97,6 +104,7 @@ function AlertDialogFooter({
   )
 }
 
+// Hien hinh hoac bieu tuong canh bao.
 function AlertDialogMedia({
   className,
   ...props
@@ -113,6 +121,7 @@ function AlertDialogMedia({
   )
 }
 
+// Hien tieu de hop xac nhan.
 function AlertDialogTitle({
   className,
   ...props
@@ -129,6 +138,7 @@ function AlertDialogTitle({
   )
 }
 
+// Hien mo ta thao tac sap xac nhan.
 function AlertDialogDescription({
   className,
   ...props
@@ -145,6 +155,7 @@ function AlertDialogDescription({
   )
 }
 
+// Nut chap nhan thao tac.
 function AlertDialogAction({
   className,
   variant = "default",
@@ -163,6 +174,7 @@ function AlertDialogAction({
   )
 }
 
+// Nut huy thao tac.
 function AlertDialogCancel({
   className,
   variant = "outline",

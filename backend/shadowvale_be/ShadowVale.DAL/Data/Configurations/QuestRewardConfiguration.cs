@@ -6,6 +6,7 @@ namespace ShadowVale.DAL.Data.Configurations;
 
 public class QuestRewardConfiguration : IEntityTypeConfiguration<QuestReward>
 {
+    // Khai bao anh xa EF va rang buoc cho phan thuong nhiem vu.
     public void Configure(EntityTypeBuilder<QuestReward> builder)
     {
         builder.HasIndex(r => new { r.QuestId, r.ItemId }).IsUnique();

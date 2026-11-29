@@ -9,11 +9,13 @@ export interface NumericRules {
 
 export type NumericInputResult = { valid: true; value: number | null } | { valid: false; error: string };
 
+// Xac dinh so chu so can giu.
 export function numericPrecision(step = 1): number {
   const [fraction, exponent = '0'] = step.toString().toLowerCase().split('e');
   return Math.max(0, (fraction.split('.')[1]?.length ?? 0) - Number(exponent));
 }
 
+// Doc chuoi so va kiem tra gioi han.
 export function parseNumericInput(text: string, rules: NumericRules): NumericInputResult {
   if (!text.trim()) return rules.nullable ? { valid: true, value: null } : { valid: false, error: 'Enter a value.' };
   if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text.trim())) return { valid: false, error: 'Enter a valid number.' };
@@ -29,6 +31,7 @@ export function parseNumericInput(text: string, rules: NumericRules): NumericInp
   return { valid: true, value };
 }
 
+// Tinh gioi han thuc te cua thanh truot.
 /** Practical slider limits are separate from database limits. A valid typed value expands the slider. */
 export function sliderBounds(value: number | null, rules: NumericRules) {
   const step = rules.step ?? 1;
@@ -40,10 +43,12 @@ export function sliderBounds(value: number | null, rules: NumericRules) {
   return { min, max: Math.max(min + step, max), step };
 }
 
+// Chuan hoa gia tri cho thanh truot.
 export function sliderValue(raw: string, step: number) {
   return Number(Number(raw).toFixed(numericPrecision(step)));
 }
 
+// Tinh huong va do lech cua gia tri.
 export function formatNumericChange(before: number | null, after: number | null) {
   if (before === null || after === null || !Number.isFinite(before) || !Number.isFinite(after))
     return { direction: 'neutral', delta: null } as const;

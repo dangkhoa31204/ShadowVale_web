@@ -1,6 +1,7 @@
 import * as React from "react"
 import { cn } from "cn"
 
+// Hien khung bang co the cuon.
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
@@ -16,6 +17,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   )
 }
 
+// Hien phan dau bang.
 function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
@@ -26,6 +28,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   )
 }
 
+// Hien phan du lieu cua bang.
 function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   return (
     <tbody
@@ -36,6 +39,7 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   )
 }
 
+// Hien phan tong ket cua bang.
 function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
   return (
     <tfoot
@@ -49,6 +53,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
   )
 }
 
+// Hien mot dong trong bang.
 function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   return (
     <tr
@@ -62,6 +67,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   )
 }
 
+// Hien tieu de cua cot.
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   return (
     <th
@@ -75,6 +81,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   )
 }
 
+// Hien gia tri trong o.
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return (
     <td
@@ -88,6 +95,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   )
 }
 
+// Hien mo ta cua bang.
 function TableCaption({
   className,
   ...props

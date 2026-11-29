@@ -19,9 +19,11 @@ public class AuthService(
     // Same message for unknown user and wrong password, so the API does not reveal which usernames exist
     private const string InvalidRefreshToken = "Invalid or expired refresh token.";
 
+    // Kiem tra phien con han va chua bi thu hoi.
     public Task<bool> IsSessionActiveAsync(Guid sessionId, Guid userId, CancellationToken ct = default) =>
         refreshTokens.IsSessionActiveAsync(sessionId, userId, Now, ct);
 
+    // Xac minh mat khau va phat hanh token.
     public async Task<LoginResult> LoginAsync(LoginRequest request, CancellationToken ct = default)
     {
         var user = await users.GetByUsernameOrEmailAsync(UserMappings.NormalizeIdentifier(request.UsernameOrEmail), ct);
@@ -42,6 +44,7 @@ public class AuthService(
         return new(await IssueTokensAsync(user, ct));
     }
 
+    // Xoay refresh token va cap access token moi.
     public async Task<AuthResponse> RefreshAsync(string refreshToken, CancellationToken ct = default)
     {
         var stored = await refreshTokens.GetByHashWithUserAsync(tokenService.HashRefreshToken(refreshToken), ct)
@@ -63,6 +66,7 @@ public class AuthService(
         return await IssueTokensAsync(stored.User, ct);
     }
 
+    // Thu hoi refresh token cua phien.
     public async Task LogoutAsync(string refreshToken, CancellationToken ct = default)
     {
         var stored = await refreshTokens.GetByHashWithUserAsync(tokenService.HashRefreshToken(refreshToken), ct);
@@ -75,12 +79,14 @@ public class AuthService(
         await refreshTokens.SaveChangesAsync(ct);
     }
 
+    // Lay thong tin nguoi dung dang dang nhap.
     public async Task<UserDto> GetCurrentUserAsync(Guid userId, CancellationToken ct = default)
     {
         var user = await users.GetByIdAsync(userId, ct) ?? throw new NotFoundException(nameof(User), userId);
         return user.ToDto();
     }
 
+    // Cap nhat mat khau va thu hoi phien cu.
     public async Task ChangePasswordAsync(Guid userId, ChangePasswordRequest request, CancellationToken ct = default)
     {
         var user = await users.GetByIdAsync(userId, ct) ?? throw new NotFoundException(nameof(User), userId);
@@ -97,6 +103,7 @@ public class AuthService(
 
     private DateTime Now => time.GetUtcNow().UtcDateTime;
 
+    // Tao va luu cap token cho phien.
     private async Task<AuthResponse> IssueTokensAsync(User user, CancellationToken ct)
     {
         var (refreshToken, refreshHash, refreshExpiresAt) = tokenService.CreateRefreshToken();
