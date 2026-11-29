@@ -104,7 +104,9 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
   const [apiError, setApiError] = useState('');
   const [serverFields, setServerFields] = useState<Record<string, string>>({});
   const validate = useMutation({
+    // Gui thao tac dang chon toi API.
     mutationFn: () => contentApi.validate(draft.id, draft.revision),
+    // Cap nhat giao dien sau khi API thanh cong.
     onSuccess: async report => {
       if (report.isValid) toast.success('Validation passed.');
       const codes = bundle.maps.map(row => String(row.code)).sort();
@@ -117,6 +119,7 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
       setApiError(report.isValid ? 'Validation passed.' : report.errors.map(i => i.path + ': ' + i.message).join('\n'));
       await reload();
     },
+    // Hien loi cua thao tac vua gui.
     onError: e => setApiError(errorMessage(e)),
   });
   const structuredErrors = structuredContentErrors(bundle, draft.bundle);
@@ -135,11 +138,12 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
   const savedRecord = record && draft.bundle[category].find(row => recordIdentity(category, row) === recordIdentity(category, record));
   const categoryInfo = collections.find(collection => collection.key === category)!;
   const categoryGroup = contentNavigation.find(group => group.records.some(record => record.key === category))!;
-  const catalog = useQuery({ queryKey: ['game-catalog'], queryFn: ({ signal }) => gameCatalogApi.get(signal), staleTime: 60_000, enabled: !isDemoMode });
+  const catalog = useQuery({ queryKey: ['game-catalog'], /* Tai du lieu tham chieu tu Unity. */ queryFn: ({ signal }) => gameCatalogApi.get(signal), staleTime: 60_000, enabled: !isDemoMode });
   const unitySource = catalog.data;
   const importMissing = draft.status === 'draft' && owner && !draft.submitted_at && unitySource?.authoringBundle &&
     isUnityImport(draft.changelog, unitySource.sourceHash) ? missingUnityContent(unitySource.authoringBundle, draft.bundle) : [];
   const completeImport = useMutation({
+    // Gui thao tac dang chon toi API.
     mutationFn: async () => {
       if (!unitySource?.authoringBundle) throw new Error('Unity source content is unavailable.');
       await contentApi.importUnity(unitySource.authoringBundle, unitySource.sourceHash, draft.id);
@@ -158,6 +162,7 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
   const savedStockLayout = draft.bundle.maps.find(map => map.code === stockMap?.code)?.layout;
   useEffect(() => {
     if (!dirty && !parseError) return;
+    // Hien canh bao cua thao tac chinh sua.
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
     window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn);
   }, [dirty, parseError]);
@@ -484,6 +489,7 @@ export function ContentPage({ embedded = false }: { embedded?: boolean }) {
   const [pendingImportId, setResumeId] = useState<string>();
   const resumeId = state.drafts.some(draft => draft.id === pendingImportId && draft.status === 'archived') ? undefined : pendingImportId;
   const createDraft = useMutation({
+    // Gui thao tac dang chon toi API.
     mutationFn: async (label: string) => {
       if (isDemoMode) {
         const next = await execute({ type: 'createDraft', title: label, label });
@@ -493,17 +499,19 @@ export function ContentPage({ embedded = false }: { embedded?: boolean }) {
       await reload();
       return id;
     },
+    // Cap nhat giao dien sau khi API thanh cong.
     onSuccess: id => {
       setCreating(false);
       setNewLabel('');
       setResumeId(undefined);
       navigate('/admin/content/' + id);
     },
+    // Hien loi cua thao tac vua gui.
     onError: error => { if (error instanceof UnityImportError) setResumeId(error.draftId); },
   });
   const drafts = state.drafts.filter(draft => (user?.role === 'admin' || draft.authorId === user?.id) && draft.status !== 'archived');
   const selected = draftId ? drafts.find(draft => draft.id === draftId) : drafts.find(draft => ['draft', 'rejected'].includes(draft.status)) || drafts[0];
-  // Xu ly submit bieu mau tao nhap.
+  // Gui bieu mau tao nhap khi ten hop le.
   function create(event: React.FormEvent) {
     event.preventDefault();
     if (!createDraft.isPending && newLabel.trim()) createDraft.mutate(newLabel.trim());

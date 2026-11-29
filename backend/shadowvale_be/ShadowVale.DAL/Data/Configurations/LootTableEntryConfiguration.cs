@@ -6,6 +6,7 @@ namespace ShadowVale.DAL.Data.Configurations;
 
 public class LootTableEntryConfiguration : IEntityTypeConfiguration<LootTableEntry>
 {
+    // Khai bao anh xa EF va rang buoc cho dong vat pham cua bang loot.
     public void Configure(EntityTypeBuilder<LootTableEntry> builder)
     {
         builder.Property(e => e.Weight).HasPrecision(10, 4);

@@ -6,6 +6,7 @@ namespace ShadowVale.DAL.Data.Configurations;
 
 public class CoordinationResultConfiguration : IEntityTypeConfiguration<CoordinationResult>
 {
+    // Khai bao anh xa EF va rang buoc cho ket qua phoi hop AI.
     public void Configure(EntityTypeBuilder<CoordinationResult> builder)
     {
         builder.Property(r => r.MapCode).HasMaxLength(64);

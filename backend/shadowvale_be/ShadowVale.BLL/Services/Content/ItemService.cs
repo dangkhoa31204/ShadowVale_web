@@ -12,6 +12,7 @@ namespace ShadowVale.BLL.Services.Content;
 // because the stats rows (and enemies using the weapon) depend on it.
 public class ItemService(IContentRepository content, ContentEditor editor) : IItemService
 {
+    // Doc danh sach vat pham.
     public async Task<IReadOnlyList<ItemDto>> GetAllAsync(Guid versionId, ItemQuery query, CancellationToken ct = default)
     {
         await editor.EnsureVersionExistsAsync(versionId, ct);
@@ -30,9 +31,11 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
             .ToList();
     }
 
+    // Tim vat pham theo ID.
     public async Task<ItemDto> GetByIdAsync(Guid versionId, Guid id, CancellationToken ct = default) =>
         ToDto(await FindAsync(versionId, id, ct), await content.CodesAsync<Item>(versionId, ct));
 
+    // Kiem tra va tao vat pham.
     public async Task<ItemDto> CreateAsync(Guid versionId, CreateItemRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -47,6 +50,7 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
         return ToDto(item, existing.ToDictionary(i => i.Id, i => i.Code).With(item.Id, item.Code));
     }
 
+    // Kiem tra va cap nhat vat pham.
     public async Task<ItemDto> UpdateAsync(Guid versionId, Guid id, SaveItemRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -59,6 +63,7 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
         return ToDto(item, all.ToDictionary(i => i.Id, i => i.Code));
     }
 
+    // Kiem tra va xoa vat pham.
     public async Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -69,6 +74,7 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
         await editor.SaveAsync(ct);
     }
 
+    // Gan gia tri request vao ban ghi.
     private void Apply(Item item, SaveItemRequest request, List<Item> versionItems, bool isNew)
     {
         var type = EnumParsing.Parse<ItemType>(request.Type, nameof(request.Type));
@@ -106,6 +112,7 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
             ApplyConsumable(item, c);
     }
 
+    // Cap nhat thong so vu khi gan voi item.
     private static void ApplyWeapon(Item item, WeaponRequest request, List<Item> versionItems)
     {
         var weaponClass = EnumParsing.Parse<WeaponClass>(request.Class, "Weapon.Class");
@@ -140,6 +147,7 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
         weapon.IsSuppressed = request.IsSuppressed;
     }
 
+    // Cap nhat tac dung vat pham tieu hao.
     private static void ApplyConsumable(Item item, ConsumableRequest request)
     {
         var consumable = item.Consumable ??= new Consumable();
@@ -150,9 +158,11 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
         consumable.ExtraEffects = ContentJson.Object(request.ExtraEffects, "Consumable.ExtraEffects");
     }
 
+    // Tim ban ghi theo ID va pham vi yeu cau.
     private async Task<Item> FindAsync(Guid versionId, Guid id, CancellationToken ct) =>
         await content.FindAsync<Item>(versionId, id, ct) ?? throw new NotFoundException("Item", id);
 
+    // Chuyen ban ghi sang du lieu tra ve.
     internal static ItemDto ToDto(Item i, Dictionary<Guid, string> itemCodes) => new(
         i.Id, i.Code, i.Name, i.Description, i.Type.ToString(), i.Rarity.ToString(), i.MaxStack, i.Weight, i.BaseValue,
         ContentJson.ToElement(i.Stats), i.IconKey,
@@ -168,6 +178,7 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
 
 internal static class DictionaryExtensions
 {
+    // Tra loi kem ten truong can sua.
     public static Dictionary<TKey, TValue> With<TKey, TValue>(this Dictionary<TKey, TValue> source, TKey key, TValue value) where TKey : notnull
     {
         source[key] = value;

@@ -97,7 +97,7 @@ export function ApiAnalyticsPage(){
   const enums=useQuery({queryKey:['enums'],queryFn:contentApi.enums,staleTime:Infinity});
   // Bo loc chi liet ke cac ban tung phat hanh.
   const versions=useQuery({queryKey:['analytics-content-versions'],queryFn:({signal})=>analyticsApi.contentVersions(signal)});
-  const solvers=useQuery({queryKey:['solver-configurations'],queryFn:({signal})=>analyticsApi.solvers(signal)});
+  const solvers=useQuery({queryKey:['solver-configurations'],/* Nap du lieu cho truy van cua man hinh. */ queryFn:({signal})=>analyticsApi.solvers(signal)});
   const start=new Date(from+'T00:00:00'),end=new Date(to+'T23:59:59.999');
   const validDates=Number.isFinite(start.getTime())&&Number.isFinite(end.getTime())&&end>=start&&(end.getTime()-start.getTime())<=366*86400000;
   const query:AnalyticsFilters={source,from:validDates?start.toISOString():'',to:validDates?end.toISOString():'',...(version?{contentVersionId:version}:{}),...(map.trim()?{mapCode:map.trim()}:{}),...(family?{family}:{}),...(solver?{solverConfigurationId:solver}:{})};
@@ -107,6 +107,7 @@ export function ApiAnalyticsPage(){
   const analytics=useQuery({
     queryKey:['analytics',tab,query,extra],
     enabled: canLoadAnalytics,
+    // Nap du lieu cho truy van cua man hinh.
     queryFn:async({signal}):Promise<Data>=>{
       if(tab==='gameplay')return {gameplay:await analyticsApi.gameplay(query,signal)};
       if(tab==='heatmap')return {heatmap:await analyticsApi.heatmap(query,cell,[event],signal)};
@@ -119,6 +120,7 @@ export function ApiAnalyticsPage(){
   const scalability = useQuery({
     queryKey: ['analytics', 'scalability', query],
     enabled: tab === 'comparison' && validDates && showScalability,
+    // Nap du lieu cho truy van cua man hinh.
     queryFn: ({ signal }) => analyticsApi.scalability(query, signal),
   });
   const data=analytics.data;

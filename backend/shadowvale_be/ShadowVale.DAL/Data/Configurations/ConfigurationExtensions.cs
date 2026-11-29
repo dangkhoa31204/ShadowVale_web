@@ -7,13 +7,16 @@ namespace ShadowVale.DAL.Data.Configurations;
 
 internal static class ConfigurationExtensions
 {
+    // Anh xa enum sang chuoi PostgreSQL.
     // Enum stored as its name ("Weapon"), like User.Role
     public static PropertyBuilder<TEnum> IsEnumText<TEnum>(this PropertyBuilder<TEnum> property) where TEnum : struct, Enum
         => property.HasConversion<string>().HasMaxLength(30);
 
+    // Anh xa enum sang chuoi PostgreSQL.
     public static PropertyBuilder<TEnum?> IsEnumText<TEnum>(this PropertyBuilder<TEnum?> property) where TEnum : struct, Enum
         => property.HasConversion<string>().HasMaxLength(30);
 
+    // Dat kieu JSONB cho cot du lieu.
     // Free-form JSON the game reads as-is (stats, nav graph, FSM params...)
     public static PropertyBuilder<T> IsJsonb<T>(this PropertyBuilder<T> property) => property.HasColumnType("jsonb");
 }
@@ -23,6 +26,7 @@ public abstract class ContentEntityConfiguration<T> : IEntityTypeConfiguration<T
 {
     protected abstract Expression<Func<ContentVersion, IEnumerable<T>?>> VersionCollection { get; }
 
+    // Khai bao anh xa EF va rang buoc cho noi dung theo version.
     public void Configure(EntityTypeBuilder<T> builder)
     {
         builder.Property(e => e.Code).HasMaxLength(64);

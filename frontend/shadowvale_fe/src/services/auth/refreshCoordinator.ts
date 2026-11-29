@@ -1,3 +1,4 @@
+// Dieu phoi refresh token giua request va tab.
 export function createRefreshCoordinator<T extends { token: string; refreshToken?: string }>(
   read: () => T | null, write: (session: T) => void,
   rotate: (session: T) => Promise<T>, lock: <R>(job: () => Promise<R>) => Promise<R>,

@@ -22,8 +22,11 @@ const entities=new Map(versions.map(v=>{
 const enumData={itemTypes:['Weapon','Ammo','Consumable','Material','Tool','Armor','QuestItem'],itemRarities:['Common','Uncommon','Rare','Epic','Legendary'],weaponClasses:['Pistol','Smg','Rifle','Shotgun','Sniper','Melee'],skillTypes:['Shooting','Engineering','Stealth'],contentStatuses:['Draft','InReview','Rejected','Approved','Published','Archived'],solverAlgorithms:['Greedy','Genetic','ClassicalSa','Tabu','Qaoa','Sqa','Qiea','QpuDwave'],solverFamilies:['Classical','QuantumInspired','QuantumHardware'],sessionSources:['human','replay'],sessionOutcomes:['InProgress','Completed','Died','Quit','Crashed'],encounterOutcomes:['Captured','Escaped','Aborted']};
 let solvers=[{id:randomUUID(),code:'greedy',name:'Greedy baseline',algorithm:'Greedy',family:'Classical',variant:'greedy',library:null,params:{},quboWeights:{weight_coverage:1,weight_redundancy:0.5,weight_flanking:1,weight_cover:0.5,weight_distance:0.1,penalty_conflict:0},timeBudgetMs:250,isActive:true,isAbArm:true,sessionCount:20,resultCount:50,createdAt:now,updatedAt:now}];
 const history=[];
+// Dem hang muc trong ban noi dung mau.
 function counts(v){return Object.fromEntries(api.resources.map(([key,,name])=>[name==='EnemyType'?'enemyTypes':name==='LootTable'?'lootTables':name==='CraftingRecipe'?'craftingRecipes':key,entities.get(v.id)[key].length]));}
+// Dong goi du lieu mau theo phan trang.
 function envelope(items,url){const page=Number(url.searchParams.get('page')||1),pageSize=Number(url.searchParams.get('pageSize')||20);return {items:items.slice((page-1)*pageSize,page*pageSize),page,pageSize,totalCount:items.length,totalPages:Math.ceil(items.length/pageSize)};}
+// Tao token cho phien demo.
 function token(user){return {accessToken:'fixture:'+user.id,refreshToken:'fixture-refresh:'+user.id,accessTokenExpiresAt:new Date(Date.now()+900000).toISOString(),refreshTokenExpiresAt:new Date(Date.now()+86400000).toISOString(),user};}
 const overview={sessions:24,players:8,unfinishedSessions:2,avgDurationSeconds:185,medianDurationSeconds:170,outcomes:[{outcome:'Completed',sessions:16,share:0.667},{outcome:'Died',sessions:6,share:0.25},{outcome:'InProgress',sessions:2,share:0.083}],sessionsPerDay:[{day:now.slice(0,10),sessions:24}]};
 const funnel={sessionsStarted:24,objectives:[{objectiveIndex:0,sessions:22,shareOfStarted:0.917},{objectiveIndex:1,sessions:18,shareOfStarted:0.75}],missionsCompleted:16,completionRate:0.667};
@@ -33,7 +36,9 @@ const server=http.createServer(async(req,res)=>{
  if(req.method==='OPTIONS'){res.writeHead(204);res.end();return;}
  const url=new URL(req.url,'http://localhost:15079'),route=url.pathname.replace(/^\/api/,'');let raw='';for await(const chunk of req)raw+=chunk;
  let body={};try{body=raw?JSON.parse(raw):{};}catch{res.writeHead(400);res.end();return;}
+ // Tra phan hoi JSON cho request.
  const respond=(value,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(status===204?undefined:typeof value==='string'?value:JSON.stringify(value));};
+ // Tra phan hoi tu choi quyen.
  const deny=(status,message)=>respond({title:'Fixture error',message,code:'fixture',errors:{}},status);
  const user=users[req.headers.authorization?.split(':').at(-1)];
  try{
@@ -130,5 +135,6 @@ const server=http.createServer(async(req,res)=>{
 });
 server.listen(15079,'127.0.0.1',()=>console.log('Isolated contract fixture API: 15079. QA accounts: designer/admin/analyst@example.test, password test-only.'));
 const vite=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','15173','--strictPort'],{env:{...process.env,VITE_DEMO_MODE:'false',VITE_API_BASE_URL:'http://127.0.0.1:15079/api'},stdio:'inherit',windowsHide:true});
+// Dong may chu preview.
 function close(){vite.kill();server.close(()=>process.exit(0));}
 process.on('SIGINT',close);process.on('SIGTERM',close);vite.on('exit',()=>server.close(()=>process.exit(0)));

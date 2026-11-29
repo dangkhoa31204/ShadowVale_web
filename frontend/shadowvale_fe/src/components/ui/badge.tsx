@@ -26,6 +26,7 @@ const badgeVariants = cva(
   }
 )
 
+// Hien nhan ngan voi mau theo trang thai.
 function Badge({
   className,
   variant = "default",

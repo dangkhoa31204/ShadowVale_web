@@ -36,6 +36,7 @@ public static class GameSessionValidator
 
     private static readonly HashSet<string> EventTypes = new(TelemetryEventTypes.All, StringComparer.Ordinal);
 
+    // Kiem tra thong tin dang ky phien Unity.
     public static SessionSource ValidateStart(StartSessionRequest request)
     {
         var errors = new Errors();
@@ -53,6 +54,7 @@ public static class GameSessionValidator
         return source;
     }
 
+    // Kiem tra va phan loai du lieu tai len.
     public static ValidatedUpload ValidateUpload(Guid sessionId, SessionUpload upload)
     {
         var errors = new Errors();
@@ -105,6 +107,7 @@ public static class GameSessionValidator
             acceptedResults, results.Count - acceptedResults.Count);
     }
 
+    // Kiem tra mot su kien telemetry.
     private static bool IsValidEvent(TelemetryEventDto e, DateTimeOffset from, DateTimeOffset to) =>
         EventTypes.Contains(e.EventType)
         && e.OccurredAt >= from && e.OccurredAt <= to
@@ -113,6 +116,7 @@ public static class GameSessionValidator
         && (e.PosY is null || float.IsFinite(e.PosY.Value))
         && (e.Payload is null || Encoding.UTF8.GetByteCount(JsonSerializer.Serialize(e.Payload)) <= MaxPayloadBytes);
 
+    // Kiem tra ket qua chay solver.
     private static bool IsValidResult(CoordinationResultDto r, DateTimeOffset from, DateTimeOffset to) =>
         !string.IsNullOrEmpty(r.Variant) && r.Variant.Length <= MaxCodeLength
         && r.TriggeredAt >= from && r.TriggeredAt <= to
@@ -123,6 +127,7 @@ public static class GameSessionValidator
         && (r.SquadTag is null || r.SquadTag.Length <= 50)
         && (r.MapCode is null || r.MapCode.Length <= MaxCodeLength);
 
+    // Phat hien ID trung trong luot tai len.
     private static void CheckIds(Errors errors, IEnumerable<Guid> ids, string field)
     {
         var seen = new HashSet<Guid>();
@@ -141,6 +146,7 @@ public static class GameSessionValidator
         }
     }
 
+    // Kiem tra va chuan hoa thong ke phien.
     // Returns the stats as stored: camelCase JSON, encounter times in UTC, canonical outcome names
     private static string? CheckStats(Errors errors, SessionStats stats)
     {
@@ -196,6 +202,7 @@ public static class GameSessionValidator
         }, JsonSerializerOptions.Web);
     }
 
+    // Kiem tra cac bo dem theo ma.
     private static void CheckCounters(Errors errors, Dictionary<string, int>? counters, string field)
     {
         if (counters is null)
@@ -210,6 +217,7 @@ public static class GameSessionValidator
     {
         private readonly Dictionary<string, List<string>> _errors = [];
 
+        // Them loi kiem tra vao dung truong.
         public void Add(string field, string message)
         {
             if (!_errors.TryGetValue(field, out var list))
@@ -217,12 +225,14 @@ public static class GameSessionValidator
             list.Add(message);
         }
 
+        // Yeu cau ID hop le cho truong bat buoc.
         public void RequireId(Guid id, string field)
         {
             if (id == Guid.Empty)
                 Add(field, $"{field} is required.");
         }
 
+        // Doc nguon phien choi hoac replay.
         public SessionSource Source(string? value)
         {
             if (EnumParsing.TryParse<SessionSource>(value, out var source))
@@ -231,6 +241,7 @@ public static class GameSessionValidator
             return SessionSource.Human;
         }
 
+        // Kiem tra cac truong chung cua phien.
         public void SessionFields(string? mapCode, string? clientVersion, string? platform, DateTimeOffset startedAt)
         {
             if (mapCode is { Length: > MaxCodeLength })
@@ -243,6 +254,7 @@ public static class GameSessionValidator
                 Add("StartedAt", "StartedAt is required.");
         }
 
+        // Tra loi kiem tra neu danh sach loi co du lieu.
         public void ThrowIfAny()
         {
             if (_errors.Count > 0)

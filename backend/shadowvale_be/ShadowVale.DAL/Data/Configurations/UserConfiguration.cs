@@ -6,6 +6,7 @@ namespace ShadowVale.DAL.Data.Configurations;
 
 public class UserConfiguration : IEntityTypeConfiguration<User>
 {
+    // Khai bao anh xa EF va rang buoc cho tai khoan.
     public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.Property(u => u.Username).HasMaxLength(50);

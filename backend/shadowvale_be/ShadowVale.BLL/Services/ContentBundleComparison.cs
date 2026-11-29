@@ -16,6 +16,7 @@ public static class ContentBundleComparison
         ["quest_rewards"] = ["quest_code", "item_code"]
     };
 
+    // So sanh noi dung theo khoa on dinh.
     public static IReadOnlyList<ContentDifferenceDto> Compare(JsonObject source, JsonObject target)
     {
         var changes = new List<ContentDifferenceDto>();
@@ -32,6 +33,7 @@ public static class ContentBundleComparison
                     continue;
                 }
                 var fields = Identities.GetValueOrDefault(key) ?? ["code"];
+                // Tao khoa dung de ghep ban ghi giua hai ban.
                 string Identity(JsonNode? row) => JsonSerializer.Serialize(fields.Select(f => row?[f]?.ToString()));
                 var a = before.ToDictionary(Identity);
                 var b = after.ToDictionary(Identity);
@@ -44,6 +46,7 @@ public static class ContentBundleComparison
         return changes;
     }
 
+    // Chuan hoa diem xuat hien truoc khi so sanh.
     private static JsonArray NormalizePlacements(JsonArray rows)
     {
         var normalized = rows.Select(row =>
@@ -55,6 +58,7 @@ public static class ContentBundleComparison
         return new JsonArray(normalized.Select(row => (JsonNode)row).ToArray());
     }
 
+    // Duyet JSON va luu truong thay doi.
     private static void Diff(JsonNode? before, JsonNode? after, string path, List<ContentDifferenceDto> changes)
     {
         if (JsonNode.DeepEquals(before, after)) return;
@@ -70,5 +74,6 @@ public static class ContentBundleComparison
             after == null ? null : JsonSerializer.SerializeToElement(after)));
     }
 
+    // Thoat ky tu trong duong dan JSON Pointer.
     private static string Escape(string value) => value.Replace("~", "~0").Replace("/", "~1");
 }

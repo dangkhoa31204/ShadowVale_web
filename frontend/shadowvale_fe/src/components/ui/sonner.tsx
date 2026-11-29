@@ -1,6 +1,7 @@
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
+// Dat vung hien thong bao ngan.
 const Toaster = ({ ...props }: ToasterProps) => {
   // The portal is dark only, so the theme is fixed instead of read from next-themes.
   return (

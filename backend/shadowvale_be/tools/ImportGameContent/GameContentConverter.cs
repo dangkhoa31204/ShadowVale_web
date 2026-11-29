@@ -24,6 +24,7 @@ public static class GameContentConverter
     // Perception of the Map 1 enemy types comes from the archetype they play as
     private static readonly Dictionary<string, string> PerceptionFrom = new() { ["rifleman"] = "grunt", ["boss"] = "boss_commander" };
 
+    // Chuyen bundle Unity sang mo hinh import.
     public static (JsonObject Bundle, List<string> Notes) Convert(string assets)
     {
         var notes = new List<string>();
@@ -224,6 +225,7 @@ public static class GameContentConverter
         return (bundle, notes);
     }
 
+    // Chuyen thong so vu khi sang payload API.
     private static JsonObject Weapon(string code, JsonNode? w, List<string> notes)
     {
         if (w is null)
@@ -263,6 +265,7 @@ public static class GameContentConverter
         };
     }
 
+    // Chuyen item tieu hao sang payload API.
     private static JsonObject Consumable(string code, JsonNode balance, List<string> notes)
     {
         var heal = code == "medkit_small" ? Int(balance, "medkitHeal") : 0;
@@ -276,6 +279,7 @@ public static class GameContentConverter
         };
     }
 
+    // Chuyen thong so ky nang sang payload API.
     private static JsonObject Skill(string code, string name, JsonNode balance, string thresholds, params string[] effects)
     {
         var curve = balance[thresholds]!.AsArray();
@@ -289,11 +293,13 @@ public static class GameContentConverter
         };
     }
 
+    // Chuyen dong roi do sang payload API.
     private static JsonObject LootEntry(string table, string item, int tier, double weight, int min, int max) => new()
     {
         ["loot_table_code"] = table, ["item_code"] = item, ["tier"] = tier, ["weight"] = Round(weight, 4), ["min_qty"] = min, ["max_qty"] = max
     };
 
+    // Chuyen thong so dich sang payload API.
     private static JsonObject Enemy(string code, string name, string archetype, bool isBoss, int maxHp, JsonNode perception,
         double accuracy, JsonNode accuracyProfile, string? weapon, string? lootTable, JsonObject? extra)
     {
@@ -326,6 +332,7 @@ public static class GameContentConverter
         };
     }
 
+    // Lay danh sach ma moc nhiem vu.
     // StageIds array in Map01Quest.cs: the index of each id is the stage number the game sends as payload.index
     private static List<string> StageIds(string assets)
     {
@@ -336,20 +343,29 @@ public static class GameContentConverter
         return Regex.Matches(match.Groups["ids"].Value, "\"([a-z0-9_]+)\"").Select(m => m.Groups[1].Value).ToList();
     }
 
+    // Doc mot tep JSON trong bundle Unity.
     private static JsonNode Read(string assets, string relative) =>
         JsonNode.Parse(File.ReadAllText(Path.Combine(assets, relative)))
         ?? throw new IOException($"{relative} is empty.");
 
+    // Doc cac hang JSON tu goi noi dung.
     private static IEnumerable<JsonNode> Rows(JsonNode node, string key) => node[key]!.AsArray().Select(r => r!);
+    // Doc chuoi tu truong JSON.
     private static string Str(JsonNode node, string key) => node[key]!.GetValue<string>();
+    // Doc chuoi tuy chon tu truong JSON.
     private static string? StrOrNull(JsonNode node, string key) => node[key]?.GetValue<string>();
+    // Doc gia tri so nguyen tu truong JSON.
     private static int Int(JsonNode node, string key) => (int)Math.Round(node[key]!.GetValue<double>());
+    // Doc gia tri so thuc tu truong JSON.
     private static double? Num(JsonNode node, string key) => node[key]?.GetValue<double>();
+    // Lam tron gia tri so truoc khi import.
     private static double Round(double value, int digits) => Math.Round(value, digits, MidpointRounding.AwayFromZero);
 
+    // Doi ten sang kieu snake_case.
     // "QuestItem" -> "quest_item", "baseValue" -> "base_value"
     private static string Snake(string name) => Regex.Replace(name, "(?<=[a-z0-9])([A-Z])", "_$1").ToLowerInvariant();
 
+    // Tao nhan hien thi tu ma noi dung.
     private static string Title(string code) =>
         CultureInfo.InvariantCulture.TextInfo.ToTitleCase(code.Replace('_', ' '));
 }

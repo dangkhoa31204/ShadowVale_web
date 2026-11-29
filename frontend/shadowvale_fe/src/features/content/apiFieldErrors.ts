@@ -3,6 +3,7 @@ import { SaveFailure } from './savePlan';
 import { fieldKey } from './apiModel';
 import type { CollectionKey, ContentBundle } from './types';
 
+// Ghep loi API voi truong dang chinh.
 /** Associate nested request validation with the exact editor row that produced it. */
 export function editorFieldErrors(error: unknown, bundle: ContentBundle): Record<string, string> {
   const out: Record<string, string> = {};

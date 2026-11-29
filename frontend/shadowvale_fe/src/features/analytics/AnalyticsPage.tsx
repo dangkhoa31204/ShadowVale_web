@@ -16,15 +16,20 @@ import { isDemoMode } from '../../config/environment';
 import { Empty, PageHeading, Panel, panelTable } from '../shared/ui';
 import { useWorkspace } from '../content/workspaceContext';
 
+// Doi ty le thanh phan tram hien thi.
 function percent(value: number, total: number) { return total ? (100 * value / total).toFixed(1) + '%' : '—'; }
+// Tinh trung binh cac gia tri.
 function mean(values: number[], digits = 1) { return values.length ? (values.reduce((a, b) => a + b, 0) / values.length).toFixed(digits) : '—'; }
 const familyLabels: Record<SolverFamily, string> = { classical: 'Classical', quantum_inspired: 'Quantum inspired', quantum_hardware: 'Quantum hardware' };
 const taskLabels: Record<CoordinationTask, string> = { route_coverage: 'Route coverage', cover_assignment: 'Cover assignment', flanking: 'Flanking' };
 const heatLayers = { player_died: 'Deaths', player_spotted: 'Detections' } as const;
 type HeatLayer = keyof typeof heatLayers;
+// Doi ma noi dung thanh nhan de doc.
 const humanize = (code: string) => code.replaceAll('_', ' ').replace(/^./, char => char.toUpperCase());
 
+// Chon trang analytics theo che do demo hoac API.
 export function InternalAnalyticsPage() { return isDemoMode ? <DemoAnalyticsPage /> : <ApiAnalyticsPage />; }
+// Ve dashboard tu phien demo da luu.
 function DemoAnalyticsPage() {
   const { state } = useWorkspace();
   const [days, setDays] = useState(7), [version, setVersion] = useState('all');
@@ -35,6 +40,7 @@ function DemoAnalyticsPage() {
   // Changing a filter keeps the previous numbers on screen (dimmed) until the new slice arrives.
   const { data, error, isPending, isFetching, refetch } = useQuery({
     queryKey: ['analytics', days, version, demoVersionIds],
+    // Nap du lieu cho truy van cua man hinh.
     queryFn: () => analyticsService.load(days, version, demoVersionIds),
     placeholderData: keepPreviousData,
   });
@@ -55,12 +61,15 @@ function DemoAnalyticsPage() {
   const maxX = Math.max(minX + 1, ...positioned.map(e => e.pos_x!)), maxY = Math.max(minY + 1, ...positioned.map(e => e.pos_y!));
   const cellWidth = (maxX - minX) / 8, cellHeight = (maxY - minY) / 6;
   const activeBundle = state.releases.find(r => r.id === state.activeReleaseId)?.bundle;
+  // Tra ten map theo ma.
   const mapName = (code: string) => String(activeBundle?.maps.find(m => m.code === code)?.name || code);
+  // Tra ten vat pham theo ma.
   const itemName = (code: string) => String(activeBundle?.items.find(i => i.code === code)?.name || code);
   const questEvents = events.filter(e => typeof e.payload.quest_code === 'string');
   const questCodes = [...new Set(questEvents.map(e => String(e.payload.quest_code)))];
   const quest = questCodes.includes(questFilter) ? questFilter : questCodes[0] || '';
   const questRecord = activeBundle?.quests.find(q => q.code === quest);
+  // Tra ten nhiem vu theo ma.
   const questName = (code: string) => String(activeBundle?.quests.find(q => q.code === code)?.title || code);
   const objectiveOrder = Array.isArray(questRecord?.objectives) ? questRecord.objectives.flatMap(o => o && typeof o === 'object' && !Array.isArray(o) && typeof o.id === 'string' ? [o.id] : []) : [];
   const funnel = questFunnel(questEvents, quest, objectiveOrder).map(step => ({ ...step, label: step.objectiveId ? humanize(step.objectiveId) : step.label }));

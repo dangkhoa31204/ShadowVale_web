@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const contract = JSON.parse(fs.readFileSync(path.resolve(root, '../../backend/shadowvale_be/docs/openapi.json'), 'utf8'));
+// Doi schema OpenAPI thanh kieu TypeScript.
 function type(s) {
   if (s.$ref) return s.$ref.split('/').at(-1);
   if (s.oneOf || s.anyOf) return (s.oneOf || s.anyOf).map(type).join(' | ');
@@ -17,6 +18,7 @@ function type(s) {
   return 'JsonValue';
 }
 const schemas = contract.components.schemas;
+// Tao khai bao truong tu schema.
 // Current dev OpenAPI omits response schemas on the ServiceResult-backed version controller.
 // Read its public positional DTO records directly; keep the FE contract aligned with source.
 function recordProperty(csharp) {

@@ -1,20 +1,25 @@
 import { resources, type Entity, type EntitySet } from './apiModel.ts';
 import type { JsonValue } from './types.ts';
+// Chuan hoa du lieu de so sanh on dinh.
 export function canonical(value: unknown): string {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
   if (value && typeof value === 'object') return '{' + Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>JSON.stringify(k)+':'+canonical(v)).join(',') + '}';
   return JSON.stringify(value);
 }
+// Loc du lieu dung schema truoc khi gui API.
 export function payload(row: Entity) { const { id,code,updatedAt,...data }=row; void id; void code; void updatedAt; return data; }
 export interface SaveOperation { resource: typeof resources[number][0]; route: string; method: 'post'|'put'|'delete'; code: string; id: string; data?: Record<string,JsonValue> }
 export class SaveFailure extends Error {
   readonly operation: SaveOperation;
+  // Giu tien do va loi cua luot luu bi gian doan.
   constructor(message: string, operation: SaveOperation, cause: unknown) {
     super(message, { cause }); this.name = 'SaveFailure'; this.operation = operation;
   }
 }
+// Tim cac khoa phu thuoc cua ban ghi.
 function references(resource: string, row: Entity): string[] {
   const refs: string[]=[];
+  // Them dong vao danh sach dang chinh.
   const add=(group:string,value: JsonValue|undefined)=>{if(typeof value==='string' && value) refs.push(group+':'+value);};
   if(resource==='items') add('items',(row.weapon as Record<string,JsonValue>|null)?.ammoItemCode);
   if(resource==='enemy_types'){add('items',row.weaponItemCode);add('loot_tables',row.lootTableCode);}
@@ -25,6 +30,7 @@ function references(resource: string, row: Entity): string[] {
   for(const child of (row.lootTables as Record<string,JsonValue>[]||[])) add('loot_tables',child.lootTableCode);
   return refs;
 }
+// Lap thu tu them, sua va xoa ban ghi.
 export function planSave(before: EntitySet, after: EntitySet): SaveOperation[] {
   const upserts: SaveOperation[] = [], deletes: SaveOperation[]=[];
   const desired=new Map<string,Entity>(), current=new Map<string,Entity>();
@@ -60,6 +66,7 @@ export function planSave(before: EntitySet, after: EntitySet): SaveOperation[] {
   }
   return sorted;
 }
+// Chay lenh theo thu tu va bao tien do khi loi.
 export async function runSavePlan(operations: SaveOperation[], send: (operation: SaveOperation)=>Promise<void>): Promise<void> {
   const saved:string[]=[];
   for(const [index,op] of operations.entries()) {

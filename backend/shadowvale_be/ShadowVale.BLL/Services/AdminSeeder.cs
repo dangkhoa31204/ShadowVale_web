@@ -17,6 +17,7 @@ public class AdminSeeder(
     IOptions<SeedAdminOptions> options,
     ILogger<AdminSeeder> logger) : IAdminSeeder
 {
+    // Tao du lieu khoi tao neu can.
     public async Task SeedAsync(CancellationToken ct = default)
     {
         var seed = options.Value;

@@ -9,6 +9,7 @@ namespace ShadowVale.DAL.Repositories;
 public class ContentVersionRepository(ShadowValeDbContext context)
     : GenericRepository<ContentVersion>(context), IContentVersionRepository
 {
+    // Tim va phan trang du lieu theo bo loc.
     public async Task<(List<ContentVersion> Items, int Total)> SearchAsync(string? search, ContentStatus? status,
         int page, int pageSize, CancellationToken ct = default)
     {
@@ -37,6 +38,7 @@ public class ContentVersionRepository(ShadowValeDbContext context)
         return (items, total);
     }
 
+    // Doc version cung cac bang con trong mot snapshot.
     public async Task<ContentVersion?> GetSnapshotAsync(Guid id, CancellationToken ct = default)
     {
         // Split queries must see one consistent revision across all content tables.
@@ -56,14 +58,18 @@ public class ContentVersionRepository(ShadowValeDbContext context)
         return snapshot;
     }
 
+    // Them cac hang noi dung da duoc sao chep.
     public void AddContent(IEnumerable<BaseEntity> entities) => Context.AddRange(entities);
 
+    // Chuyen ban da duyet thanh version live.
     public Task PublishAsync(ContentVersion version, Guid actorId, string reason, DateTime publishedAt,
         CancellationToken ct = default) => GoLiveAsync(version, PublishAction.Publish, actorId, reason, publishedAt, ct);
 
+    // Chuyen ban cu ve Published.
     public Task RollbackAsync(ContentVersion version, Guid actorId, string reason, DateTime publishedAt,
         CancellationToken ct = default) => GoLiveAsync(version, PublishAction.Rollback, actorId, reason, publishedAt, ct);
 
+    // Cap nhat ban live va lich su trong cung giao dich.
     // Makes the version the single Published one; the version it replaces is archived in the same transaction
     private async Task GoLiveAsync(ContentVersion version, PublishAction action, Guid actorId, string reason,
         DateTime publishedAt, CancellationToken ct)
@@ -96,6 +102,7 @@ public class ContentVersionRepository(ShadowValeDbContext context)
         await transaction.CommitAsync(ct);
     }
 
+    // Doc lich su phat hanh co phan trang.
     public async Task<(List<ContentPublicationHistory> Items, int Total)> SearchPublicationsAsync(
         Guid? versionId, int page, int pageSize, CancellationToken ct = default)
     {

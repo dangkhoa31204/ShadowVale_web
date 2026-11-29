@@ -3,11 +3,13 @@ import type { CollectionKey } from './types';
 
 const internalFields = new Set(['api_id', 'content_version_id', 'created_at', 'updated_at']);
 
+// Lay nhan hien thi cua truong.
 export function fieldLabel(key: string, collection?: CollectionKey) {
   return (collection && schemaFields[collection].find(field => field.key === key)?.label)
     || key.replace(/[_-]/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, first => first.toUpperCase());
 }
 
+// Lay cac truong de hien thi cho nguoi dung.
 export function displayFields(value: unknown) {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? Object.entries(value as Record<string, unknown>).filter(([key]) => !internalFields.has(key))
@@ -16,6 +18,7 @@ export function displayFields(value: unknown) {
 
 interface FieldChange { path: string; label: string; before: unknown; after: unknown }
 
+// Tim truong thay doi trong du lieu long nhau.
 export function changedFields(before: unknown, after: unknown, path = '', label = ''): FieldChange[] {
   if (before === after) return [];
   if (Array.isArray(before) && Array.isArray(after)) {

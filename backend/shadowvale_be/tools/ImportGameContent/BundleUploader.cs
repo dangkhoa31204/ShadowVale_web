@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 // items without references first, weapons after their ammo, then skills, loot tables, enemies, maps, recipes, quests.
 public static class BundleUploader
 {
+    // Ghi bundle Unity vao API noi dung.
     public static async Task<bool> PushAsync(JsonObject bundle, string api, string token)
     {
         using var http = new HttpClient { BaseAddress = new Uri(api.TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(100) };
@@ -207,6 +208,7 @@ public static class BundleUploader
         return false;
     }
 
+    // Gui request nhap noi dung den API.
     private static async Task<JsonObject> SendAsync(HttpClient http, string path, JsonObject body)
     {
         using var response = await http.PostAsJsonAsync(path, body);
@@ -216,11 +218,14 @@ public static class BundleUploader
         return JsonNode.Parse(text)!.AsObject();
     }
 
+    // Doc danh sach hang tu bundle import.
     private static IEnumerable<JsonNode> Rows(JsonObject bundle, string key) => bundle[key]!.AsArray().Select(r => r!);
 
+    // Tao bang tra cuu theo ma ban ghi.
     private static Dictionary<string, JsonNode> ByCode(JsonObject bundle, string key, string codeField) =>
         Rows(bundle, key).ToDictionary(r => r[codeField]!.GetValue<string>());
 
+    // Doi ten sang kieu PascalCase.
     // "quest_item" -> "QuestItem", the member names the API parses
     private static string Pascal(string value) =>
         Regex.Replace(value, "(?:^|_)([a-z])", m => m.Groups[1].Value.ToUpperInvariant());

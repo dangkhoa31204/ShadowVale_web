@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 
 // Plan by default. Explicit --write updates only one revision-locked Draft; never publishes or deletes history.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Doc gia tri tuy chon dong lenh.
 const option = flag => process.argv[process.argv.indexOf(flag) + 1];
 const modulePath = process.argv.includes('--pg-module') ? pathToFileURL(path.resolve(option('--pg-module'))).href : 'pg';
 const { default: pg } = await import(modulePath);
@@ -37,10 +38,13 @@ const referenceOnly = new Set(catalog.weapons.filter(w=>!w.playable).map(w=>w.id
 const pruneUnused = process.argv.includes('--prune-unused');
 const numeric = {damage:'damage',fire_rate:'fire_rate',effective_range:'effective_range',magazine_size:'magazine_size',
   reload_time_s:'reload_time_seconds',max_durability:'max_durability',durability_per_use:'durability_per_use',noise_radius:'noise_radius'};
+// Doi ten sang kieu PascalCase.
 const pascal = s => s.split('_').map(w=>w[0].toUpperCase()+w.slice(1)).join('');
+// Doc thong so vu khi tu Unity.
 const readWeapons = async id => (await client.query(`SELECT w.*,i.code,a.code AS ammo_code
   FROM shadowvale.weapons w JOIN shadowvale.items i ON i.id=w.item_id
   LEFT JOIN shadowvale.items a ON a.id=w.ammo_item_id WHERE i.content_version_id=$1 ORDER BY i.code`,[id])).rows;
+// Tim thong so lech voi du lieu Unity.
 const differences = rows => {
   if(rows.length!==expected.length || new Set(rows.map(r=>r.code)).size!==expected.length ||
      rows.some(r=>!expected.some(w=>w.item_code===r.code))) throw new Error('Weapon code set differs from Unity; review missing/extra rows before sync.');
@@ -52,6 +56,7 @@ const differences = rows => {
     return changed.length?[{code:r.code,changes:changed}]:[];
   });
 };
+// Kiem tra du lieu ngoai pham vi dong bo.
 // Verify full rows outside the target, including publication state/history, remain untouched.
 const untouched = async id => (await client.query(`SELECT jsonb_build_object(
  'weapons',(SELECT jsonb_agg(to_jsonb(w) ORDER BY w.id) FROM shadowvale.weapons w JOIN shadowvale.items i ON i.id=w.item_id WHERE i.content_version_id<>$1),

@@ -40,6 +40,7 @@ const buttonVariants = cva(
   }
 )
 
+// Hien nut thao tac theo kieu va kich thuoc.
 function Button({
   className,
   variant = "default",

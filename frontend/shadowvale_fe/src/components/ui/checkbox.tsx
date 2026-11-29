@@ -5,6 +5,7 @@ import { cn } from "cn"
 import { Checkbox as CheckboxPrimitive } from "radix-ui"
 import { CheckIcon } from "lucide-react"
 
+// Hien o chon co trang thai bat tat.
 function Checkbox({
   className,
   ...props

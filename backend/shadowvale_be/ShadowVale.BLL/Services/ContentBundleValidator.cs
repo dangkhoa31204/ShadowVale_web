@@ -12,6 +12,7 @@ public sealed class ContentBundleValidator : IContentBundleValidator
     private readonly JsonSchema _rulesSchema;
     private readonly JsonSchema _lootStatsSchema;
 
+    // Nap schema de kiem tra bundle.
     public ContentBundleValidator()
     {
         using var stream = typeof(ContentBundleValidator).Assembly.GetManifestResourceStream(
@@ -60,6 +61,7 @@ public sealed class ContentBundleValidator : IContentBundleValidator
         ("quests", "prerequisites", "quests", "code", null)
     ];
 
+    // Kiem tra du lieu theo cac quy tac.
     public IReadOnlyList<ContentValidationIssue> Validate(JsonObject bundle)
     {
         var errors = new List<ContentValidationIssue>();
@@ -144,6 +146,7 @@ public sealed class ContentBundleValidator : IContentBundleValidator
         return errors.Distinct().ToArray();
     }
 
+    // Kiem tra cau hinh gameplay trong bundle.
     private void CheckGameRules(JsonObject bundle, List<ContentValidationIssue> errors)
     {
         var itemRows = bundle["items"]!.AsArray();
@@ -220,8 +223,10 @@ public sealed class ContentBundleValidator : IContentBundleValidator
         }
     }
 
+    // Doc gia tri so tu JSON.
     private static double Number(JsonNode node) => double.Parse(node.ToString(), System.Globalization.CultureInfo.InvariantCulture);
 
+    // Gom loi chi tiet tu ket qua kiem tra.
     private static void CollectErrors(EvaluationResults result, List<ContentValidationIssue> errors)
     {
         if (result.Errors != null)
@@ -231,6 +236,7 @@ public sealed class ContentBundleValidator : IContentBundleValidator
             foreach (var detail in result.Details) CollectErrors(detail, errors);
     }
 
+    // Kiem tra gia tri nam trong khoang cho phep.
     private static void CheckRange(JsonObject bundle, string collection, string min, string max,
         List<ContentValidationIssue> errors)
     {
@@ -240,6 +246,7 @@ public sealed class ContentBundleValidator : IContentBundleValidator
                 errors.Add(new($"/{collection}/{i}", $"{min} must be less than or equal to {max}."));
     }
 
+    // Phat hien vong lap phu thuoc nhiem vu.
     private static void CheckQuestCycles(JsonObject bundle, List<ContentValidationIssue> errors)
     {
         var dependencies = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);

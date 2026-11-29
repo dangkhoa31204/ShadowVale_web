@@ -9,6 +9,7 @@ export const authClient = axios.create({ baseURL: apiBaseURL, timeout: 15000 });
 authClient.interceptors.response.use(response => response, error => { error.message = errorMessage(error); return Promise.reject(error); });
 export const axiosClient = axios.create({ baseURL: apiBaseURL, timeout: 30000 });
 let localLock = Promise.resolve();
+// Khoa thao tac phien giua cac tab.
 export async function withSessionLock<R>(job: () => Promise<R>): Promise<R> {
   if (navigator.locks) return navigator.locks.request('shadowvale-auth-refresh', async () => { await synchronizeSessionPeers(); return job(); });
   if (typeof document !== 'undefined') throw new Error('Session refresh requires Web Locks support. Please sign in again in a supported browser.');

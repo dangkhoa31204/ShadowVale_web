@@ -9,6 +9,7 @@ public class SkillConfiguration : ContentEntityConfiguration<Skill>
 {
     protected override Expression<Func<ContentVersion, IEnumerable<Skill>?>> VersionCollection => v => v.Skills;
 
+    // Khai bao khoa va rang buoc cho ky nang.
     protected override void ConfigureContent(EntityTypeBuilder<Skill> builder)
     {
         builder.Property(s => s.Name).HasMaxLength(100);

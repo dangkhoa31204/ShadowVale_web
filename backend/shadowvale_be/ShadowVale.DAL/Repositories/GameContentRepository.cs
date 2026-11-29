@@ -7,6 +7,7 @@ namespace ShadowVale.DAL.Repositories;
 
 public class GameContentRepository(ShadowValeDbContext context) : IGameContentRepository
 {
+    // Lay metadata cua ban live tu co so du lieu.
     public async Task<PublishedManifest?> GetPublishedManifestAsync(CancellationToken ct = default)
     {
         var rows = await context.Database.SqlQuery<PublishedManifest>($"""
@@ -18,6 +19,7 @@ public class GameContentRepository(ShadowValeDbContext context) : IGameContentRe
         return rows.FirstOrDefault();
     }
 
+    // Lay noi dung cua version dang phat hanh.
     public async Task<BundleContent?> GetPublishedBundleAsync(CancellationToken ct = default)
     {
         var rows = await context.Database.SqlQuery<BundleContent>($"""
@@ -28,6 +30,7 @@ public class GameContentRepository(ShadowValeDbContext context) : IGameContentRe
         return rows.FirstOrDefault();
     }
 
+    // Lay bundle neu version tung phat hanh.
     public async Task<BundleContent?> GetEverPublishedBundleAsync(Guid versionId, CancellationToken ct = default)
     {
         var rows = await context.Database.SqlQuery<BundleContent>($"""
@@ -38,9 +41,11 @@ public class GameContentRepository(ShadowValeDbContext context) : IGameContentRe
         return rows.FirstOrDefault();
     }
 
+    // Kiem tra version co trong co so du lieu.
     public Task<bool> VersionExistsAsync(Guid versionId, CancellationToken ct = default) =>
         context.ContentVersions.AnyAsync(v => v.Id == versionId, ct);
 
+    // Lay danh sach cac ban tung phat hanh.
     public async Task<IReadOnlyList<PublishedVersionRow>> GetEverPublishedVersionsAsync(CancellationToken ct = default) =>
         await context.ContentVersions.AsNoTracking()
             .Where(v => v.PublishedAt != null && v.Bundle != null)
@@ -48,6 +53,7 @@ public class GameContentRepository(ShadowValeDbContext context) : IGameContentRe
             .Select(v => new PublishedVersionRow(v.Id, v.VersionNo, v.Label, v.PublishedAt!.Value, v.Status == ContentStatus.Published))
             .ToListAsync(ct);
 
+    // Doc so do di chuyen cua map trong version.
     public async Task<string?> GetMapNavGraphAsync(Guid? versionId, string mapCode, CancellationToken ct = default)
     {
         var rows = await context.Database.SqlQuery<string>($"""

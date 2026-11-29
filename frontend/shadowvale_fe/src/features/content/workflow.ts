@@ -3,21 +3,27 @@ import type { Command, ContentBundle, Draft, Workspace } from './types';
 import { can } from '../auth/access.ts';
 import { sealBundle } from './validation.ts';
 
+// Ap dung thao tac vao workspace demo.
 /** Local demo workflow. API mode sends commands to the backend instead. */
 export async function applyCommand(state: Workspace, command: Command, actor: User, validate: (bundle: unknown) => string[]): Promise<Workspace> {
   const next = structuredClone(state);
+  // Tao ID moi cho du lieu demo.
   const at = new Date().toISOString(), id = () => crypto.randomUUID();
+  // Kiem tra quyen truoc khi thao tac.
   const requirePermission = (permission: Parameters<typeof can>[1]) => {
     if (!can(actor.role, permission)) throw new Error('Your role cannot perform this action.');
   };
+  // Dung thao tac neu bundle co loi.
   const assertValid = (bundle: ContentBundle) => {
     const errors = validate(bundle);
     if (errors.length) throw new Error('Validation failed: ' + errors.slice(0, 3).join('; '));
   };
+  // Gioi han thao tac cho tac gia.
   const authorOnly = (draft: Draft) => {
     requirePermission('author');
     if (draft.authorId !== actor.id) throw new Error('Only the author can edit this content version.');
   };
+  // Luu tru ban live hien tai.
   const archiveActive = () => {
     const active = next.releases.find(release => release.id === next.activeReleaseId);
     if (active) {
@@ -27,6 +33,7 @@ export async function applyCommand(state: Workspace, command: Command, actor: Us
     }
     return active?.sourceDraftId || null;
   };
+  // Ghi lich su phat hanh trong demo.
   const publication = (contentVersionId: string, previousVersionId: string | null, action: 'publish' | 'rollback', reason: string) => {
     next.publications.unshift({ id: Math.max(0, ...next.publications.map(entry => entry.id)) + 1, content_version_id: contentVersionId, previous_version_id: previousVersionId, action, actor_id: actor.id, reason: reason.trim(), occurred_at: at });
   };

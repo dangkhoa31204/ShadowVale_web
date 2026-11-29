@@ -201,6 +201,7 @@ app.MapHealthChecks("/health");
 
 await app.RunAsync();
 
+// Chay cac seed duoc bat trong cau hinh.
 static async Task RunSeederAsync<TSeeder>(WebApplication app, string what, Func<TSeeder, CancellationToken, Task> seed) where TSeeder : notnull
 {
     try
@@ -214,6 +215,7 @@ static async Task RunSeederAsync<TSeeder>(WebApplication app, string what, Func<
     }
 }
 
+// Dat gioi han request theo IP.
 static void AddPerIpPolicy(RateLimiterOptions options, string policyName, Func<RateLimitOptions, RateLimitOptions.FixedWindow> select) =>
     options.AddPolicy(policyName, httpContext =>
     {

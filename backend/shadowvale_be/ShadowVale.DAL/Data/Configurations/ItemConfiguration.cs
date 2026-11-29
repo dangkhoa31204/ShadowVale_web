@@ -9,6 +9,7 @@ public class ItemConfiguration : ContentEntityConfiguration<Item>
 {
     protected override Expression<Func<ContentVersion, IEnumerable<Item>?>> VersionCollection => v => v.Items;
 
+    // Khai bao khoa va rang buoc cho vat pham.
     protected override void ConfigureContent(EntityTypeBuilder<Item> builder)
     {
         builder.Property(i => i.Name).HasMaxLength(100);

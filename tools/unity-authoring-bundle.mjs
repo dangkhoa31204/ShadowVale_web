@@ -1,6 +1,9 @@
+// Doi ten sang kieu snake_case.
 // Normalize Unity source data into the existing versioned tables; no second catalog schema is created.
 const snake = s => s.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
+// Lam tron gia tri khi tao bundle.
 const round = (n, places = 2) => Number(Number(n).toFixed(places));
+// Tao bundle cho Designer tu catalog.
 export function authoringBundle({ items, content, loot, balance, skills, recipes, quests, graphs, tradeOffers, playable }) {
   const notes = ['Knife balance comes from the Unity prefab and applies to ordinary swings. Special takedowns follow their existing rules.'];
   const activeWeapons = new Set(playable);
@@ -21,6 +24,7 @@ export function authoringBundle({ items, content, loot, balance, skills, recipes
     damage:round(w.damage),fire_rate:round(w.fire_rate),effective_range:round(w.range),magazine_size:w.magazine_size,reload_time_s:round(w.reload_seconds),
     ammo_item_code:w.ammo_type,ammo_type:'ammo',max_durability:w.durability_max,durability_per_use:round(w.durability_per_shot,3),noise_radius:round(w.noise_radius),is_suppressed:w.suppressed }));
   const archetypes = Object.fromEntries(content.enemy_archetypes.map(a => [a.id,a]));
+  // Tao ban ghi dich tu du lieu Unity.
   const enemy = (code,name,archetype,a,hp,boss,weapon,table,extra={}) => ({code,name,archetype,is_boss:boss,max_hp:hp,
     move_speed:round(a.move_speed),vision_range:round(a.vision_range),vision_angle_deg:round(a.vision_angle),hearing_range:round(a.hearing_range),
     accuracy:round(balance.guardAccuracy.closeHit,3),weapon_item_code:activeWeapons.has(weapon)?weapon:null,loot_table_code:table??null,

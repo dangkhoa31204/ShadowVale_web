@@ -119,10 +119,12 @@ catch (Exception ex) when (ex is NpgsqlException || ex is DbUpdateException)
     Environment.ExitCode = 1;
 }
 
+// In ket qua cua lenh seed.
 static void Print(ContentVersion v) => Console.WriteLine(JsonSerializer.Serialize(new {
     v.Id, v.VersionNo, v.Label, Status = v.Status.ToString(), v.Revision, v.ParentVersionId, v.BundleChecksum
 }));
 
+// Tao bundle mac dinh cho cong cu seed.
 static ContentVersion Build(Guid id, Guid author, bool update)
 {
     var v = new ContentVersion { Id = id, AuthoredById = author, Label = update ? "TEST Weapon balance V2" : "TEST Weapon baseline V1",
@@ -131,6 +133,7 @@ static ContentVersion Build(Guid id, Guid author, bool update)
         MaxStack = 90, Weight = 0.02m, BaseValue = 1 };
     var pistolAmmo = new Item { ContentVersionId = id, Code = "test_ammo_pistol", Name = "Test Pistol Ammo", Type = ItemType.Ammo,
         MaxStack = 60, Weight = 0.01m, BaseValue = 1 };
+    // Tao thong so vu khi cho noi dung seed.
     Item Gun(string code, WeaponClass type, Item ammo, decimal damage, decimal rate, decimal reload, int magazine)
     {
         var item = new Item { ContentVersionId = id, Code = code, Name = "Test " + type, Type = ItemType.Weapon,

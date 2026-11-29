@@ -23,15 +23,18 @@ const icons: Record<string, LucideIcon> = {
   visibility: Eye, visibility_off: EyeOff,
 };
 
+// Hien bieu tuong theo ten.
 export function Icon({ name, className = '' }: { name: string; className?: string }) {
   const Glyph = icons[name] ?? Circle;
   return <Glyph aria-hidden="true" className={cn('sv-icon size-4 shrink-0', className)} />;
 }
 
+// Hien tieu de, mo ta va nut thao tac.
 export function PageHeading({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description?: string; action?: ReactNode }) {
   return <div className="sv-page-heading"><div>{eyebrow && <span className="sv-eyebrow">{eyebrow}</span>}<h1>{title}</h1>{description && <p>{description}</p>}</div>{action && <div className="sv-heading-actions">{action}</div>}</div>;
 }
 
+// Hien khung noi dung voi phan dau tuy chon.
 /** Card with an optional title row; content is flush so tables and lists reach the edges. */
 export function Panel({ title, description, action, className, children }: { title?: ReactNode; description?: ReactNode; action?: ReactNode; className?: string; children?: ReactNode }) {
   return <Card className={cn('gap-0 py-0 [--card-spacing:--spacing(6)]', className)}>
@@ -52,11 +55,13 @@ const statusTone: Record<string, string> = {
   approved: 'bg-success/10 text-success', published: 'bg-success/10 text-success', active: 'bg-success/10 text-success',
   in_review: 'bg-warning/10 text-warning', rejected: 'bg-destructive/10 text-destructive',
 };
+// Hien trang thai bang nhan mau.
 export function Status({ value }: { value: StatusValue }) {
   const label = value === 'in_review' ? 'In review' : value.charAt(0).toUpperCase() + value.slice(1);
   return <Badge variant="secondary" className={cn('text-muted-foreground', statusTone[value])}>{label}</Badge>;
 }
 
+// Hien thong bao khi khong co du lieu.
 export function Empty({ title, description }: { title: string; description?: string }) {
   return <EmptyState className="py-8">
     <EmptyHeader>

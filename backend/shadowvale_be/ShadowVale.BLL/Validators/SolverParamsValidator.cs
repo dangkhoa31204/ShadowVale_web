@@ -92,8 +92,10 @@ public static class SolverParamsValidator
 
     private const double MaxWeight = 1_000;
 
+    // Lay tham so hop le theo thuat toan.
     public static IReadOnlyCollection<string> AllowedParams(SolverAlgorithm algorithm) => ParamSpecs[algorithm].Keys;
 
+    // Kiem tra du lieu theo cac quy tac.
     // Returns the canonical JSON to store; throws ValidationException listing every problem
     public static (string ParamsJson, string QuboWeightsJson) Validate(
         SolverAlgorithm algorithm,
@@ -145,6 +147,7 @@ public static class SolverParamsValidator
         return (JsonSerializer.Serialize(cleanParams), JsonSerializer.Serialize(cleanWeights));
     }
 
+    // Doc trong so tu cau hinh solver.
     // Weights as stored (jsonb text, any key order) -> comparable dictionary
     public static SortedDictionary<string, double> ParseWeights(string json)
     {
@@ -158,8 +161,10 @@ public static class SolverParamsValidator
         return weights;
     }
 
+    // Kiem tra hai cau hinh co cung trong so.
     public static bool SameWeights(string a, string b) => ParseWeights(a).SequenceEqual(ParseWeights(b));
 
+    // Kiem tra tham so solver theo quy tac.
     private static (object? Value, string? Error) Check(JsonElement value, Spec spec)
     {
         switch (spec.Kind)

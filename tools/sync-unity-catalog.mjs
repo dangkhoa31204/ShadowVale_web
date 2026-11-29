@@ -7,14 +7,18 @@ import { authoringBundle } from './unity-authoring-bundle.mjs';
 import { resolveKnifeRuntime, resolveWeaponRuntime } from './unity-weapon-runtime.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Tinh dau bam cua du lieu nguon.
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');
+// Doc danh sach chuoi tu du lieu Unity.
 const strings = body => [...body.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(m => JSON.parse(`"${m[1]}"`));
+// Tach khoi cau hinh trong tep Unity.
 function block(text, name) {
   const match = text.match(new RegExp(`\\b${name}\\s*=\\s*\\{([\\s\\S]*?)\\};`));
   if (!match) throw new Error(`Cannot extract ${name}; update the exporter for the new Unity source format.`);
   return match[1];
 }
 
+// Tinh xac suat roi theo bang goc.
 // Map01LootRoller.Pick: tier selection, nearest lower available tier (else minimum), then weight.
 // These are baseline probabilities per random roll, before adaptive boosts, ammo replacement and pity.
 export function baselineProbabilities(entries, odds) {
@@ -34,13 +38,16 @@ export function baselineProbabilities(entries, odds) {
   });
 }
 
+// Tao catalog tu cac tep Unity.
 export function buildCatalog(assets) {
   const sources = new Map();
+  // Doc tep nguon cua catalog.
   const read = relative => {
     const bytes = fs.readFileSync(path.join(assets, relative));
     sources.set(relative, { path: relative, sha256: hash(bytes) });
     return bytes.toString('utf8').replace(/^\uFEFF/, '');
   };
+  // Doc hoac chuan hoa gia tri JSON.
   const json = relative => JSON.parse(read(relative));
   let content = json('_Project/Map01/Generated/Map01Content.json');
   const loot = json('_Project/Map01/Resources/Loot/Map01Loot.json');
@@ -88,6 +95,7 @@ export function buildCatalog(assets) {
   const tradeOffers = [1, 2].flatMap(map => {
     const offers = [...block(trader, `Map${map}Stock`).matchAll(/new Offer\(([^,]+),\s*([^,]+),\s*(\d+)\)/g)];
     if (!offers.length) throw new Error(`No trade offers extracted for map ${map}`);
+    // Tim tep nguon can doc.
     const resolve = value => value.trim().startsWith('"') ? JSON.parse(value.trim()) : m16Constants[value.trim()] ?? (() => { throw new Error(`Unknown C# constant ${value}`); })();
     return offers.map(m => {
       const gun = resolve(m[1]), ammo = resolve(m[2]);
@@ -117,6 +125,7 @@ export function buildCatalog(assets) {
     if (!mapDefinition || mapDefinition.scene !== map.scene) throw new Error('Invalid layout registry map ' + map.map_code);
     const all = map.presets.flatMap(preset => preset.hidden);
     const x = all.map(marker => marker.x), z = all.map(marker => marker.z);
+    // Chuyen toa do map sang diem.
     const toPoint = marker => [
       Math.round(8 + 84 * (marker.x - Math.min(...x)) / Math.max(1, Math.max(...x) - Math.min(...x))),
       Math.round(8 + 84 * (Math.max(...z) - marker.z) / Math.max(1, Math.max(...z) - Math.min(...z)))

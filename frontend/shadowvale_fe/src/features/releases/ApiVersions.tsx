@@ -132,7 +132,7 @@ async function loadComparison(afterId:string,beforeId?:string,expectedRevision?:
 }
 // Hien khac biet va bao san sang duyet.
 export function ApiCompare({beforeId,afterId,onReady,expectedRevision,compact=false}: {beforeId?:string;afterId:string;onReady?:(ready:boolean)=>void;expectedRevision?:number;compact?:boolean}) {
-  const comparison=useQuery({queryKey:['content-compare',afterId,beforeId,expectedRevision],queryFn:()=>loadComparison(afterId,beforeId,expectedRevision)});
+  const comparison=useQuery({queryKey:['content-compare',afterId,beforeId,expectedRevision],/* Nap du lieu cho truy van cua man hinh. */ queryFn:()=>loadComparison(afterId,beforeId,expectedRevision)});
   const ready=comparison.isSuccess&&!comparison.isFetching;
   useEffect(()=>{onReady?.(ready);},[ready,onReady]);
   if(comparison.error)return <Alert variant="destructive" className="m-6 w-auto"><AlertDescription className="flex items-center justify-between gap-4">{errorMessage(comparison.error)}<Button variant="outline" size="sm" onClick={()=>void comparison.refetch()}>Retry</Button></AlertDescription></Alert>;

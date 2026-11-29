@@ -5,6 +5,7 @@ import { isAxiosError } from 'axios';
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      // Quyet dinh co gui lai truy van sau loi.
       // 4xx answers (permissions, validation, 401 already handled by the token refresh) will not change on retry.
       retry: (failureCount, error) => !(isAxiosError(error) && error.response && error.response.status < 500) && failureCount < 2,
     },

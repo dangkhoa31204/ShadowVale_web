@@ -7,6 +7,7 @@ public static class DotEnv
 {
     public const string FileName = ".env";
 
+    // Nap gia tri tu tep .env.
     // Returns the file that was loaded, or null when there is none
     public static string? Load(string startDirectory)
     {
@@ -23,6 +24,7 @@ public static class DotEnv
         return path;
     }
 
+    // Tim tep .env gan thu muc chay.
     public static string? Find(string startDirectory)
     {
         for (var directory = new DirectoryInfo(startDirectory); directory is not null; directory = directory.Parent)
@@ -35,6 +37,7 @@ public static class DotEnv
         return null;
     }
 
+    // Doc va kiem tra gia tri dau vao.
     // Blank lines and # comments are skipped. Only the first '=' splits, so values may contain '=' (connection strings).
     public static IEnumerable<KeyValuePair<string, string>> Parse(IEnumerable<string> lines)
     {

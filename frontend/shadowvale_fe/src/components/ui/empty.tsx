@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
+// Hien thong bao khi khong co du lieu.
 function Empty({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -14,6 +15,7 @@ function Empty({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+// Bo tri phan dau trang thai rong.
 function EmptyHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -39,6 +41,7 @@ const emptyMediaVariants = cva(
   }
 )
 
+// Hien hinh hoac bieu tuong trang thai rong.
 function EmptyMedia({
   className,
   variant = "default",
@@ -54,6 +57,7 @@ function EmptyMedia({
   )
 }
 
+// Hien tieu de khi khong co du lieu.
 function EmptyTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -67,6 +71,7 @@ function EmptyTitle({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+// Giai thich trang thai rong.
 function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <div
@@ -80,6 +85,7 @@ function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
   )
 }
 
+// Hien thao tac trong trang thai rong.
 function EmptyContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div

@@ -10,8 +10,10 @@ import { applyCommand } from './workflow';
 import { DEMO_WORKSPACE_KEY } from '../../config/demo';
 
 export const validateBundle = createBundleValidator(schema);
+// Tao workspace va phien ban demo ban dau.
 async function initialWorkspace(): Promise<Workspace> {
   const bundle = await sealBundle(seed as ContentBundle, '2026-09-18T00:00:00Z');
+  // Tao mot phien ban mau.
   const make = (id: string, version_no: number, label: string, status: DraftStatus, damage: number): Draft => {
     const content = structuredClone(seed) as ContentBundle;
     content.version_no = version_no; content.label = label; content.changelog = 'Adjust weapon damage and enemy perception.';
@@ -36,6 +38,7 @@ async function initialWorkspace(): Promise<Workspace> {
   };
 }
 export const workspaceService = {
+  // Tai workspace tu API hoac bo luu tru demo.
   load: async (): Promise<Workspace> => {
     if (!isDemoMode) return contentApi.workspace();
     const saved = localStorage.getItem(DEMO_WORKSPACE_KEY);
@@ -47,6 +50,7 @@ export const workspaceService = {
     const state = await initialWorkspace();
     localStorage.setItem(DEMO_WORKSPACE_KEY, JSON.stringify(state)); return state;
   },
+  // Chay lenh va luu workspace.
   execute: async (command: Command, actor: User): Promise<Workspace> => {
     if (!isDemoMode) return contentApi.execute(command);
     const state = await workspaceService.load();

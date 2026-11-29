@@ -4,11 +4,13 @@ import {
 } from '@/components/ui/alert-dialog';
 import { ConfirmContext, type Confirm, type ConfirmOptions } from './confirmContext';
 
+// Cung cap hop thoai xac nhan dung chung.
 /** Promise-based AlertDialog so handlers can `if (!await confirm(...)) return;` like window.confirm. */
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [options, setOptions] = useState<ConfirmOptions | null>(null);
   const resolver = useRef<(value: boolean) => void>(undefined);
   const confirm = useCallback<Confirm>(next => new Promise(resolve => { resolver.current?.(false); resolver.current = resolve; setOptions(next); }), []);
+  // Tra ket qua cho thao tac dang cho xac nhan.
   const settle = (value: boolean) => { resolver.current?.(value); resolver.current = undefined; setOptions(null); };
   return <ConfirmContext.Provider value={confirm}>
     {children}
