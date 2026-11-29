@@ -1,0 +1,25 @@
+url: http://127.0.0.1:15174/login?redirect=%2Fadmin%2Freleases
+name: Designer content authoring groups drafts published content and Unity catalog
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: login-username
+- inputText: designer
+- tapOn:
+    id: login-password
+- inputText: UiTest123!
+- tapOn:
+    id: login-submit
+- assertVisible: Content authoring
+- assertVisible: Published content bundles
+- assertNotVisible: Versions
+- tapOn: Drafts
+- assertVisible: Create draft
+- tapOn: Published
+- assertVisible: Published content bundles
+- takeScreenshot: content-management-published
+- tapOn: Unity Catalog
+- assertVisible: Unity source snapshot
+- assertNotVisible: Import Unity as new draft
+- takeScreenshot: content-authoring-unity

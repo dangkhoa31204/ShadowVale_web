@@ -10,7 +10,7 @@ import type { User } from '../src/types/user.ts';
 const schema = JSON.parse(readFileSync(new URL('../src/features/content/contracts/content.schema.json', import.meta.url), 'utf8'));
 const seed = JSON.parse(readFileSync(new URL('../src/features/content/contracts/demo-bundle.json', import.meta.url), 'utf8')) as ContentBundle;
 const validate = createBundleValidator(schema);
-const designer: User = { id: 'designer', callsign: 'Designer', email: 'd@sv.dev', role: 'designer', tier: 'internal', clearanceLevel: 'designer', createdAt: '' };
+const designer: User = { id: 'designer', callsign: 'Designer', email: 'd@sv.dev', role: 'designer', createdAt: '' };
 const admin: User = { ...designer, id: 'admin', callsign: 'Admin', role: 'admin' };
 const analyst: User = { ...designer, id: 'analyst', role: 'analyst' };
 function state(): Workspace {
@@ -64,9 +64,14 @@ test('empty collection forms create DB-shaped default records with filtered FK c
 test('role policy and internal redirects deny unauthorized access', async () => {
   assert.equal(can('designer', 'publish'), false); assert.equal(can('analyst', 'author'), false);
   assert.equal(can('admin', 'publish'), true);
-  assert.equal(safeRedirect('//evil.test', 'designer'), '/admin/dashboard');
+  assert.equal(safeRedirect('//evil.test', 'designer'), '/admin/content');
   assert.equal(safeRedirect('/admin\\evil', 'analyst'), '/admin/analytics');
+  // Analyst works only in the analytics dashboard; version history is Designer/Admin.
+  assert.equal(can('analyst', 'versions'), false);
+  assert.equal(safeRedirect('/admin/releases', 'analyst'), '/admin/analytics');
   assert.equal(safeRedirect('/admin/content', 'designer'), '/admin/content');
+  assert.equal(safeRedirect('/admin/content?section=report', 'designer'), '/admin/content?section=report');
+  assert.equal(safeRedirect('/admin/change-reports/d1', 'designer'), '/admin/content');
   await assert.rejects(applyCommand(state(), { type: 'submitDraft', id: 'd1', revision: 1 }, analyst, validate), /role/);
 });
 test('author submits, admin approves and publish seals an immutable snapshot with one published version', async () => {
@@ -86,14 +91,31 @@ test('author submits, admin approves and publish seals an immutable snapshot wit
   published.drafts[0].bundle.weapons[0].damage = 999;
   assert.equal(original.drafts[0].bundle.weapons[0].damage, 24);
 });
-test('admin has exactly review and publishing navigation without inherited authoring or analytics', async () => {
-  assert.deepEqual(navigationForRole('admin').map(n => n.path), ['/admin/reviews', '/admin/releases']);
-  assert.equal(homeForRole('admin'), '/admin/reviews');
-  for (const permission of ['author', 'analytics', 'overview'] as const) assert.equal(can('admin', permission), false);
-  for (const path of ['/admin/content', '/admin/content/d1', '/admin/analytics', '/admin/dashboard', '/admin/users']) assert.equal(safeRedirect(path, 'admin'), '/admin/reviews');
+test('admin can review and publish but cannot author content or access the Unity catalog', async () => {
+  assert.deepEqual(navigationForRole('admin').map(n => n.path), ['/admin/reviews', '/admin/releases', '/admin/users', '/admin/analytics']);
+  assert.equal(homeForRole('admin'), '/admin/reviews'); assert.equal(homeForRole('designer'), '/admin/content');
+  assert.equal(safeRedirect('/admin/dashboard', 'admin'), '/admin/reviews');
+  assert.equal(can('admin', 'author'), false);
+  assert.equal(can('admin', 'analytics'), true); assert.equal(safeRedirect('/admin/analytics', 'admin'), '/admin/analytics');
+  assert.equal(can('designer', 'solverEdit'), true);
+  assert.equal(can('admin', 'solverEdit'), false);
+  assert.equal(can('analyst', 'solverEdit'), false);
+  for (const path of ['/admin/content', '/admin/content/d1']) assert.equal(safeRedirect(path, 'admin'), '/admin/reviews');
   assert.equal(safeRedirect('/admin/releases', 'admin'), '/admin/releases');
-  await assert.rejects(applyCommand(state(), { type: 'createDraft', title: 'Admin draft' }, admin, validate), /role/);
-  await assert.rejects(applyCommand(state(), { type: 'submitDraft', id: 'd1', revision: 1 }, admin, validate), /role/);
+  assert.equal(safeRedirect('/admin/users', 'admin'), '/admin/users');
+  assert.equal(safeRedirect('/admin/users', 'designer'), '/admin/content');
+  for (const role of ['admin', 'designer', 'analyst'] as const) {
+    assert.equal(safeRedirect('/admin/game-catalog', role), role === 'designer' ? '/admin/game-catalog' : homeForRole(role));
+    assert.equal(safeRedirect('/admin/profile', role), homeForRole(role));
+    assert.equal(safeRedirect('/admin/change-password', role), '/admin/change-password');
+  }
+  await assert.rejects(applyCommand(state(), { type: 'createDraft', title: 'Admin draft' }, admin, validate), /Your role/);
+  for (const actor of [admin, analyst]) {
+    await assert.rejects(applyCommand(state(), { type: 'submitDraft', id: 'd1', revision: 1 }, actor, validate), /Your role/);
+    await assert.rejects(applyCommand(state(), { type: 'saveDraft', id: 'd1', revision: 1, title: 'Changed', bundle: state().drafts[0].bundle }, actor, validate), /Your role/);
+    const rejected = state(); rejected.drafts[0].status = 'rejected';
+    await assert.rejects(applyCommand(rejected, { type: 'editRejectedDraft', id: 'd1', revision: 1 }, actor, validate), /Your role/);
+  }
 });
 test('stale revisions, invalid bundles and duplicate version numbers are blocked', async () => {
   await assert.rejects(applyCommand(state(), { type: 'submitDraft', id: 'd1', revision: 0 }, designer, validate), /changed/);
@@ -113,9 +135,10 @@ test('rejected content explicitly returns to draft before editing; only content 
   assert.equal(saved.drafts[0].status, 'draft'); assert.equal(saved.drafts[0].revision, 2);
   assert.equal(saved.drafts[0].reviewedBy, undefined); assert.equal(saved.drafts[0].bundle.label, 'Updated');
 });
-test('publish and rollback require a reason; rollback selects archived content without rewriting its bundle', async () => {
+test('publish is one click, rollback requires a reason and selects archived content without rewriting its bundle', async () => {
   const s = state(); s.drafts[0].status = 'approved';
-  await assert.rejects(applyCommand(s, { type: 'publishDraft', id: 'd1', revision: 1, reason: ' ' }, admin, validate), /reason/);
+  const oneClick = await applyCommand(structuredClone(s), { type: 'publishDraft', id: 'd1', revision: 1 }, admin, validate);
+  assert.equal(oneClick.drafts[0].status, 'published'); assert.equal(oneClick.publications[0].reason, '');
   const published = await publish(s);
   await assert.rejects(applyCommand(published, { type: 'restoreRelease', id: 'r1', reason: '' }, admin, validate), /reason/);
   const restored = await applyCommand(published, { type: 'restoreRelease', id: 'r1', reason: ' Regression found ' }, admin, validate);
@@ -132,9 +155,7 @@ test('cloning versions keeps placement identities but allocates the next managed
   const edited = structuredClone(next.drafts[0].bundle); edited.version_no = 99;
   await assert.rejects(applyCommand(next, { type: 'saveDraft', id: next.drafts[0].id, revision: 0, title: 'Next', bundle: edited }, designer, validate), /managed/);
 });
-test('account safeguards and canonical checksum remain stable', async () => {
-  await assert.rejects(applyCommand(state(), { type: 'deleteUser', id: 'admin' }, admin, validate), /own access/);
-  await assert.rejects(applyCommand(state(), { type: 'deleteUser', id: 'admin' }, { ...admin, id: 'admin2' }, validate), /active admin/);
+test('canonical checksum remains stable', async () => {
   assert.equal(canonicalJson({ b: 2, a: 1 }), canonicalJson({ a: 1, b: 2 }));
   assert.equal((await sealBundle(seed, '2026-10-08T00:00:00Z')).checksum, (await sealBundle(seed, '2026-10-08T00:00:00Z')).checksum);
 });
@@ -146,4 +167,18 @@ test('review diffs match item_code and composite keys independently of order', (
   const changes = compareBundles(seed, c);
   assert.ok(changes.some(d => d.path === '/quest_rewards/' + removed.quest_code + ':' + removed.item_code && d.after === undefined));
   assert.ok(changes.some(d => d.path === '/quest_rewards/' + removed.quest_code + ':cloth' && d.before === undefined));
+});
+
+
+test('designer manages published content inside content management while legacy links remain valid', () => {
+  const designerNavigation = navigationForRole('designer');
+  assert.equal(designerNavigation.find(n => n.path === '/admin/content')?.label, 'Content authoring');
+  assert.equal(designerNavigation.some(n => n.path === '/admin/releases'), false);
+  for (const role of ['designer', 'admin', 'analyst'] as const) {
+    assert.equal(navigationForRole(role).some(n => n.path === '/admin/game-catalog'), false);
+    assert.equal(safeRedirect('/admin/content?view=unity', role), role === 'designer' ? '/admin/content?view=unity' : homeForRole(role));
+  }
+  assert.equal(navigationForRole('admin').find(n => n.path === '/admin/releases')?.label, 'Publish content');
+  assert.equal(safeRedirect('/admin/releases', 'designer'), '/admin/releases');
+  assert.equal(safeRedirect('/admin/content?view=published', 'designer'), '/admin/content?view=published');
 });

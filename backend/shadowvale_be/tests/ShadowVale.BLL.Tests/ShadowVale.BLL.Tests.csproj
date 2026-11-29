@@ -18,10 +18,17 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\ShadowVale.BLL\ShadowVale.BLL.csproj" />
+    <ProjectReference Include="..\..\ShadowVale.API\ShadowVale.API.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Data\database-schema.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Content\demo-bundle.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

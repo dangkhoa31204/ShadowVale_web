@@ -1,0 +1,63 @@
+
+/* ShadowVale menu palette: olive, field green and sand. Keep the current layout. */
+:root, .portal, .portal-state {
+  --sv-bg:#121711; --sv-surface:#1a2119; --sv-raised:#252e23;
+  --sv-border:#343e30; --sv-outline:#4a5744; --sv-text:#eff0e6;
+  --sv-muted:#adb6a4; --sv-subtle:#8f9a86; --sv-accent:#c3cf93;
+  --sv-accent-dark:#c3cf9317; --sv-accent-text:#d5e3b1; --sv-on-accent:#182012;
+  --sv-success:#8ccea2; --sv-error:#f49c8c; --sv-warning:#e2bf7b;
+  --sv-danger-bg:#d7593918; --sv-success-bg:#67b27b13;
+  color-scheme:dark;
+}
+body { background:var(--sv-bg); }
+.portal, .portal-state { color:var(--sv-text); background:var(--sv-bg); font-family:Inter,system-ui,sans-serif; line-height:1.55; }
+.portal h1, .portal h2, .portal h3, .portal input, .portal select, .portal textarea, .portal .sv-form label { font-family:Inter,system-ui,sans-serif; }
+.portal .sv-brand-mark { background:var(--sv-accent); color:var(--sv-on-accent); border-radius:7px; }
+.portal .sv-brand { color:var(--sv-text); }
+.portal .sv-nav-link.is-active, .portal .sv-nav-link b { background:var(--sv-accent-dark); color:var(--sv-accent-text); }
+.portal .sv-nav-link:hover { background:var(--sv-raised); color:var(--sv-text); }
+.portal .sv-nav-heading { color:var(--sv-subtle); }
+.portal .sv-sidebar, .portal .sv-header, .portal .sv-panel, .portal .sv-editor { background:var(--sv-surface); border-color:var(--sv-border); }
+
+.portal input, .portal select, .portal textarea { background:var(--sv-bg); color:var(--sv-text); border-color:var(--sv-outline); min-width:0; font-size:14px; }
+.portal input:focus, .portal select:focus, .portal textarea:focus { outline:2px solid var(--sv-accent); outline-offset:2px; border-color:var(--sv-accent); }
+.portal .sv-form { min-width:0; text-align:left; }
+.portal .sv-form label { display:flex; flex-direction:column; align-items:stretch; gap:8px; min-width:0; text-align:left; color:var(--sv-text); font-size:13px; font-weight:500; }
+
+.portal .sv-form label small:empty { display:none; }
+.portal .sv-form label small[role="alert"]:not(:empty) { color:var(--sv-error); font-weight:400; }
+.portal .sv-form label input:not([type="checkbox"]):not([type="range"]), .portal .sv-form label select, .portal .sv-form label textarea { width:100%; box-sizing:border-box; margin:0; }
+.portal .sv-form label input[readonly] { opacity:.7; }
+
+.portal .sv-alert { background:var(--sv-accent-dark); color:var(--sv-accent-text); border-color:var(--sv-outline); white-space:pre-wrap; }
+.portal .sv-alert-error { background:var(--sv-danger-bg); color:var(--sv-error); border-color:var(--sv-error); }
+.portal .sv-empty h3 { color:var(--sv-muted); }
+
+.portal .sv-record.is-active { background:var(--sv-accent-dark)!important; color:var(--sv-accent-text)!important; }
+
+.portal .sv-draft-picker > a.is-active { background:var(--sv-accent-dark); }
+.portal .sv-validation { background:var(--sv-success-bg); color:var(--sv-success); }
+.portal .sv-validation.has-errors { background:var(--sv-danger-bg); color:var(--sv-error); }
+.portal .sv-range { background:var(--sv-border); accent-color:var(--sv-accent); }
+
+.portal .sv-header { justify-content:space-between; gap:12px; }
+.sv-header-tools { display:flex;align-items:center;gap:18px; margin-left:auto; }
+
+/* Reuse the actual game artwork, preserving its warm field tones. */
+.portal.sv-login { min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) 440px;align-items:center;gap:60px;padding:64px clamp(32px,6vw,110px);background:linear-gradient(90deg,#10170bd0 0%,#10170b38 45%,#10170b85 100%),url('/images/shadowvale-menu-landscape.png') center/cover no-repeat;position:relative;color:#f7f4e8; }
+.portal .sv-login-story { padding:0;border:0;background:none;min-height:unset;height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:120px; }
+.portal .sv-login-story .sv-brand { color:#f7f4e8; }.portal .sv-login-story .sv-brand-mark { background:#c3cf93;color:#182012; }
+.portal .sv-login-story > div { margin-bottom:28px; }
+.portal .sv-login-story h1 { font-family:Inter,sans-serif;font-size:clamp(32px,4vw,56px);line-height:1.15;font-weight:600;letter-spacing:-.04em;margin:16px 0 30px;max-width:620px;color:#f7f4e8; }
+.portal .sv-login-story .sv-eyebrow { color:#d4dbb9; }
+
+.portal .sv-login-main { padding:0;display:block;background:none; }
+
+@media(max-width:1100px) { .portal.sv-login { grid-template-columns:minmax(0,1fr) 400px;gap:28px; } }
+@media(max-width:850px) { .portal.sv-login { grid-template-columns:1fr;padding:90px 24px 36px;gap:32px; }.portal .sv-login-story { gap:30px; }.portal .sv-login-story > div { margin:0; }.portal .sv-login-story h1 { font-size:32px;margin:12px 0 20px; }.portal .sv-login-main { max-width:440px;width:100%; } }
+@media(max-width:600px) { .sv-header-tools { gap:8px; }.portal .sv-header-role, .sv-account-name { display:none; }.portal .sv-header { padding:0 12px;min-height:64px; }.portal .sv-login-story h1 { font-size:28px; } }
+
+.portal .sv-header-role { text-transform:none; }
+
+.portal .sv-login-story::after { display:none; }
+

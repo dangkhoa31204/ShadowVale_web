@@ -1,0 +1,74 @@
+{
+  "observedAt": "2026-11-22T14:34:45.357Z",
+  "schemas": [
+    "shadowvale",
+    "public"
+  ],
+  "readOnlyAudit": true,
+  "applicationTableCount": 23,
+  "migrationTable": "shadowvale.__ef_migrations_history",
+  "unmappedApplicationTables": [],
+  "importedDraft": {
+    "id": "a1c53061-65ce-4896-a940-e7526109d2c2",
+    "version_no": "15",
+    "status": "Draft",
+    "revision": "3",
+    "validated_at": null,
+    "bundle_not_published": true,
+    "authorUsername": "designer"
+  },
+  "importedCounts": {
+    "items": 31,
+    "skills": 3,
+    "loot_tables": 17,
+    "maps": 3,
+    "enemy_types": 8,
+    "crafting_recipes": 10,
+    "quests": 2,
+    "weapons": 4,
+    "consumables": 4,
+    "loot_table_entries": 148,
+    "map_loot_tables": 10,
+    "crafting_recipe_ingredients": 20,
+    "quest_rewards": 0,
+    "enemy_placements": 0
+  },
+  "importRulesMatch": true,
+  "published": [],
+  "weaponRuntimeSync": {
+    "matched": 4,
+    "differences": 0,
+    "sourceHash": "6531c1b76ca6c2807f02da03cecfdd97acedc1176ce4e061bb68bc56b8ebe8b4",
+    "excludedReferenceOnly": [
+      "shotgun_pump",
+      "smg_compact",
+      "carbine_scout"
+    ]
+  },
+  "testItemCleanup": {
+    "removedItemsTotal": 48,
+    "removedWeaponsTotal": 24,
+    "removedMapsTotal": 24,
+    "removedTestBundles": 7,
+    "remainingTestItems": 0,
+    "remainingTestMaps": 0,
+    "remainingTestBundles": 0,
+    "retiredLegacyVersions": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "publishedTest9Retired": true,
+    "gameDraftUnchanged": true,
+    "accountsSessionsTelemetryPublicationLogsUnchanged": true
+  }
+}

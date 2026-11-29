@@ -1,4 +1,4 @@
-import type { User, Role } from '../../types/user';
+import type { User } from '../../types/user';
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 export type ContentRecord = { [key: string]: JsonValue };
 export const collections = [
@@ -36,6 +36,7 @@ export interface Release {
   id: string; version_no: number; label: string; changelog: string; status: 'published' | 'archived';
   version: string; publishedAt: string; publishedBy: string;
   bundle: ContentBundle; sourceDraftId: string; restoredFrom?: string;
+  revision?: number;
 }
 export interface PublicationHistory {
   id: number; content_version_id: string; previous_version_id: string | null;
@@ -51,12 +52,9 @@ export interface Workspace {
 export type Command =
   | { type: 'createDraft'; title: string; label?: string; changelog?: string; sourceReleaseId?: string }
   | { type: 'saveDraft'; id: string; revision: number; title: string; label?: string; changelog?: string; bundle: ContentBundle }
+  | { type: 'deleteDraft'; id: string; revision: number }
   | { type: 'editRejectedDraft'; id: string; revision: number }
   | { type: 'submitDraft'; id: string; revision: number }
   | { type: 'reviewDraft'; id: string; revision: number; approve: boolean; note: string }
-  | { type: 'publishDraft'; id: string; revision: number; reason: string }
-  | { type: 'restoreRelease'; id: string; reason: string }
-  | { type: 'createUser'; email: string; name: string; role: Role }
-  | { type: 'updateUser'; id: string; role: Role; active: boolean }
-  | { type: 'deleteUser'; id: string }
-  | { type: 'saveConfig'; telemetryEnabled: boolean };
+  | { type: 'publishDraft'; id: string; revision: number; reason?: string }
+  | { type: 'restoreRelease'; id: string; reason: string };
