@@ -112,6 +112,25 @@ public class ContentApiTests(ApiFixture api) : IntegrationTest(api)
     }
 
     [DbFact]
+    public async Task InvalidUnitySkillCannotBeSubmittedForPublication()
+    {
+        var designer = await Api.CreateUserClientAsync(UserRole.Designer);
+        var version = await CreateVersion(designer, "Invalid skill QA");
+        await FillAsync(designer, version.Id);
+        await Read<SkillDto>(await designer.PostAsJsonAsync($"{Versions}/{version.Id}/skills", new CreateSkillRequest
+        {
+            Code = "engineering_qa", Name = "Engineering QA", Type = "Engineering", MaxLevel = 5,
+            XpCurve = Json("[0,2,7,17,37]"),
+            Effects = Json("{\"repair_bonus_fractions\":[0,0.2,0.35,0.5,0.6],\"field_repair_caps\":[0.8,0.85,0.9,0.95,1.001]}")
+        }), HttpStatusCode.Created);
+        var validation = await Read<ContentValidationResultDto>(await Act(designer, version.Id, "validate"));
+        validation.IsValid.ShouldBeFalse();
+        validation.Errors.ShouldContain(error => error.Path.EndsWith("/effects/field_repair_caps"));
+        (await Act(designer, version.Id, "submit")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await GetVersion(designer, version.Id)).Status.ShouldBe("Draft");
+    }
+
+    [DbFact]
     public async Task MapDifficultyIsIndependentPerMapAndChangesOnlyAfterPublication()
     {
         var designer = await Api.CreateUserClientAsync(UserRole.Designer);
