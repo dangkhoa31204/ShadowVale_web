@@ -2,7 +2,7 @@ name: Frontend
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, Khoa]
     paths: ['frontend/**', '.github/workflows/frontend.yml', '.github/scripts/deploy-render.sh', '.github/tests/**']
   pull_request:
     paths: ['frontend/**', '.github/workflows/frontend.yml', '.github/scripts/deploy-render.sh', '.github/tests/**']

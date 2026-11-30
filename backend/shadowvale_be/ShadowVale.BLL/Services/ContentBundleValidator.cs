@@ -142,8 +142,63 @@ public sealed class ContentBundleValidator : IContentBundleValidator
                 errors.Add(new($"/crafting_recipes/{i}/required_skill_level", "Required level must fit the selected skill."));
         }
         CheckQuestCycles(bundle, errors);
+        CheckSkills(bundle, errors);
         CheckGameRules(bundle, errors);
         return errors.Distinct().ToArray();
+    }
+
+    // Kiem tra cac cot ky nang ma Unity su dung, tranh publish xong client bo ca bang.
+    private static void CheckSkills(JsonObject bundle, List<ContentValidationIssue> errors)
+    {
+        var rows = bundle["skills"]!.AsArray();
+        for (var index = 0; index < rows.Count; index++)
+        {
+            var skill = rows[index]!;
+            var type = skill["skill_type"]!.ToString();
+            string[] keys = type switch
+            {
+                "shooting" => ["recoil_multipliers", "reload_multipliers"],
+                "engineering" => ["repair_bonus_fractions", "field_repair_caps"],
+                "stealth" => ["takedown_multipliers"],
+                _ => []
+            };
+            var effects = skill["effects"]!.AsObject();
+            // Bundle cu chi co metadata va effects rong van duoc doc bang gia tri local.
+            if (!keys.Any(key => effects.ContainsKey(key))) continue;
+            var prefix = $"/skills/{index}";
+            var curve = skill["xp_curve"]!.AsArray();
+            var thresholds = ReadNumbers(curve);
+            if (thresholds is null || thresholds.Length is < 2 or > 5 || thresholds[0] != 0 ||
+                thresholds.Where((value, i) => value < 0 || value > int.MaxValue || value != Math.Truncate(value) ||
+                    i > 0 && value <= thresholds[i - 1]).Any())
+                errors.Add(new(prefix + "/xp_curve", "XP thresholds need 2-5 integer levels starting at zero and strictly increasing."));
+
+            foreach (var key in keys.Where(effects.ContainsKey))
+            {
+                var values = effects[key] is JsonArray array ? ReadNumbers(array) : null;
+                var fraction = key is "repair_bonus_fractions" or "field_repair_caps";
+                double? first = key == "field_repair_caps" ? null : key == "repair_bonus_fractions" ? 0 : 1;
+                if (values is null || values.Length != curve.Count || values.Length == 0 ||
+                    first is { } expected && values[0] != expected ||
+                    values.Where((value, i) => (key == "repair_bonus_fractions" ? value < 0 : value <= 0) ||
+                        fraction && value > 1 || i > 0 && (type == "shooting" ? value > values[i - 1] : value < values[i - 1])).Any())
+                    errors.Add(new(prefix + "/effects/" + key, "Skill effects must match the XP levels, starting value, direction and numeric limits used by Unity."));
+            }
+        }
+    }
+
+    // Khong ep chuoi hoac object thanh so khi kiem tra cac cot gameplay.
+    private static double[]? ReadNumbers(JsonArray values)
+    {
+        var numbers = new List<double>();
+        foreach (var value in values)
+        {
+            if (value is null || value.GetValueKind() != JsonValueKind.Number ||
+                !double.TryParse(value.ToJsonString(), System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var number) || !double.IsFinite(number)) return null;
+            numbers.Add(number);
+        }
+        return numbers.ToArray();
     }
 
     // Kiem tra cau hinh gameplay trong bundle.
