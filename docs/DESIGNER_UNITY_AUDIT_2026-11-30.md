@@ -107,8 +107,6 @@ Fixture dung muc tieu QA va bo qua vat can cua scene de do damage cua hitscan; d
 - CI nhan push `Khoa`; deploy van chi cho push `dev`. Code FE/BE moi chua duoc deploy chi vi da push Khoa.
 - Unity: 39/39 regression tests dat, 0 skipped (`unity-final.xml`), gom mapper/cache/fallback, medkit gameplay, noise profile va map difficulty. Test quay video live dat rieng. Dot dau co timeout scene va hai ky vong/fixture cu; da sua va chay lai thanh cong, khong tinh ket qua dot loi la passed.
 
-## Chay lai audit
-
 ## Commit theo task tren Khoa
 
 | Repo | Task | Commit |
