@@ -2,7 +2,7 @@ name: Backend
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, Khoa]
     paths: ['backend/**', '.github/workflows/backend.yml', '.github/scripts/deploy-render.sh', '.github/tests/**']
   pull_request:
     paths: ['backend/**', '.github/workflows/backend.yml', '.github/scripts/deploy-render.sh', '.github/tests/**']
