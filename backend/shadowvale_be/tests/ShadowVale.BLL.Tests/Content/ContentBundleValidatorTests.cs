@@ -11,6 +11,28 @@ public class ContentBundleValidatorTests
     private static JsonObject Demo() => JsonNode.Parse(File.ReadAllText(
         Path.Combine(AppContext.BaseDirectory, "Content", "demo-bundle.json")))!.AsObject();
 
+    [Theory]
+    [InlineData("field_repair_caps", "[0.8,0.85,0.9,0.95,1.001]")]
+    [InlineData("repair_bonus_fractions", "[0,0.2,0.1,0.5,0.6]")]
+    [InlineData("field_repair_caps", "[0.8,0.85]")]
+    [InlineData("field_repair_caps", "[0.8,0.85,0.9,0.95,\"1\"]")]
+    public void Unity_skill_effect_limits_are_checked_before_publication(string key, string values)
+    {
+        var bundle = GameCatalogService.GetSnapshot()["authoringBundle"]!.DeepClone().AsObject();
+        var skills = bundle["skills"]!.AsArray();
+        var index = skills.ToList().FindIndex(row => row!["skill_type"]!.ToString() == "engineering");
+        skills[index]!["effects"]![key] = JsonNode.Parse(values);
+        _validator.Validate(bundle).ShouldContain(error => error.Path == $"/skills/{index}/effects/{key}");
+    }
+
+    [Fact]
+    public void Unity_skill_xp_curve_rejects_nonzero_start_and_fractional_thresholds()
+    {
+        var bundle = GameCatalogService.GetSnapshot()["authoringBundle"]!.DeepClone().AsObject();
+        bundle["skills"]![0]!["xp_curve"] = JsonNode.Parse("[1,2.5,7,17,37]");
+        _validator.Validate(bundle).ShouldContain(error => error.Path == "/skills/0/xp_curve");
+    }
+
     [Fact]
     public void Difficulty_validates_profiles_and_layout_ownership()
     {

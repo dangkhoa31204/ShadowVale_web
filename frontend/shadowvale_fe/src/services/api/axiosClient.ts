@@ -5,7 +5,8 @@ import type { AuthResponse } from './contracts';
 import { userFromApi } from '../auth/userAdapter';
 import { createRefreshCoordinator } from '../auth/refreshCoordinator';
 import { errorMessage, statusOf } from './errors';
-export const authClient = axios.create({ baseURL: apiBaseURL, timeout: 15000 });
+// Render free tier can thoi gian khoi dong; cho phep dang nhap doi qua lan cold start.
+export const authClient = axios.create({ baseURL: apiBaseURL, timeout: 60000 });
 authClient.interceptors.response.use(response => response, error => { error.message = errorMessage(error); return Promise.reject(error); });
 export const axiosClient = axios.create({ baseURL: apiBaseURL, timeout: 30000 });
 let localLock = Promise.resolve();
