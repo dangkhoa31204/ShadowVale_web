@@ -8,6 +8,7 @@ import { navigationForRole } from '../features/auth/access';
 import { isDemoMode } from '../config/environment';
 import { WorkspaceProvider } from '../features/content/WorkspaceProvider';
 import { useWorkspace } from '../features/content/workspaceContext';
+import { ThemeToggle } from '../features/shared/ThemeToggle';
 import { Icon } from '../features/shared/ui';
 const roleName = { admin: 'Admin', designer: 'Designer', analyst: 'Analyst' } as const;
 // Hien menu, dau trang va khu vuc noi dung.
@@ -59,6 +60,7 @@ function Shell() {
         </div>
         <div className="sv-header-tools">
           {isDemoMode && <Badge variant="outline" className="font-mono text-warning">DEMO</Badge>}
+          <ThemeToggle />
           <AccountMenu />
         </div>
       </header>

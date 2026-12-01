@@ -10,6 +10,7 @@ import { demoAccounts } from '../../services/auth/authService';
 import { isDemoMode } from '../../config/environment';
 import { safeRedirect } from './access';
 import { errorMessage, fieldError } from '../../services/api/errors';
+import { ThemeToggle } from '../shared/ThemeToggle';
 import { Icon } from '../shared/ui';
 // Hien bieu mau dang nhap.
 export function InternalLoginPage() {
@@ -36,6 +37,7 @@ export function InternalLoginPage() {
       <div><h1>Content operations</h1></div>
     </aside>
     <main className="sv-login-main">
+      <ThemeToggle className="absolute top-4 right-4" />
       <section className="sv-login-form" aria-labelledby="login-title">
         <header>
           <h2 id="login-title">Sign in</h2>

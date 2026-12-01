@@ -121,6 +121,36 @@ input:-webkit-autofill:active {
   --sidebar-ring: #d7e8bb;
   color-scheme: light;
 }
+.dark {
+  --background: #131d18;
+  --foreground: #e3ebe1;
+  --card: #1d2b23;
+  --card-foreground: #e3ebe1;
+  --popover: #223229;
+  --popover-foreground: #e3ebe1;
+  --primary: #bfd6ac;
+  --primary-foreground: #1c2c20;
+  --secondary: #293d31;
+  --secondary-foreground: #dce9db;
+  --muted: #25362c;
+  --muted-foreground: #aebfb2;
+  --accent: #2f4537;
+  --accent-foreground: #dce9db;
+  --destructive: #f2a29c;
+  --success: #8bd1a7;
+  --warning: #e4bd78;
+  --border: #3a5043;
+  --input: #687f70;
+  --ring: #bdd7a8;
+  --chart-1: #87c7a5;
+  --chart-2: #bca9e3;
+  --chart-3: #efa679;
+  --chart-4: #8ab9e1;
+  --chart-5: #dfbd74;
+  --chart-6: #dd9fb7;
+  color-scheme: dark;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

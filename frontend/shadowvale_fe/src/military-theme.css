@@ -23,6 +23,16 @@
   color-scheme: light;
 }
 
+:root.dark, .dark .portal, .dark .portal-state {
+  --sv-subtle: #aebfb2;
+  --sv-danger-bg: #3b2828;
+  --sv-danger-border: #79514d;
+  --sv-success-bg: #243c2e;
+  --sv-control-surface: #19251e;
+  --sv-authoring-surface: #22342a;
+  color-scheme: dark;
+}
+
 .portal, .portal-state {
   background: var(--sv-bg);
   color: var(--sv-text);
@@ -108,7 +118,7 @@
 .portal .sv-login-story > div { margin: 8rem 0 0; }
 .portal .sv-login-story .sv-eyebrow { color: #e3efcc; }
 .portal .sv-login-story h1 { color: #e9eee4; font-size: clamp(2.8rem, 5.1vw, 5.5rem); letter-spacing: -.06em; line-height: .98; text-wrap: balance; max-width: 12ch; }
-.portal .sv-login-main { display: grid; place-items: center; padding: clamp(1.4rem, 5vw, 5.5rem); min-width: 0; }
+.portal .sv-login-main { position: relative; display: grid; place-items: center; padding: clamp(1.4rem, 5vw, 5.5rem); min-width: 0; }
 .portal .sv-login-form { width: min(100%, 25rem); }
 .portal .sv-login-form h2 { font-size: clamp(2rem, 4vw, 2.85rem); line-height: 1.12; letter-spacing: -.05em; }
 .portal .sv-login-form > header { margin-bottom: 1.9rem; }
@@ -119,7 +129,7 @@
   .portal .sv-login-story { min-height: 15rem; padding: 1.5rem; }
   .portal .sv-login-story > div { margin-top: 2rem; }
   .portal .sv-login-story h1 { font-size: clamp(2rem, 6vw, 3.3rem); max-width: 16ch; }
-  .portal .sv-login-main { align-items: start; padding: 2rem 1.5rem; }
+  .portal .sv-login-main { align-items: start; padding: 4rem 1.5rem 2rem; }
 }
 
 @media (max-width: 760px) {
