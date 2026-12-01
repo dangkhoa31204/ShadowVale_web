@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -144,7 +144,7 @@ export function ApiCompare({beforeId,afterId,onReady,expectedRevision,compact=fa
 
 // Hien mot muc trong hang cho duyet.
 function QueueItem({active,onClick,children}:{active:boolean;onClick:()=>void;children:React.ReactNode}){
-  return <button onClick={onClick} aria-current={active||undefined} className={cn('grid w-full gap-1 border-b border-l-2 border-l-transparent px-5 py-4 text-left transition-colors last:border-b-0 hover:bg-muted/50',active&&'border-l-primary bg-primary/5')}>{children}</button>;
+  return <button onClick={onClick} aria-current={active||undefined} className={cn('grid w-full gap-1 border-b border-l-2 border-l-transparent px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-muted/50',active&&'border-l-primary bg-accent')}>{children}</button>;
 }
 
 // Hien danh sach va thao tac duyet.
@@ -153,6 +153,10 @@ export function ApiReviewsPage(){
   const [params,setParams]=useSearchParams();
   const [note,setNote]=useState(''),[status,setStatus]=useState(() => params.get('status') === 'archived' ? 'all' : params.get('status') || (params.get('draft')?'all':'in_review'));
   const [search,setSearch]=useState(''),[page,setPage]=useState(1),[error,setError]=useState(''),[ready,setReady]=useState('');
+  const [showSubmission, setShowSubmission] = useState(() => params.has('draft'));
+  const submissionHeading = useRef<HTMLHeadingElement>(null);
+  const queuePane = useRef<HTMLDivElement>(null);
+  const detailPane = useRef<HTMLDivElement>(null);
   const all=state.drafts.filter(d=>d.status!=='draft'&&d.status!=='archived');
   const pending=all.filter(d=>d.status==='in_review');
   const submissions=all.filter(d=>(status==='all'||d.status===status)&&('#'+d.version_no+' '+d.label+' '+d.authorName).toLowerCase().includes(search.toLowerCase()))
@@ -164,12 +168,19 @@ export function ApiReviewsPage(){
   const baseline=draft?.parent_version_id || (state.activeReleaseId!==draft?.id?state.activeReleaseId:undefined);
   // Loc danh sach theo trang thai.
   function chooseStatus(next:string){
-    setStatus(next);setPage(1);setNote('');setError('');
+    setStatus(next);setPage(1);setNote('');setError('');setShowSubmission(false);
     const p=new URLSearchParams(params);p.delete('draft');p.set('status',next);setParams(p,{replace:true});
   }
   // Chon ban gui duyet can xem.
   function chooseDraft(id:string){
     const p=new URLSearchParams(params);p.set('draft',id);setParams(p,{replace:true});setNote('');setError('');
+    setShowSubmission(true);
+    if (window.matchMedia('(width < 64rem)').matches) {
+      requestAnimationFrame(() => {
+        detailPane.current?.scrollIntoView({ block: 'start' });
+        submissionHeading.current?.focus({ preventScroll: true });
+      });
+    }
   }
   // Gui ket qua duyet hoac tra lai.
   async function review(approve:boolean){
@@ -179,34 +190,62 @@ export function ApiReviewsPage(){
   const valid=!!draft?.validated_at&&!!draft?.bundle_checksum&&!draft?.validation_errors?.length;
   return <div className="sv-page">
     <PageHeading title="Review content" description="Inspect the changes before approving a version for publication." action={<Button variant="outline" disabled={busy} onClick={()=>void reload()}><Icon name="sync"/>Refresh</Button>}/>
-    <Tabs value={status} onValueChange={chooseStatus} className="overflow-x-auto">
+    <Tabs value={status} onValueChange={chooseStatus} className="sv-page-tabs">
       <TabsList variant="line" aria-label="Submission status">{([['in_review','Awaiting review',pending.length],['approved','Approved',all.filter(d=>d.status==='approved').length],['rejected','Returned',all.filter(d=>d.status==='rejected').length],['all','All submissions',all.length]] as const).map(([value,label,count])=><TabsTrigger key={value} value={value} className="flex-none">{label}<Badge variant="secondary">{count}</Badge></TabsTrigger>)}</TabsList>
     </Tabs>
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(260px,340px)_minmax(0,1fr)]">
-      <Panel title="Submission queue" description={submissions.length+' matching versions'}>
-        <Field className="border-b p-5"><FieldLabel htmlFor="review-search">Find submission</FieldLabel><Input id="review-search" type="search" value={search} placeholder="Version, title or author" onChange={e=>{setSearch(e.target.value);setPage(1);setNote('');setError('');}}/></Field>
-        <div>{visible.map(d=><QueueItem key={d.id} active={draft?.id===d.id} onClick={()=>chooseDraft(d.id)}><div className="flex items-center justify-between gap-2"><span className="font-mono text-xs text-muted-foreground">#{d.version_no}</span><Status value={d.status}/></div><strong className="text-sm font-medium">{d.label}</strong><small className="text-xs text-muted-foreground">{d.authorName} · Submitted {dateLabel(d.submitted_at||d.updatedAt)}</small></QueueItem>)}</div>
-        {submissions.length>20&&<Pager page={page} setPage={setPage} total={submissions.length}/>}
-        {!visible.length&&<Empty title={status==='in_review'&&!search?"No pending submissions":"No matching submissions"} description="Choose another status or adjust your search."/>}
-      </Panel>
-      {draft?<Panel title={<><span className="sv-eyebrow block">SUBMISSION #{draft.version_no}</span>{draft.label}</>} description={draft.authorName+' · Revision '+draft.revision} action={<Status value={draft.status}/>}>
-        <dl className="grid gap-4 border-b p-6 text-sm sm:grid-cols-3">
-          <div><dt className="text-xs text-muted-foreground">Submitted</dt><dd>{dateLabel(draft.submitted_at||draft.updatedAt)}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">Compared with</dt><dd>{baseline?'Version #'+(state.drafts.find(d=>d.id===baseline)?.version_no||'—'):'First release · empty baseline'}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">Validation</dt><dd className={valid?'text-success':'text-warning'}>{valid?'Passed':'Requires validation'}</dd></div>
-        </dl>
-        {draft.changelog&&<div className="border-b p-6"><span className="sv-eyebrow">DESIGNER SUMMARY</span><p className="mt-1 text-sm">{draft.changelog}</p></div>}
-        {(!valid||error)&&<div className="grid gap-3 border-b p-6">
-          {!valid&&<Alert variant="destructive" role="status"><AlertDescription className="whitespace-pre-wrap">{draft.validation_errors?.join('\n')||'No valid snapshot recorded. The designer must validate this version before it can be approved.'}</AlertDescription></Alert>}
-          {error&&<Alert variant="destructive"><AlertDescription className="whitespace-pre-wrap">{error}</AlertDescription></Alert>}
-        </div>}
-        <ApiCompare compact key={draft.id+':'+draft.revision+':'+baseline} beforeId={baseline} afterId={draft.id} expectedRevision={draft.revision} onReady={reviewReady}/>
-        {draft.status==='in_review'?<div className="grid gap-4 border-t p-6">
-          <div><h3 className="font-medium">Review decision</h3><p className="text-sm text-muted-foreground">Approve to move this version to the publish queue, or return it with a reason.</p></div>
-          <Field><FieldLabel htmlFor="review-note">Feedback to designer</FieldLabel><Textarea id="review-note" rows={2} maxLength={2000} value={note} onChange={e=>setNote(e.target.value)} placeholder="Explain what needs changing. Required when returning a submission."/></Field>
-          <div className="flex flex-wrap items-center justify-between gap-3"><small className="text-xs text-muted-foreground">{ready!==reviewKey?"Changes must finish loading before approval.":!valid?"Approval requires a validated snapshot.":"Changes loaded · review this version before approving."}</small><div className="flex gap-2"><Button variant="outline" disabled={busy||!note.trim()} onClick={()=>void review(false)}><Icon name="undo"/>Return to designer</Button><Button disabled={busy||ready!==reviewKey||!valid} onClick={()=>void review(true)}><Icon name="check"/>Approve content</Button></div></div>
-        </div>:<div className="grid gap-2 border-t p-6"><strong className="font-medium">{draft.status==='approved'?"Approved for publication":"Review status: "+draft.status}</strong>{draft.note&&<p className="text-sm text-muted-foreground">{draft.note}</p>}</div>}
-      </Panel>:<Panel><Empty title="Select a submission" description="Changes and review actions appear here when a submission is available."/></Panel>}
+    <div className="sv-review-workspace" data-show-submission={!!draft && showSubmission}>
+      <div className="sv-review-queue" ref={queuePane} tabIndex={-1}>
+        <Panel title="Submission queue" description={submissions.length+' matching versions'}>
+          <Field className="border-b px-4 py-3"><FieldLabel htmlFor="review-search">Find submission</FieldLabel><Input id="review-search" type="search" value={search} placeholder="Version, title or author" onChange={e=>{setSearch(e.target.value);setPage(1);setNote('');setError('');}}/></Field>
+          <div className="sv-review-queue-items">{visible.map(d=><QueueItem key={d.id} active={draft?.id===d.id} onClick={()=>chooseDraft(d.id)}><div className="flex items-center justify-between gap-2"><span className="font-mono text-xs text-muted-foreground">#{d.version_no}</span><Status value={d.status}/></div><strong className="wrap-anywhere text-sm font-medium">{d.label}</strong><small className="text-xs text-muted-foreground">{d.authorName} · Submitted {dateLabel(d.submitted_at||d.updatedAt)}</small></QueueItem>)}</div>
+          {submissions.length>20&&<Pager page={page} setPage={setPage} total={submissions.length}/>}
+          {!visible.length&&<Empty title={status==='in_review'&&!search?"No pending submissions":"No matching submissions"} description="Choose another status or adjust your search."/>}
+        </Panel>
+      </div>
+      <div className="sv-review-detail" ref={detailPane}>
+        {draft && <Button type="button" variant="ghost" className="mb-2 lg:hidden" onClick={() => {
+          setShowSubmission(false);
+          requestAnimationFrame(() => (queuePane.current?.querySelector<HTMLElement>('[aria-current="true"]') ?? queuePane.current)?.focus());
+        }}>← Back to submissions</Button>}
+        <Panel className="overflow-visible">
+          {draft ? <>
+            <div className="sv-review-heading">
+              <div className="min-w-0">
+                <span className="sv-eyebrow block">Submission #{draft.version_no}</span>
+                <h2 ref={submissionHeading} tabIndex={-1} className="wrap-anywhere">{draft.label}</h2>
+                <p className="text-sm text-muted-foreground">{draft.authorName} · Revision {draft.revision}</p>
+              </div>
+              <Status value={draft.status}/>
+            </div>
+            <dl className="sv-review-metadata">
+              <div><dt className="text-xs text-muted-foreground">Submitted</dt><dd>{dateLabel(draft.submitted_at||draft.updatedAt)}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">Compared with</dt><dd>{baseline?'Version #'+(state.drafts.find(d=>d.id===baseline)?.version_no||'—'):'First release · empty baseline'}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">Validation</dt><dd className={valid?'text-success':'text-warning'}>{valid?'Passed':'Requires validation'}</dd></div>
+            </dl>
+            {draft.changelog&&<div className="sv-review-summary"><h3 className="text-sm font-semibold">Designer summary</h3><p className="mt-1 wrap-anywhere whitespace-pre-wrap text-sm text-muted-foreground">{draft.changelog}</p></div>}
+            {(!valid||error)&&<div className="grid gap-3 border-b p-6">
+              {!valid&&<Alert variant="destructive" role="status"><AlertDescription className="whitespace-pre-wrap">{draft.validation_errors?.join('\n')||'No valid snapshot recorded. The designer must validate this version before it can be approved.'}</AlertDescription></Alert>}
+              {error&&<Alert variant="destructive"><AlertDescription className="whitespace-pre-wrap">{error}</AlertDescription></Alert>}
+            </div>}
+            {draft.status === 'in_review' && <div className="sv-review-actions" role="group" aria-label="Review decision">
+              <span role="status" className="text-xs text-muted-foreground">{!valid ? 'Approval requires a validated snapshot.' : ready !== reviewKey ? 'Loading changes for approval…' : 'Ready for review'}</span>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" disabled={busy || !note.trim()} onClick={() => void review(false)}><Icon name="undo"/>Return to designer</Button>
+                <Button disabled={busy || ready !== reviewKey || !valid} onClick={() => void review(true)}><Icon name="check"/>Approve content</Button>
+              </div>
+            </div>}
+            {draft.status === 'in_review' && <details key={draft.id} className="border-b px-5 py-2.5">
+              <summary className="w-fit cursor-pointer text-sm font-medium">Feedback to designer</summary>
+              <Field className="pt-2">
+                <FieldLabel className="sr-only" htmlFor="review-note">Feedback to designer</FieldLabel>
+                <Textarea id="review-note" rows={2} maxLength={2000} value={note} onChange={e => setNote(e.target.value)} placeholder="Explain what needs changing. Required when returning a submission." />
+              </Field>
+            </details>}
+            <ApiCompare compact key={draft.id+':'+draft.revision+':'+baseline} beforeId={baseline} afterId={draft.id} expectedRevision={draft.revision} onReady={reviewReady}/>
+            {draft.status !== 'in_review' && <div className="grid gap-2 border-t px-5 py-4"><strong className="font-medium">{draft.status === 'approved' ? 'Approved for publication' : 'Review status: ' + draft.status}</strong>{draft.note && <p className="text-sm text-muted-foreground">{draft.note}</p>}</div>}
+          </> : <Empty title="Select a submission" description="Changes and review actions appear here when a submission is available."/>}
+        </Panel>
+      </div>
     </div>
   </div>;
 }
@@ -236,10 +275,10 @@ export function ApiReleasesPage({ embedded = false }: { embedded?: boolean }){
   // Hien so version tu ID.
   const versionNo=(id:string|null)=>id?'#'+(state.drafts.find(d=>d.id===id)?.version_no||id):'—';
   return <div className="sv-page">
-    {!embedded && <PageHeading title={admin?"Publish content":"Content versions"} description={admin?"Publish approved JSON content bundles and track the content used by the game.":"Published content bundles and the version running in the game."} action={<Button variant="outline" disabled={busy} onClick={()=>void reload()}><Icon name="sync"/>Refresh</Button>}/>}
+    {!embedded && <PageHeading title={admin?"Publish content":"Content versions"} description={admin?"Publish approved content and see which version the game is using.":"Published content bundles and the version running in the game."} action={<Button variant="outline" disabled={busy} onClick={()=>void reload()}><Icon name="sync"/>Refresh</Button>}/>}
     {embedded && <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Content bundles reviewed and published by Admin.</p><Button variant="outline" disabled={busy} onClick={()=>void reload()}><Icon name="sync"/>Refresh</Button></div>}
     {error&&!confirm&&<Alert variant="destructive"><AlertDescription className="whitespace-pre-wrap">{error}</AlertDescription></Alert>}
-    <Panel><div className="flex flex-wrap items-center justify-between gap-4 p-6">
+    <Panel className="sv-live-release"><div className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-6">
       <div className="flex items-center gap-4"><span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Icon name="public" className="size-5"/></span><div><span className="sv-eyebrow">LIVE CONTENT BUNDLE</span><h2 className="text-lg font-semibold">{active?'#'+active.version_no+' · '+active.label:"No published content bundle"}</h2><p className="text-sm text-muted-foreground">{active?"Published "+dateLabel(active.publishedAt)+' · '+active.publishedBy:"Publish an approved content bundle to make content available to the game."}</p></div></div>
       {active&&<div className="flex items-center gap-2"><Status value="published"/></div>}
     </div></Panel>
@@ -247,7 +286,7 @@ export function ApiReleasesPage({ embedded = false }: { embedded?: boolean }){
       {approved.map(d=><div className="flex flex-wrap items-center gap-4 border-b px-6 py-4 last:border-b-0" key={d.id}><span className="font-mono text-xs text-muted-foreground">#{d.version_no}</span><div className="min-w-0 flex-1"><strong className="block text-sm font-medium">{d.label}</strong><small className="text-xs text-muted-foreground">Approved {dateLabel(d.reviewedAt||d.updatedAt)} · {d.reviewedBy||'Admin'}</small></div><div className="flex gap-2"><Button variant="outline" onClick={()=>setDetail(d.id)}>View changes</Button><Button disabled={busy} onClick={()=>void publish(d.id,d.revision)}><Icon name="deployed_code"/>Publish content bundle</Button></div></div>)}
       {!approved.length&&<Empty title="No approved content waiting" description="Review a designer submission first. Approved versions will appear here."/>}
     </Panel>}
-    <Panel>
+    <Panel className="sv-release-history">
       <Tabs value={tab} onValueChange={value=>setTab(value as typeof tab)} className="overflow-x-auto border-b px-4">
         <TabsList variant="line" aria-label="Version information" className="h-12">{([['versions','Published content bundles'],...(admin?[['history','Publication history']]:[]),['compare','Compare content versions']] as [typeof tab,string][]).map(([value,label])=><TabsTrigger key={value} value={value} className="flex-none">{label}</TabsTrigger>)}</TabsList>
       </Tabs>
