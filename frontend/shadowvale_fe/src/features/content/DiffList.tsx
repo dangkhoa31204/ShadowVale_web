@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
@@ -57,13 +57,26 @@ function ChangeValues({ change, compact }: { change: Change; compact: boolean })
 /** Before/after rows of a content comparison. */
 export function DiffList({ changes, beforeLabel, afterLabel, compact = false }: { changes: Change[]; beforeLabel: string; afterLabel: string; compact?: boolean }) {
   if (!changes.length) return <Empty title="No content changes" />;
-  return <div className="grid">
-    <div className="grid grid-cols-2 gap-3 border-b bg-muted/40 px-6 py-2 text-xs text-muted-foreground"><span>{beforeLabel}</span><span>{afterLabel}</span></div>
-    {changes.map(d => <div key={d.key} className={`grid border-b px-6 last:border-b-0 ${compact ? 'gap-1 py-2.5' : 'gap-2 py-4'}`}>
-      <strong className="flex flex-wrap items-center gap-2 text-sm font-medium">{d.title}<Badge variant="secondary" className={kindTone[d.kind]}>{d.kind}</Badge></strong>
-
-      <ChangeValues change={d} compact={compact} />
-    </div>)}
+  return <div className="sv-diff-list">
+    <div className="sv-diff-grid sv-diff-header">
+      <span className="sv-diff-field-label">Field</span>
+      <div className="grid grid-cols-2 gap-3"><span>{beforeLabel}</span><span>{afterLabel}</span></div>
+    </div>
+    {changes.map((change, index) => {
+      const section = change.path.split('/')[1];
+      const startsSection = index === 0 || section !== changes[index - 1].path.split('/')[1];
+      const sectionLabel = collections.find(collection => collection.key === section)?.label ?? 'Other changes';
+      return <Fragment key={change.key}>
+        {startsSection && <h3 className="sv-diff-section">{sectionLabel}</h3>}
+        <div className="sv-diff-grid sv-diff-row">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <strong className="wrap-anywhere text-sm font-medium">{change.title}</strong>
+            <Badge variant="secondary" className={kindTone[change.kind]}>{change.kind}</Badge>
+          </div>
+          <div className="min-w-0"><ChangeValues change={change} compact={compact} /></div>
+        </div>
+      </Fragment>;
+    })}
   </div>;
 }
 
@@ -73,22 +86,24 @@ export function ComparisonView({ changes, content, beforeLabel, afterLabel, summ
   const [view, setView] = useState(changes ? initialView : 'content');
   const [sections, setSections] = useState({ changes: 'all', content: 'all' });
   const [page, setPage] = useState(1);
-  const sectionCounts = new Map<string, number>();
+  const changesBySection = new Map<string, Change[]>();
   for (const change of changes ?? []) {
     const key = change.path.split('/')[1];
-    sectionCounts.set(key, (sectionCounts.get(key) ?? 0) + 1);
+    const group = changesBySection.get(key);
+    if (group) group.push(change);
+    else changesBySection.set(key, [change]);
   }
-  const options = collections.filter(collection => !compact || view === 'content' || sectionCounts.has(collection.key));
+  const options = collections.filter(collection => !compact || view === 'content' || changesBySection.has(collection.key));
   const selected = sections[view];
   const section = options.some(option => option.key === selected) ? selected : 'all';
-  const visible = (changes ?? []).filter(d => section === 'all' || d.path === '/' + section || d.path.startsWith('/' + section + '/'));
+  const visible = section === 'all' ? Array.from(changesBySection.values()).flat() : (changesBySection.get(section) ?? []);
   const pageSize = compact ? 6 : 10;
   const pages = Math.max(1, Math.ceil(visible.length / pageSize));
   const activePage = Math.min(page, pages);
   const start = (activePage - 1) * pageSize;
   const rows = visible.slice(start, start + pageSize);
   return <div className="grid">
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-3">
+    <div className="sv-compare-controls">
       <Tabs value={view} onValueChange={value => setView(value as typeof view)}>
         <TabsList aria-label="Content view">{changes && <TabsTrigger value="changes">Changes ({changes.length})</TabsTrigger>}<TabsTrigger value="content">Full content</TabsTrigger></TabsList>
       </Tabs>
@@ -96,10 +111,10 @@ export function ComparisonView({ changes, content, beforeLabel, afterLabel, summ
         const value = event.target.value;
         setSections(current => ({ ...current, [view]: value }));
         setPage(1);
-      }}><NativeSelectOption value="all">All sections</NativeSelectOption>{options.map(c => <NativeSelectOption key={c.key} value={c.key}>{c.label}{compact && view === 'changes' ? ` (${sectionCounts.get(c.key)})` : ''}</NativeSelectOption>)}</NativeSelect></label>
+      }}><NativeSelectOption value="all">All sections</NativeSelectOption>{options.map(c => <NativeSelectOption key={c.key} value={c.key}>{c.label}{compact && view === 'changes' ? ` (${changesBySection.get(c.key)?.length})` : ''}</NativeSelectOption>)}</NativeSelect></label>
     </div>
     {view === 'changes' ? <>
-      {summary && <div className="flex flex-wrap gap-5 border-b px-6 py-3 text-xs text-muted-foreground">{(['Added', 'Updated', 'Removed'] as ChangeKind[]).map(kind => <span key={kind}><b className="mr-1 text-sm text-foreground tabular-nums">{visible.filter(d => d.kind === kind).length}</b>{kind === 'Added' ? 'additions' : kind === 'Updated' ? 'updates' : 'removals'}</span>)}</div>}
+      {summary && <div className="sv-diff-summary">{(['Added', 'Updated', 'Removed'] as ChangeKind[]).map(kind => <span key={kind}><b className="mr-1 text-sm text-foreground tabular-nums">{visible.filter(d => d.kind === kind).length}</b>{kind === 'Added' ? 'additions' : kind === 'Updated' ? 'updates' : 'removals'}</span>)}</div>}
       <DiffList changes={rows} beforeLabel={beforeLabel} afterLabel={afterLabel} compact={compact} />
       {pages > 1 && <div className="flex flex-wrap items-center justify-between gap-2 border-t px-6 py-2">
         <span aria-live="polite" className="text-xs text-muted-foreground">Changes {start + 1}–{start + rows.length} of {visible.length}</span>

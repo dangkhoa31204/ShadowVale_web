@@ -2,9 +2,9 @@ import type { CollectionKey, ContentBundle, ContentRecord, JsonValue } from './t
 import { jsonObject } from './mapDifficulty';
 
 export const relatedSections = {
-  crafting_recipes: { collection: 'crafting_recipe_ingredients', parentKey: 'recipe_code', title: 'Nguyên liệu đầu vào', fields: ['quantity'] },
-  loot_tables: { collection: 'loot_table_entries', parentKey: 'loot_table_code', title: 'Vật phẩm có thể nhận', fields: ['tier', 'weight', 'min_qty', 'max_qty'] },
-  quests: { collection: 'quest_rewards', parentKey: 'quest_code', title: 'Phần thưởng trong bản nội dung', fields: ['quantity'] },
+  crafting_recipes: { collection: 'crafting_recipe_ingredients', parentKey: 'recipe_code', title: 'Ingredients', fields: ['quantity'] },
+  loot_tables: { collection: 'loot_table_entries', parentKey: 'loot_table_code', title: 'Possible drops', fields: ['tier', 'weight', 'min_qty', 'max_qty'] },
+  quests: { collection: 'quest_rewards', parentKey: 'quest_code', title: 'Content version rewards', fields: ['quantity'] },
 } as const satisfies Partial<Record<CollectionKey, { collection: CollectionKey; parentKey: string; title: string; fields: readonly string[] }>>;
 
 export type RelatedSection = typeof relatedSections[keyof typeof relatedSections];
@@ -49,11 +49,11 @@ export function lootChances(entries: ContentRecord[], layout: JsonValue | undefi
   });
 }
 const labels: Record<string, string> = {
-  quantity: 'Số lượng', tier: 'Bậc rơi', weight: 'Trọng số', min_qty: 'SL tối thiểu', max_qty: 'SL tối đa',
-  output_item_code: 'Thành phẩm', output_quantity: 'Số lượng thành phẩm', craft_time_s: 'Thời gian chế tạo',
-  rolls_min: 'Số lượt quay tối thiểu', rolls_max: 'Số lượt quay tối đa',
-  max_hp: 'Máu tối đa', move_speed: 'Tốc độ di chuyển', vision_range: 'Tầm nhìn', vision_angle_deg: 'Góc nhìn', hearing_range: 'Tầm nghe', loot_table_code: 'Bảng rơi đồ',
-  title: 'Tên nhiệm vụ', description: 'Mô tả nhiệm vụ',
+  quantity: 'Quantity', tier: 'Loot tier', weight: 'Weight', min_qty: 'Min quantity', max_qty: 'Max quantity',
+  output_item_code: 'Output item', output_quantity: 'Output quantity', craft_time_s: 'Crafting time',
+  rolls_min: 'Min rolls', rolls_max: 'Max rolls',
+  max_hp: 'Max health', move_speed: 'Movement speed', vision_range: 'Vision range', vision_angle_deg: 'Field of view', hearing_range: 'Hearing range', loot_table_code: 'Loot table',
+  title: 'Quest name', description: 'Quest description',
 };
 
 // Lay nhan cho chi tiet lien quan.

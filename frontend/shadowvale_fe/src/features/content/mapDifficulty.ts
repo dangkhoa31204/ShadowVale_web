@@ -5,13 +5,13 @@ export const difficultyLevels = ['easy', 'normal', 'hard'] as const;
 export type DifficultyLevel = typeof difficultyLevels[number];
 
 export const difficultyLabels: Record<DifficultyLevel, string> = {
-  easy: 'Dễ', normal: 'Thường', hard: 'Khó',
+  easy: 'Easy', normal: 'Normal', hard: 'Hard',
 };
 
 export const difficultyFields = {
-  guard_damage_percent: 'Sát thương lính thường',
-  guard_vision_percent: 'Tầm phát hiện',
-  layout_preset_id: 'Bố trí',
+  guard_damage_percent: 'Guard damage',
+  guard_vision_percent: 'Detection range',
+  layout_preset_id: 'Layout',
 } as const;
 
 export interface LayoutPreset {

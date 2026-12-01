@@ -124,17 +124,17 @@ export function ApiAnalyticsPage(){
     queryFn: ({ signal }) => analyticsApi.scalability(query, signal),
   });
   const data=analytics.data;
-  return <div className="sv-page"><PageHeading title="Telemetry analytics" description="Gameplay progression, difficulty and enemy AI performance." action={<Button variant="outline" disabled={analytics.isFetching || versions.isFetching} onClick={() => { void versions.refetch(); void solvers.refetch(); if (canLoadAnalytics) void analytics.refetch(); }}>Refresh</Button>} />
-    <Tabs value={tab} onValueChange={value=>setTab(value as Tab)} className="overflow-x-auto">
+  return <div className="sv-page sv-analytics-page"><PageHeading title="Telemetry analytics" description="Gameplay progression, difficulty and enemy AI performance." action={<Button variant="outline" disabled={analytics.isFetching || versions.isFetching} onClick={() => { void versions.refetch(); void solvers.refetch(); if (canLoadAnalytics) void analytics.refetch(); }}>Refresh</Button>} />
+    <Tabs value={tab} onValueChange={value=>setTab(value as Tab)} className="sv-page-tabs">
       <TabsList variant="line" aria-label="Analytics views">{tabs.map(([id,label])=><TabsTrigger key={id} value={id} className="flex-none">{label}</TabsTrigger>)}</TabsList>
     </Tabs>
     {tab==='solvers'?<SolverConfigurations enums={enums.data}/>:<>
-      <section className="grid gap-4 rounded-xl border bg-card p-4" aria-label="Analytics filters">
+      <section className="sv-analytics-filters" aria-label="Analytics filters">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-sm font-semibold"><Icon name="list_alt" /> Filters</h2>
           <span role="status" className="text-xs text-muted-foreground">{analytics.isFetching ? 'Updating analytics…' : analytics.dataUpdatedAt ? 'Updated ' + new Date(analytics.dataUpdatedAt).toLocaleString() : ''}</span>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="sv-analytics-filter-grid">
         <Field><FieldLabel htmlFor="an-source">Source</FieldLabel><NativeSelect id="an-source" aria-describedby="an-source-description" className="w-full" value={source} onChange={e=>setSource(e.target.value as 'human'|'replay')}><NativeSelectOption value="human">Human gameplay</NativeSelectOption><NativeSelectOption value="replay">Automated replay</NativeSelectOption></NativeSelect><p id="an-source-description" className="text-xs text-muted-foreground">Human gameplay includes playtests in Unity Editor.</p></Field>
         <Field><FieldLabel htmlFor="an-from">From</FieldLabel><Input id="an-from" type="date" value={from} onChange={e=>setFrom(e.target.value)}/></Field>
         <Field><FieldLabel htmlFor="an-to">To</FieldLabel><Input id="an-to" type="date" value={to} onChange={e=>setTo(e.target.value)}/></Field>

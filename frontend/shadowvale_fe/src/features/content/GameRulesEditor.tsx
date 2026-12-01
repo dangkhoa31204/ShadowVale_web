@@ -8,24 +8,24 @@ import type { ContentBundle, ContentRecord, JsonValue } from './types';
 
 type NumberField = [key: string, label: string, min: number, max: number, step: number];
 const adaptiveFields: NumberField[] = [
-  ['lowAmmo', 'Ngưỡng thiếu đạn', 0, 10000, 1],
-  ['ammoBoost', 'Hệ số tăng rơi đạn', 0.01, 1000, 0.01],
-  ['lowHealth', 'Ngưỡng máu thấp', 0, 1, 0.01],
-  ['medkitBoost', 'Hệ số tăng rơi băng cứu thương', 0.01, 1000, 0.01],
-  ['medkitPity', 'Số lượt để đảm bảo băng cứu thương', 1, 10000, 1],
+  ['lowAmmo', 'Low-ammo threshold', 0, 10000, 1],
+  ['ammoBoost', 'Ammo drop multiplier', 0.01, 1000, 0.01],
+  ['lowHealth', 'Low-health threshold', 0, 1, 0.01],
+  ['medkitBoost', 'Medkit drop multiplier', 0.01, 1000, 0.01],
+  ['medkitPity', 'Rolls before a guaranteed medkit', 1, 10000, 1],
 ];
 const repairFields: NumberField[] = [
-  ['fieldFraction', 'Tỉ lệ độ bền khi sửa dã chiến', 0, 1, 0.01],
-  ['fieldSeconds', 'Thời gian sửa dã chiến (giây)', 0.01, 600, 0.01],
-  ['salvageSeconds', 'Thời gian tháo đồ (giây)', 0.01, 600, 0.01],
-  ['benchQuarterParts', 'Linh kiện mỗi 25% độ bền', 1, 10000, 1],
-  ['benchOilFrom', 'Ngưỡng dùng dầu súng', 0, 1, 0.01],
-  ['benchDiscountLevel', 'Cấp kỹ thuật được giảm chi phí', 0, 10000, 1],
-  ['salvageBonusLevel', 'Cấp kỹ thuật được thưởng tháo đồ', 0, 10000, 1],
+  ['fieldFraction', 'Field repair durability fraction', 0, 1, 0.01],
+  ['fieldSeconds', 'Field repair time (seconds)', 0.01, 600, 0.01],
+  ['salvageSeconds', 'Salvage time (seconds)', 0.01, 600, 0.01],
+  ['benchQuarterParts', 'Parts per 25% durability restored', 1, 10000, 1],
+  ['benchOilFrom', 'Gun oil threshold', 0, 1, 0.01],
+  ['benchDiscountLevel', 'Engineering level for cost discount', 0, 10000, 1],
+  ['salvageBonusLevel', 'Engineering level for salvage bonus', 0, 10000, 1],
 ];
 const logisticsFields: NumberField[] = [
-  ['turnInFloor', 'Hệ số đổi súng tối thiểu', 0, 1, 0.01],
-  ['turnInCeiling', 'Hệ số đổi súng tối đa', 0, 1, 0.01],
+  ['turnInFloor', 'Minimum weapon trade-in multiplier', 0, 1, 0.01],
+  ['turnInCeiling', 'Maximum weapon trade-in multiplier', 0, 1, 0.01],
 ];
 
 // Doc danh sach tu gia tri JSON.
@@ -82,7 +82,7 @@ export function GameRulesEditor({ section, layout, stockLayout, savedLayout, sav
     const selected = typeof value === 'string' ? value : '';
     return <label>{label}<NativeSelect className="mt-1 w-full" value={selected} disabled={!editable}
       onChange={event => save(event.target.value)}>
-      {!selected && <NativeSelectOption value="" disabled>Chọn {label.toLowerCase()}</NativeSelectOption>}
+      {!selected && <NativeSelectOption value="" disabled>Select {label.toLowerCase()}</NativeSelectOption>}
       {selected && !options.some(option => option.value === selected) && <NativeSelectOption value={selected}>{selected}</NativeSelectOption>}
       {options.map(option => <NativeSelectOption key={option.value} value={option.value}>{option.label}</NativeSelectOption>)}
     </NativeSelect></label>;
@@ -107,106 +107,106 @@ export function GameRulesEditor({ section, layout, stockLayout, savedLayout, sav
   return <div className="space-y-4 text-sm">
     {section === 'trade' && <>
       <section className="space-y-3 rounded-lg border p-4">
-        <h3 className="font-semibold">Hàng ở trại</h3>
-        <p className="text-muted-foreground">Chọn súng và đạn bán kèm. Giá lấy từ giá cơ bản của vật phẩm.</p>
+        <h3 className="font-semibold">Camp stock</h3>
+        <p className="text-muted-foreground">Choose weapons and bundled ammo. Prices use each item’s base value.</p>
         {offers.map((entry, index) => {
-          const row = jsonObject(entry), prefix = 'Hàng ở trại ' + (index + 1);
+          const row = jsonObject(entry), prefix = 'Camp stock ' + (index + 1);
           // Ghi gia tri vua chinh vao ban nhap.
           const edit = (patch: Record<string, JsonValue>) => changeStock(replace(offers, index, patch));
           return <div key={index} className="grid items-start gap-3 rounded-md border p-3 md:grid-cols-[1fr_1fr_1fr_auto]">
-            {select('Súng', row.gun, weapons, gun => edit({ gun }))}
-            {select('Đạn đi kèm', row.ammo, ammo, value => edit({ ammo: value }))}
-            {number(['rounds', 'Số viên đạn', 1, 9999, 1], row.rounds, value => edit({ rounds: value }), prefix, savedRow(savedStockRules.trade_offers, 'gun', row.gun).rounds)}
+            {select('Weapon', row.gun, weapons, gun => edit({ gun }))}
+            {select('Bundled ammo', row.ammo, ammo, value => edit({ ammo: value }))}
+            {number(['rounds', 'Rounds', 1, 9999, 1], row.rounds, value => edit({ rounds: value }), prefix, savedRow(savedStockRules.trade_offers, 'gun', row.gun).rounds)}
             {editable && <Button type="button" variant="outline" onClick={() => {
-              report(prefix + ' · Số viên đạn', '');
+              report(prefix + ' · Rounds', '');
               changeStock(offers.filter((_, i) => i !== index));
-            }}>Xóa</Button>}
+            }}>Remove</Button>}
           </div>;
         })}
         {editable && nextWeapon && ammo[0] && <Button type="button" variant="outline"
-          onClick={() => changeStock([...offers, { gun: nextWeapon.value, ammo: ammo[0].value, rounds: 1 }])}>Thêm hàng</Button>}
+          onClick={() => changeStock([...offers, { gun: nextWeapon.value, ammo: ammo[0].value, rounds: 1 }])}>Add offer</Button>}
       </section>
     </>}
     {section === 'loot' && <section className="space-y-4 rounded-lg border p-4">
-          <p className="text-muted-foreground">Trọng số cấp quyết định chọn cấp loot. Trọng số từng vật phẩm chỉnh trong mục Loot entries.</p>
-          <h4 className="font-medium">Trọng số cấp loot</h4>
+          <p className="text-muted-foreground">Tier weights determine which loot tier is rolled. Set item weights in Loot entries.</p>
+          <h4 className="font-medium">Loot tier weights</h4>
           {weights.length === 4
             ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{weights.map((value, index) =>
-              number([String(index), 'Cấp ' + (index + 1), 0, 100000, 0.01], value,
+              number([String(index), 'Tier ' + (index + 1), 0, 100000, 0.01], value,
                 next => change('tier_odds', weights.map((old, i) => i === index ? next : old)), 'Loot', list(savedRules.tier_odds)[index]))}</div>
-            : editable && <Button type="button" variant="outline" onClick={() => change('tier_odds', [52, 38, 8, 2])}>Đặt trọng số</Button>}
-          <h4 className="font-medium">Hỗ trợ rơi đồ</h4>
+            : editable && <Button type="button" variant="outline" onClick={() => change('tier_odds', [52, 38, 8, 2])}>Set tier weights</Button>}
+          <h4 className="font-medium">Adaptive drops</h4>
           <div className="grid gap-3 sm:grid-cols-2">{adaptiveFields.map(field =>
-            number(field, adaptive[field[0]], value => update('adaptive', adaptive, field[0], value), 'Hỗ trợ loot', jsonObject(savedRules.adaptive)[field[0]], true))}</div>
+            number(field, adaptive[field[0]], value => update('adaptive', adaptive, field[0], value), 'Adaptive loot', jsonObject(savedRules.adaptive)[field[0]], true))}</div>
     </section>}
     {section === 'trade' && hasSharedRules && <section className="space-y-4 rounded-lg border p-4">
-        <h3 className="font-semibold">Đổi vật liệu lấy điểm</h3>
+        <h3 className="font-semibold">Trade materials for points</h3>
         {turnIn.map((entry, index) => {
-          const row = jsonObject(entry), prefix = 'Đổi vật liệu ' + (index + 1);
+          const row = jsonObject(entry), prefix = 'Material trade ' + (index + 1);
           // Ghi gia tri vua chinh vao ban nhap.
           const edit = (patch: Record<string, JsonValue>) => update('logistics', logistics, 'materialTrade', replace(turnIn, index, patch));
           return <div key={index} className="grid items-start gap-3 rounded-md border p-3 md:grid-cols-[1fr_1fr_auto]">
-            {select('Vật liệu', row.id, items, id => edit({ id }))}
-            {number(['points', 'Điểm', 0, 1000000, 1], row.points, value => edit({ points: value }), prefix, savedRow(savedLogistics.materialTrade, 'id', row.id).points)}
+            {select('Material', row.id, items, id => edit({ id }))}
+            {number(['points', 'Points', 0, 1000000, 1], row.points, value => edit({ points: value }), prefix, savedRow(savedLogistics.materialTrade, 'id', row.id).points)}
             {editable && <Button type="button" variant="outline" onClick={() => {
-              report(prefix + ' · Điểm', '');
+              report(prefix + ' · Points', '');
               update('logistics', logistics, 'materialTrade', turnIn.filter((_, i) => i !== index));
-            }}>Xóa</Button>}
+            }}>Remove</Button>}
           </div>;
         })}
         {editable && nextMaterial && <Button type="button" variant="outline"
-          onClick={() => update('logistics', logistics, 'materialTrade', [...turnIn, { id: nextMaterial.value, points: 1 }])}>Thêm vật liệu</Button>}
+          onClick={() => update('logistics', logistics, 'materialTrade', [...turnIn, { id: nextMaterial.value, points: 1 }])}>Add material</Button>}
         <div className="grid gap-3 sm:grid-cols-2">{logisticsFields.map(field =>
-          number(field, logistics[field[0]], value => update('logistics', logistics, field[0], value), 'Đổi đồ', savedLogistics[field[0]], true))}</div>
+          number(field, logistics[field[0]], value => update('logistics', logistics, field[0], value), 'Trade-in', savedLogistics[field[0]], true))}</div>
     </section>}
     {section === 'missions' && <section className="space-y-4 rounded-lg border p-4">
-        <h3 className="font-semibold">Điểm chiến dịch Map 1</h3>
+        <h3 className="font-semibold">Map 1 campaign points</h3>
         {list(logistics.operationCredit).length === 4 && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {list(logistics.operationCredit).map((value, index) =>
-            number([String(index), 'Điểm chiến dịch ' + (index + 1), 0, 1000000, 1], value,
-              next => update('logistics', logistics, 'operationCredit', list(logistics.operationCredit).map((old, i) => i === index ? next : old)), 'Điểm chiến dịch', list(savedLogistics.operationCredit)[index]))}
+            number([String(index), 'Campaign points ' + (index + 1), 0, 1000000, 1], value,
+              next => update('logistics', logistics, 'operationCredit', list(logistics.operationCredit).map((old, i) => i === index ? next : old)), 'Campaign points', list(savedLogistics.operationCredit)[index]))}
         </div>}
         {(rewards.length > 0 || questOptions.length > 0) && <>
-          <h4 className="font-medium">Điểm nhiệm vụ Map 2</h4>
+          <h4 className="font-medium">Map 2 mission points</h4>
           {rewards.map((entry, index) => {
-            const row = jsonObject(entry), prefix = 'Điểm nhiệm vụ ' + (index + 1);
+            const row = jsonObject(entry), prefix = 'Mission points ' + (index + 1);
             // Ghi gia tri vua chinh vao ban nhap.
             const edit = (patch: Record<string, JsonValue>) => update('logistics', logistics, 'mapTwoRewards', replace(rewards, index, patch));
             return <div key={index} className="grid items-start gap-3 rounded-md border p-3 md:grid-cols-[1fr_1fr_auto]">
-              {select('Mục tiêu', row.id, questOptions, id => edit({ id }))}
-              {number(['points', 'Điểm', 0, 1000000, 1], row.points, value => edit({ points: value }), prefix, savedRow(savedLogistics.mapTwoRewards, 'id', row.id).points)}
+              {select('Objective', row.id, questOptions, id => edit({ id }))}
+              {number(['points', 'Points', 0, 1000000, 1], row.points, value => edit({ points: value }), prefix, savedRow(savedLogistics.mapTwoRewards, 'id', row.id).points)}
               {editable && <Button type="button" variant="outline" onClick={() => {
-                report(prefix + ' · Điểm', '');
+                report(prefix + ' · Points', '');
                 update('logistics', logistics, 'mapTwoRewards', rewards.filter((_, i) => i !== index));
-              }}>Xóa</Button>}
+              }}>Remove</Button>}
             </div>;
           })}
           {editable && nextObjective && <Button type="button" variant="outline"
-            onClick={() => update('logistics', logistics, 'mapTwoRewards', [...rewards, { id: nextObjective.value, points: 1 }])}>Thêm điểm nhiệm vụ</Button>}
+            onClick={() => update('logistics', logistics, 'mapTwoRewards', [...rewards, { id: nextObjective.value, points: 1 }])}>Add mission points</Button>}
         </>}
     </section>}
     {section === 'crafting' &&
       <section className="space-y-4 rounded-lg border p-4">
-          <h3 className="font-semibold">Sửa và tháo đồ</h3>
+          <h3 className="font-semibold">Repair and salvage</h3>
           <div className="grid gap-3 sm:grid-cols-2">{repairFields.map(field =>
-            number(field, repair[field[0]], value => update('repair', repair, field[0], value), 'Sửa đồ', jsonObject(savedRules.repair)[field[0]], true))}</div>
-          <h4 className="font-medium">Chế tạo dã chiến</h4>
+            number(field, repair[field[0]], value => update('repair', repair, field[0], value), 'Repair', jsonObject(savedRules.repair)[field[0]], true))}</div>
+          <h4 className="font-medium">Field crafting</h4>
           {Object.entries(crafting).map(([code, settings]) => {
             const row = jsonObject(settings);
             // Ghi gia tri vua chinh vao ban nhap.
             const edit = (patch: Record<string, JsonValue>) => update('field_crafting', crafting, code, { ...row, ...patch });
             return <fieldset key={code} className="grid items-start gap-3 rounded-md border p-3 md:grid-cols-[1fr_1fr_auto]">
               <legend>{String(bundle.crafting_recipes.find(recipe => recipe.code === code)?.name || code)}</legend>
-              {number(['seconds', 'Thời gian (giây)', 0, 600, 0.01], row.seconds, value => edit({ seconds: value }), code, jsonObject(jsonObject(savedRules.field_crafting)[code]).seconds)}
-              {number(['max_batch', 'Số món mỗi lần', 1, 1000, 1], row.max_batch, value => edit({ max_batch: value }), code, jsonObject(jsonObject(savedRules.field_crafting)[code]).max_batch)}
+              {number(['seconds', 'Time (seconds)', 0, 600, 0.01], row.seconds, value => edit({ seconds: value }), code, jsonObject(jsonObject(savedRules.field_crafting)[code]).seconds)}
+              {number(['max_batch', 'Items per batch', 1, 1000, 1], row.max_batch, value => edit({ max_batch: value }), code, jsonObject(jsonObject(savedRules.field_crafting)[code]).max_batch)}
               {editable && <Button type="button" variant="outline" onClick={() => {
-                report(code + ' · Thời gian (giây)', '');
-                report(code + ' · Số món mỗi lần', '');
+                report(code + ' · Time (seconds)', '');
+                report(code + ' · Items per batch', '');
                 update('field_crafting', crafting, code, null);
-              }}>Xóa</Button>}
+              }}>Remove</Button>}
             </fieldset>;
           })}
-          {editable && availableRecipe && select('Thêm công thức dã chiến', '', bundle.crafting_recipes
+          {editable && availableRecipe && select('Add field recipe', '', bundle.crafting_recipes
             .filter(recipe => !Object.hasOwn(crafting, String(recipe.code))).map(recipe => ({ value: String(recipe.code), label: String(recipe.name || recipe.code) })),
           code => update('field_crafting', crafting, code, { seconds: 5, max_batch: 1 }))}
       </section>}

@@ -2,9 +2,9 @@ import { jsonObject } from './mapDifficulty';
 import type { ContentBundle, ContentRecord, JsonValue } from './types';
 
 export const skillEffects = {
-  shooting: { recoil_multipliers: 'Hệ số độ giật', reload_multipliers: 'Hệ số thời gian nạp' },
-  stealth: { takedown_multipliers: 'Hệ số tầm kết liễu' },
-  engineering: { repair_bonus_fractions: 'Phần độ bền cộng thêm', field_repair_caps: 'Giới hạn sửa dã chiến' },
+  shooting: { recoil_multipliers: 'Recoil multiplier', reload_multipliers: 'Reload time multiplier' },
+  stealth: { takedown_multipliers: 'Takedown range multiplier' },
+  engineering: { repair_bonus_fractions: 'Bonus durability fraction', field_repair_caps: 'Field repair cap' },
 } satisfies Record<string, Record<string, string>>;
 
 // Lay cac cot thong so cua bang ky nang.
@@ -37,7 +37,7 @@ export function skillTableErrors(record: ContentRecord) {
   const curve = values(record.xp_curve), effects = jsonObject(record.effects);
   const errors: string[] = [];
   if (curve.length < 2 || curve.length > 5 || curve[0] !== 0 || curve.some((xp, i) => typeof xp !== 'number' || !Number.isInteger(xp) || xp < 0 || xp > 2147483647 || (i > 0 && xp <= Number(curve[i - 1]))))
-    errors.push('Ngưỡng XP cần từ 2–5 cấp, bắt đầu bằng 0 và tăng dần theo từng cấp.');
+    errors.push('XP thresholds require 2–5 levels, start at 0, and increase at each level.');
   for (const [key, label] of Object.entries(columns)) {
     const series = values(effects[key]);
     if (!series.length && (key === 'reload_multipliers' || key === 'field_repair_caps')) continue;
@@ -47,7 +47,7 @@ export function skillTableErrors(record: ContentRecord) {
     if (series.length !== curve.length || (first !== undefined && series[0] !== first) || series.some((value, i) =>
       typeof value !== 'number' || !Number.isFinite(value) || (key === 'repair_bonus_fractions' ? value < 0 : value <= 0) ||
       (fraction && value > 1) || (i > 0 && (decreases ? value > Number(series[i - 1]) : value < Number(series[i - 1]))))) {
-      errors.push(`${label} cần đủ giá trị cho từng cấp, ${decreases ? 'không tăng' : 'không giảm'} dần${first === undefined ? '' : ` và bắt đầu ở ${first}`}.`);
+      errors.push(`${label} needs a value for every level and must be ${decreases ? 'non-increasing' : 'non-decreasing'}${first === undefined ? '' : ` and start at ${first}`}.`);
     }
   }
   return errors;
@@ -57,11 +57,11 @@ export function skillTableErrors(record: ContentRecord) {
 export function itemStatsErrors(stats: ContentRecord) {
   const errors: string[] = [];
   if (typeof stats.found_min === 'number' && typeof stats.found_max === 'number' && stats.found_min > stats.found_max)
-    errors.push('Độ bền tối thiểu khi nhặt phải nhỏ hơn hoặc bằng độ bền tối đa.');
+    errors.push('Min pickup durability must be less than or equal to max pickup durability.');
   for (const row of values(stats.salvage)) {
     const { item, min, max } = jsonObject(row);
     if (typeof min === 'number' && typeof max === 'number' && min > max)
-      errors.push(`Tháo dỡ ${String(item ?? '')}: số lượng tối thiểu phải nhỏ hơn hoặc bằng tối đa.`);
+      errors.push(`Salvage ${String(item ?? '')}: min quantity must be less than or equal to max quantity.`);
   }
   return errors;
 }
