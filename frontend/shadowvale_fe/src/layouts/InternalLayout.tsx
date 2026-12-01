@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { AccountMenu } from '../features/auth/AccountMenu';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { navigationForRole } from '../features/auth/access';
 import { isDemoMode } from '../config/environment';
@@ -12,19 +12,57 @@ import { Icon } from '../features/shared/ui';
 const roleName = { admin: 'Admin', designer: 'Designer', analyst: 'Analyst' } as const;
 // Hien menu, dau trang va khu vuc noi dung.
 function Shell() {
-  const { user } = useAuth(), { state } = useWorkspace();
+  const { user } = useAuth();
+  const { state } = useWorkspace();
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const links = user ? navigationForRole(user.role) : [];
-  const inReview = state.drafts.filter(d => d.status === 'in_review').length;
-  return <div className="portal sv-shell">
+  const groups = [...new Set(links.map(link => link.group))];
+  const section = links.find(link => pathname === link.path || pathname.startsWith(link.path + '/'))?.label
+    ?? (pathname === '/admin/change-password' ? 'Change password' : 'Workspace');
+  const inReview = state.drafts.filter(draft => draft.status === 'in_review').length;
+
+  return <div className="portal sv-shell" onKeyDown={event => {
+    if (event.key === 'Escape' && open) {
+      setOpen(false);
+      menuButton.current?.focus();
+    }
+  }}>
     <a className="sv-skip" href="#workspace-main">Skip to content</a>
-    {open && <button className="sv-sidebar-scrim" aria-label="Close navigation" onClick={() => setOpen(false)} />}
+    {open && <button className="sv-sidebar-scrim" aria-label="Close navigation" onClick={() => { setOpen(false); menuButton.current?.focus(); }} />}
     <aside id="portal-sidebar" className={'sv-sidebar ' + (open ? 'is-open' : '')}>
-      <Link to="/admin" className="sv-brand" onClick={() => setOpen(false)}><span className="sv-brand-mark">S</span><span>SHADOWVALE</span></Link>
-      <nav aria-label="Main navigation"><span className="sv-nav-heading">Workspace</span>{links.map(n => <NavLink key={n.path} to={n.path} onClick={() => setOpen(false)} className={({ isActive }) => 'sv-nav-link ' + (isActive ? 'is-active' : '')}><Icon name={n.icon} /><span>{n.label}</span>{n.path === '/admin/reviews' && inReview > 0 && <Badge className="ml-auto">{inReview}</Badge>}</NavLink>)}</nav>
+      <Link to="/admin" className="sv-brand" onClick={() => setOpen(false)}>
+        <span className="sv-brand-mark"><Icon name="map" /></span><span>ShadowVale</span>
+      </Link>
+      <nav aria-label="Main navigation">
+        {groups.map(group => <div className="sv-nav-group" key={group}>
+          <span className="sv-nav-heading">{group}</span>
+          {links.filter(link => link.group === group).map(link => <NavLink
+            key={link.path} to={link.path} onClick={() => setOpen(false)}
+            className={({ isActive }) => 'sv-nav-link ' + (isActive ? 'is-active' : '')}>
+            <Icon name={link.icon} /><span>{link.label}</span>
+            {link.path === '/admin/reviews' && inReview > 0 && <Badge className="ml-auto bg-sidebar-primary text-sidebar-primary-foreground">{inReview}</Badge>}
+          </NavLink>)}
+        </div>)}
+      </nav>
     </aside>
-    <div className="sv-shell-body"><header className="sv-header"><div className="flex items-center gap-2"><Button variant="ghost" size="icon" className="min-[761px]:hidden" onClick={() => setOpen(!open)} aria-label="Toggle navigation" aria-controls="portal-sidebar" aria-expanded={open}><Icon name="menu" /></Button><span className="sv-header-role">{user && roleName[user.role] + ' workspace'}</span></div><div className="sv-header-tools">{isDemoMode && <Badge variant="outline" className="font-mono text-warning">DEMO</Badge>}<AccountMenu /></div></header>
-      <main id="workspace-main" className="sv-main"><Outlet /></main>
+    <div className="sv-shell-body">
+      <header className="sv-header">
+        <div>
+          <Button ref={menuButton} variant="ghost" size="icon" className="min-[761px]:hidden"
+            onClick={() => setOpen(!open)} aria-label="Toggle navigation" aria-controls="portal-sidebar" aria-expanded={open}>
+            <Icon name="menu" />
+          </Button>
+          {user && <><span className="sv-header-role">{roleName[user.role]} workspace</span><span className="sv-header-divider text-muted-foreground" aria-hidden="true">/</span></>}
+          <span className="sv-header-section">{section}</span>
+        </div>
+        <div className="sv-header-tools">
+          {isDemoMode && <Badge variant="outline" className="font-mono text-warning">DEMO</Badge>}
+          <AccountMenu />
+        </div>
+      </header>
+      <main id="workspace-main" className="sv-main" tabIndex={-1}><Outlet /></main>
     </div>
   </div>;
 }

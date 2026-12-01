@@ -509,8 +509,9 @@ export function ContentPage({ embedded = false }: { embedded?: boolean }) {
     // Hien loi cua thao tac vua gui.
     onError: error => { if (error instanceof UnityImportError) setResumeId(error.draftId); },
   });
-  const drafts = state.drafts.filter(draft => (user?.role === 'admin' || draft.authorId === user?.id) && draft.status !== 'archived');
-  const selected = draftId ? drafts.find(draft => draft.id === draftId) : drafts.find(draft => ['draft', 'rejected'].includes(draft.status)) || drafts[0];
+  const authorVersions = state.drafts.filter(draft => (user?.role === 'admin' || draft.authorId === user?.id) && draft.status !== 'archived');
+  const drafts = embedded ? authorVersions.filter(draft => draft.status !== 'published') : authorVersions;
+  const selected = draftId ? authorVersions.find(draft => draft.id === draftId) : drafts.find(draft => ['draft', 'rejected'].includes(draft.status)) || drafts[0];
   // Gui bieu mau tao nhap khi ten hop le.
   function create(event: React.FormEvent) {
     event.preventDefault();
@@ -520,7 +521,16 @@ export function ContentPage({ embedded = false }: { embedded?: boolean }) {
     return <Navigate to="/admin/content" replace />;
   }
   const createAction = <Button disabled={createDraft.isPending} onClick={() => setCreating(!creating)}><Icon name="add" />Create draft</Button>;
-  return <div className="sv-page">{embedded ? <div className="flex justify-end">{createAction}</div> : <PageHeading title="Content management" description="Edit game balancing and content tables." action={createAction} />}
+  const live = state.releases.find(release => release.id === state.activeReleaseId);
+  return <div className="sv-page">{embedded ? <section aria-label="Draft actions" className="sv-authoring-bar">
+    <div>
+      <h2>Your drafts</h2>
+      <p className="text-sm text-muted-foreground">{live
+        ? <>New drafts start from the live version <Link className="font-semibold underline underline-offset-2" to="/admin/content?view=published">#{live.version_no} · {live.label}</Link>.</>
+        : 'New drafts start from Unity Catalog until the first release.'}</p>
+    </div>
+    {createAction}
+  </section> : <PageHeading title="Content management" description="Edit game balancing and content tables." action={createAction} />}
     {creating && <form className="sv-panel flex flex-wrap items-end gap-3 p-5" onSubmit={create}>
       <Field className="min-w-60 flex-1"><FieldLabel htmlFor="new-version-label">Draft name</FieldLabel><Input id="new-version-label" required autoFocus maxLength={200} disabled={createDraft.isPending || !!resumeId} value={newLabel} onChange={event => setNewLabel(event.target.value)} placeholder="e.g. Map 02 balance pass" /></Field>
       <Button disabled={busy || createDraft.isPending || !newLabel.trim()}>{createDraft.isPending ? <><Spinner />Creating draft…</> : resumeId ? 'Retry import' : 'Create draft'}</Button>
