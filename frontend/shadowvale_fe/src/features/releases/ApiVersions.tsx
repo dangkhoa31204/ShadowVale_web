@@ -40,9 +40,10 @@ function changeInfo(path: string, bundle: ContentBundle, before: unknown, after:
   let identity=parts[1]||'';
   try {const value=JSON.parse(identity);if(Array.isArray(value))identity=value.join(' · ');} catch { /* Thay doi ca nhom khong co ma ban ghi. */ }
   if (identity === 'knife' && parts[0] === 'weapons') {
-    if (parts[2] === 'damage') return { title: 'Dao · Sát thương mỗi đòn', unit: 'HP' };
-    if (parts[2] === 'effective_range') return { title: 'Dao · Tầm đánh', unit: 'm' };
-    if (parts[2] === 'melee_cooldown_s') return { title: 'Dao · Thời gian giữa hai đòn', unit: 's' };
+    const name = bundle.items.find(item => item.code === 'knife')?.name ?? 'Knife';
+    if (parts[2] === 'damage') return { title: `${name} · Damage per hit`, unit: 'HP' };
+    if (parts[2] === 'effective_range') return { title: `${name} · Attack range`, unit: 'm' };
+    if (parts[2] === 'melee_cooldown_s') return { title: `${name} · Time between attacks`, unit: 's' };
   }
   const field = section ? schemaFields[section.key].find(item => item.key === parts[2]) : undefined;
   if (section) {
@@ -82,7 +83,7 @@ function describeMapDifficultyChanges(previousMaps: ContentRecord[], currentMaps
         before: previousValue, after: currentValue, unit: typeof currentValue === 'number' ? '%' : undefined,
       });
     };
-    add('active_level', 'Mức áp dụng', difficultyLabels[before.active_level], difficultyLabels[after.active_level]);
+    add('active_level', 'Active difficulty', difficultyLabels[before.active_level], difficultyLabels[after.active_level]);
     for (const level of difficultyLevels) {
       for (const field of Object.keys(difficultyFields) as (keyof typeof difficultyFields)[]) {
         // Hien ten bo tri hoac gia tri do kho.

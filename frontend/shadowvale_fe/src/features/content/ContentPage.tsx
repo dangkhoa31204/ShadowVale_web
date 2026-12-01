@@ -185,7 +185,7 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
   // Luu thay doi vao ban ghi dang chinh.
   function updateRecord(value: ContentRecord) {
     if (related && record?.code !== value.code && bundle[category].some((row, index) => index !== selected && row.code === value.code)) {
-      toast.error('Mã này đã được sử dụng.');
+      toast.error('This code is already in use.');
       return;
     }
     setBundle(prev => {
@@ -327,7 +327,7 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
     {editingRules && settingsTab ? <div className="space-y-4 p-5">
       <h2 className="font-semibold">{settingsTab.label}</h2>
       {settingsTab.section === 'trade' && stockMap &&
-        <label className="block max-w-xs text-sm">Bản đồ bán hàng
+        <label className="block max-w-xs text-sm">Shop map
           <NativeSelect className="mt-1 w-full" value={String(stockMap.code)} disabled={!!parseError} onChange={event => setTradeMapCode(event.target.value)}>
             {stockMaps.map(map => <NativeSelectOption key={String(map.code)} value={String(map.code)}>{String(map.name || map.code)}</NativeSelectOption>)}
           </NativeSelect>
@@ -337,14 +337,14 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
           section={settingsTab.section} hasSharedRules={!!sharedRulesMap} layout={sharedRulesMap?.layout} stockLayout={stockMap?.layout} savedLayout={savedSharedLayout} savedStockLayout={savedStockLayout} bundle={bundle} editable={editable}
           onChange={value => changeRuleLayout('map01', value)} onError={setParseError}
           onStockChange={value => { if (stockMap) changeRuleLayout(String(stockMap.code), value); }} /> :
-        <Empty title="Chưa có bản đồ hỗ trợ trong bản nháp" />}
+        <Empty title="No supported maps in this draft" />}
     </div> : <div className="sv-content-columns"><aside className="sv-records"><div className="sv-records-heading"><strong>{categoryInfo.label}</strong>{editable && <Button variant="outline" size="icon-sm" title="New record" aria-label="New record" onClick={() => addRecord()} disabled={!!parseError}><Icon name="add" /></Button>}</div>
       <div className="relative mb-4"><Icon name="search" className="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search content" className="pl-8" placeholder="Search records…" value={search} onChange={event => setSearch(event.target.value)} /></div>
       <div>{bundle[category].map((row, i) => ({ row, i })).filter(({ row }) => `${recordLabel(category, row, bundle)} ${recordIdentity(category, row)}`.toLowerCase().includes(search.toLowerCase())).map(({ row, i }) => <button key={i} className={'sv-record ' + (i === selected ? 'is-active' : '')} onClick={() => { if (!parseError) setSelected(i); }}><span><strong>{recordLabel(category, row, bundle)}</strong><small>{recordIdentity(category, row)}</small></span><Icon name="chevron_right" /></button>)}</div>
       {category === 'weapons' && <ScriptedWeapons catalog={catalog.data} />}
       {category === 'weapons' && editable && importedKnife && importedKnifeItem && (!existingKnifeItem || existingKnifeItem.item_type === 'weapon') &&
         !bundle.weapons.some(weapon => weapon.item_code === 'knife') &&
-        <Button variant="outline" size="sm" className="mt-3" disabled={!!parseError} onClick={addKnife}>Thêm Dao từ Unity</Button>}
+        <Button variant="outline" size="sm" className="mt-3" disabled={!!parseError} onClick={addKnife}>Add knife from Unity</Button>}
     </aside><div className="sv-record-detail">{category === 'enemy_types' && <MapTwoEnemyReference />}{record ? <RecordEditor key={category + ':' + selected} collection={category} bundle={bundle} savedBundle={draft.bundle} catalog={catalog.data} record={record} savedRecord={savedRecord} existing={isExistingRecord(category, record, draft.bundle[category])} editable={editable} enums={enums} serverErrors={Object.fromEntries(Object.entries(serverFields).filter(([key]) => key.startsWith(category + ':' + selected + ':')).map(([key, message]) => [key.split(':').at(-1)!, message]))} onChange={updateRecord} onRelatedChange={updateRelated} onKnifeCooldownChange={updateKnifeCooldown} onError={setParseError} /> : <Empty title="No records" description={`Add a record to this version: ${categoryInfo.label.toLowerCase()}.`} />}
       {editable && <div className="sv-record-actions">{record ? <><Button variant="outline" disabled={!!parseError} onClick={() => addRecord(true)}><Icon name="content_copy" />Duplicate record</Button><Button variant="destructive" disabled={!!parseError} onClick={async () => {
         if (!await confirm({ title: 'Remove this record?', description: 'Related references must be updated before submitting.', action: 'Remove record', destructive: true })) return;
@@ -410,7 +410,7 @@ function RecordEditor({ collection, bundle, savedBundle, catalog, record, savedR
   const sourceRecipe = collection === 'crafting_recipes' ? catalog?.recipes.find(recipe => recipe.id === record.code) : undefined;
   const recipeInputs = collection === 'crafting_recipes' ? bundle.crafting_recipe_ingredients.filter(row => row.recipe_code === record.code) : [];
   // Tra ten vat pham theo ma.
-  const itemName = (code: JsonValue) => String(bundle.items.find(item => item.code === code)?.name ?? code ?? 'Chưa chọn');
+  const itemName = (code: JsonValue) => String(bundle.items.find(item => item.code === code)?.name ?? code ?? 'Not selected');
   const lootSources = collection === 'loot_tables' ? [
     ...bundle.map_loot_tables.filter(row => row.loot_table_code === record.code).map(row => `${bundle.maps.find(map => map.code === row.map_code)?.name ?? row.map_code} · ${row.container_tag}`),
     ...bundle.enemy_types.filter(row => row.loot_table_code === record.code && String(row.code).startsWith('m1_')).map(row => row.name),
@@ -425,27 +425,27 @@ function RecordEditor({ collection, bundle, savedBundle, catalog, record, savedR
     {collection === 'maps' && Object.hasOwn(bundledLayoutPresets, mapCode) &&
       <MapDifficultyEditor key={mapCode} mapCode={mapCode} layout={record.layout} savedLayout={savedRecord?.layout} editable={editable}
         onChange={value => field('layout', value)} onError={report} errors={serverErrors} />}
-    {collection === 'maps' && <h3 className="mt-5 font-semibold">Thông tin map</h3>}
+    {collection === 'maps' && <h3 className="mt-5 font-semibold">Map details</h3>}
     {collection === 'crafting_recipes' && <>
       <div className="my-4 space-y-2 rounded-lg border p-4 text-sm">
-        <p className="font-medium">{recipeInputs.map(row => `${row.quantity} × ${itemName(row.item_code)}`).join(' + ') || 'Chưa có nguyên liệu'} <span aria-label="tạo ra">→</span> {String(record.output_quantity ?? '—')} × {itemName(record.output_item_code)}</p>
+        <p className="font-medium">{recipeInputs.map(row => `${row.quantity} × ${itemName(row.item_code)}`).join(' + ') || 'No ingredients'} <span aria-label="produces">→</span> {String(record.output_quantity ?? '—')} × {itemName(record.output_item_code)}</p>
         {catalog && <p className="text-muted-foreground">{sourceRecipe
-          ? [sourceRecipe.benchAvailable ? 'Bàn chế tạo' : null, sourceRecipe.fieldAvailable ? 'Chế tạo dã chiến' : null].filter(Boolean).join(' · ') || 'Chưa có trong menu chế tạo của Unity.'
-          : 'Công thức mới cần được gắn vào giao diện chế tạo Unity.'}</p>}
+          ? [sourceRecipe.benchAvailable ? 'Workbench' : null, sourceRecipe.fieldAvailable ? 'Field crafting' : null].filter(Boolean).join(' · ') || 'Unavailable in the Unity crafting menu.'
+          : 'New recipes must be added to the Unity crafting menu.'}</p>}
       </div>
-      <h3 className="mt-5 font-semibold">Thành phẩm đầu ra &amp; thông tin công thức</h3>
+      <h3 className="mt-5 font-semibold">Output &amp; recipe details</h3>
     </>}
     {collection === 'loot_tables' && <div className="my-4 space-y-1 rounded-lg border p-4 text-sm">
-      {lootSources.length > 0 ? <p>Sử dụng tại {lootSources.join(' · ')}</p> : <p>{runtimeLoot ? 'Bảng rơi dùng trong Unity.' : 'Chưa thấy gán bảng này cho hòm hoặc túi lính Map 1 trong bản nháp.'}</p>}
-      <p className="text-muted-foreground">Map 1 chọn bậc trước, rồi chọn vật phẩm theo trọng số trong bậc. Xác suất cơ sở chưa tính hỗ trợ thiếu đạn hoặc máu. Nhiều lượt có thể trùng vật phẩm. Bậc 5 được nhận một lần ngoài các lượt quay.</p>
+      {lootSources.length > 0 ? <p>Used in {lootSources.join(' · ')}</p> : <p>{runtimeLoot ? 'This drop table is used in Unity.' : 'This draft has no Map 1 container or soldier pouch using this table.'}</p>}
+      <p className="text-muted-foreground">Map 1 rolls a tier first and then uses item weights within that tier. Base odds exclude low-ammo and low-health boosts. Repeated rolls can pick the same item. Tier 5 is awarded once outside the regular rolls.</p>
     </div>}
-    {collection === 'quests' && <p className="my-4 rounded-lg border p-4 text-sm text-muted-foreground">Tên, mô tả và phần thưởng ở đây thuộc bản nội dung trên web. Trình tự, điều kiện và hành vi nhiệm vụ chạy theo Unity. Điểm nhận trong game chỉnh ở tab Mission points.</p>}
+    {collection === 'quests' && <p className="my-4 rounded-lg border p-4 text-sm text-muted-foreground">Edit quest names, descriptions, and rewards for this content version. Unity controls quest order, conditions, and behavior. Use Mission points to adjust in-game points.</p>}
     {collection === 'enemy_types' && <EnemyDetails row={record} bundle={bundle} />}
-    {isKnife && <p className="my-4 rounded-lg border p-4 text-sm">Cận chiến · Các thông số áp dụng cho đòn đánh thường. Kết liễu lén và các đoạn nhiệm vụ dùng quy tắc của Unity.</p>}
+    {isKnife && <p className="my-4 rounded-lg border p-4 text-sm">Melee · These settings apply to normal attacks. Unity controls stealth takedowns and scripted sequences.</p>}
     <div className="sv-field-grid sv-form">{visibleDefinitions.filter(definition => definition.type !== 'json' && !['content_version_id', 'created_at', 'updated_at'].includes(definition.key)).map(definition => {
       const value = Object.hasOwn(record, definition.key) ? record[definition.key] : definition.defaultValue ?? null;
       const disabled = !editable || definition.readOnly || collection === 'maps' && existing && definition.key === 'scene_key' || collection === 'enemy_types' && enemyReadOnly(mapCode, definition.key);
-      const label = isKnife ? definition.key === 'damage' ? 'Sát thương mỗi đòn' : 'Tầm đánh' : structuredEditor ? detailLabel(definition) : definition.label;
+      const label = isKnife ? definition.key === 'damage' ? 'Damage per hit' : 'Attack range' : structuredEditor ? detailLabel(definition) : definition.label;
       const savedValue = savedRecord?.[definition.key];
       if (definition.type === 'number') return <NumericControl key={definition.key} label={label} serverError={serverErrors[definition.key]} value={typeof value === 'number' ? value : null} savedValue={!disabled ? (typeof savedValue === 'number' ? savedValue : null) : undefined} disabled={disabled} nullable={definition.nullable}
         min={definition.min} max={definition.max} step={definition.step} sliderMin={definition.sliderMin} sliderMax={isKnife ? definition.key === 'damage' ? 100 : 5 : definition.sliderMax} unit={isKnife ? definition.key === 'damage' ? 'HP' : 'm' : definition.unit}
@@ -459,19 +459,19 @@ function RecordEditor({ collection, bundle, savedBundle, catalog, record, savedR
         }
         const selected = value === null ? '' : String(value);
         return <label key={definition.key}>{label}<NativeSelect className="w-full" data-testid={'field-'+collection+'-'+definition.key} aria-invalid={!!serverErrors[definition.key]} disabled={disabled} value={selected} onChange={event => field(definition.key, definition.type === 'boolean' ? event.target.value === 'true' : event.target.value || null)}>
-          {definition.type !== 'boolean' && <NativeSelectOption value="">{collection === 'enemy_types' && definition.key === 'loot_table_code' ? 'Dùng bảng gốc trong Unity' : definition.nullable ? 'None' : 'Choose ' + definition.label}</NativeSelectOption>}
+          {definition.type !== 'boolean' && <NativeSelectOption value="">{collection === 'enemy_types' && definition.key === 'loot_table_code' ? 'Use Unity default' : definition.nullable ? 'None' : 'Choose ' + definition.label}</NativeSelectOption>}
           {selected && !options.some(option => option.value === selected) && <NativeSelectOption value={selected}>{selected} · missing reference</NativeSelectOption>}
           {options.map(option => <NativeSelectOption key={option.value} value={option.value}>{option.label}{definition.type === 'reference' ? ` (${option.value})` : ''}</NativeSelectOption>)}
         </NativeSelect><small role="alert">{serverErrors[definition.key]}</small></label>;
       }
       return <label key={definition.key}>{label}<Input aria-invalid={!!serverErrors[definition.key]} type="text" value={String(value ?? '')} disabled={disabled} required={definition.required} pattern={definition.pattern} maxLength={definition.maxLength} onChange={event => field(definition.key, definition.nullable && !event.target.value ? null : event.target.value)} /><small role="alert">{serverErrors[definition.key]}</small></label>;
-    })}{isKnife && <NumericControl label="Thời gian giữa hai đòn" unit="s" value={knifeInterval(bundle)} savedValue={editable ? savedRecord ? knifeInterval(savedBundle) : null : undefined}
-      disabled={!editable} min={.1} max={5} step={.01} sliderMax={2} onError={message => report('Thời gian giữa hai đòn', message)}
+    })}{isKnife && <NumericControl label="Time between attacks" unit="s" value={knifeInterval(bundle)} savedValue={editable ? savedRecord ? knifeInterval(savedBundle) : null : undefined}
+      disabled={!editable} min={.1} max={5} step={.01} sliderMax={2} onError={message => report('Time between attacks', message)}
       onChange={value => { if (value !== null) onKnifeCooldownChange(value); }} />}</div>
     {collection === 'maps' &&
-      <p className="mb-4 text-sm text-muted-foreground">Sơ đồ đường đi · {graphNodeCount} nút · quản lý trong Unity</p>}
+      <p className="mb-4 text-sm text-muted-foreground">Navigation graph · {graphNodeCount} nodes · Managed in Unity</p>}
     {collection === 'enemy_placements' &&
-      <p className="text-sm text-muted-foreground">Tuyến tuần tra · {routePointCount} điểm · {record.spawn_condition ? 'Có điều kiện xuất hiện' : 'Chưa đặt điều kiện xuất hiện'}</p>}
+      <p className="text-sm text-muted-foreground">Patrol route · {routePointCount} points · {record.spawn_condition ? 'Spawn condition set' : 'No spawn condition'}</p>}
     {collection === 'quests' && <QuestObjectives value={record.objectives} editable={editable} onChange={value => field('objectives', value)} />}
     {related && <RelatedRows section={related} code={record.code} bundle={bundle} savedBundle={savedBundle} catalog={catalog} editable={editable} forRuntimeLoot={runtimeLoot || lootSources.length > 0} outputItem={record.output_item_code} rollsMax={record.rolls_max} onChange={onRelatedChange} onError={report} />}
     {collection === 'items' && <ItemStatsEditor key={String(record.item_type)} record={record} saved={savedRecord} items={bundle.items} editable={editable}

@@ -36,7 +36,7 @@ export function NumericControl({ label, value, savedValue, unit, disabled, serve
       <input id={id} className="sv-numeric-value" type="text" inputMode={range.step < 1 ? 'decimal' : 'numeric'} value={edit.text} disabled={disabled}
         aria-invalid={!!error} aria-describedby={id + '-help'} placeholder={rules.nullable ? "Not set" : 'Value'} onChange={e => input(e.target.value)} />
     </div>
-    {savedValue !== undefined && <NumericComparison before={savedValue} after={value} unit={unit} beforeLabel="Hiện tại (đã lưu)" afterLabel="Đang chỉnh" announce />}
+    {savedValue !== undefined && <NumericComparison before={savedValue} after={value} unit={unit} beforeLabel="Saved value" afterLabel="Editing" announce />}
     <div id={id + '-help'} className="sv-numeric-help">{error ? <span role="alert">{error}</span> : <><span>{range.min}</span><span>{value === null ? 'Optional · not set' : range.max}</span></>}</div>
   </div>;
 }

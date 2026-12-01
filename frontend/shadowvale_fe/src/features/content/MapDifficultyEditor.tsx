@@ -12,7 +12,7 @@ import type { JsonValue } from './types';
 
 // Hien anh xem truoc cua bo tri.
 function LayoutPreview({ preset, mapCode }: { preset: LayoutPreset; mapCode: string }) {
-  return <div role="img" aria-label={'Sơ đồ cụm trang trí · ' + preset.name}
+  return <div role="img" aria-label={'Decoration cluster diagram · ' + preset.name}
     className={'relative h-24 overflow-hidden rounded-md border ' + (mapCode === 'map01' ? 'bg-[#253a2b]' : 'bg-[#253b38]')}>
     <div aria-hidden className="absolute inset-y-0 left-[49%] w-1/6 -skew-x-12 bg-black/20" />
     <div aria-hidden className="absolute inset-0 bg-[linear-gradient(0deg,#ffffff10_1px,transparent_1px),linear-gradient(90deg,#ffffff10_1px,transparent_1px)] bg-[size:16px_16px]" />
@@ -47,17 +47,17 @@ export function MapDifficultyEditor({ mapCode, layout, savedLayout, editable, on
     }));
 
   return <section className="space-y-5 rounded-lg border bg-muted/20 p-4 sm:p-5" aria-labelledby="map-difficulty-title">
-    <h3 id="map-difficulty-title" className="font-semibold">Độ khó &amp; Bố trí</h3>
+    <h3 id="map-difficulty-title" className="font-semibold">Difficulty &amp; layout</h3>
     {!presets?.length ? <p role="status" className="text-sm text-muted-foreground">
-      {error ? 'Không tải được bố trí từ Unity Catalog.' : isPending ? 'Đang tải bố trí…' : 'Unity Catalog chưa có bố trí cho map này.'}
+      {error ? 'Could not load layouts from Unity Catalog.' : isPending ? 'Loading layouts…' : 'Unity Catalog has no layouts for this map.'}
     </p> : <>
-      <label className="block max-w-xs text-sm">Mức áp dụng khi publish
+      <label className="block max-w-xs text-sm">Difficulty applied on publish
         <NativeSelect className="mt-1 w-full" disabled={!editable} value={difficulty.active_level}
           onChange={event => onChange(withDifficulty(layout, { ...difficulty, active_level: event.target.value as DifficultyLevel }))}>
           {difficultyLevels.map(level => <NativeSelectOption key={level} value={level}>{difficultyLabels[level]}</NativeSelectOption>)}
         </NativeSelect>
       </label>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Mức đang chỉnh">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Difficulty being edited">
         {difficultyLevels.map(level => <Button type="button" key={level} size="sm"
           variant={selected === level ? 'default' : 'outline'} aria-pressed={selected === level}
           onClick={() => setSelected(level)}>{difficultyLabels[level]}</Button>)}
@@ -65,7 +65,7 @@ export function MapDifficultyEditor({ mapCode, layout, savedLayout, editable, on
       {difficultyLevels.map(level => {
         const profile = difficulty.levels[level];
         return <fieldset key={level} hidden={selected !== level}>
-          <legend className="mb-3 text-sm font-medium">Đang chỉnh mức {difficultyLabels[level]}</legend>
+          <legend className="mb-3 text-sm font-medium">Editing {difficultyLabels[level]}</legend>
           <div className="mb-4 grid gap-3 md:grid-cols-2">
             {numericFields.map(field => <NumericControl key={field + ':' + resetCounts[level]}
               label={difficultyFields[field]} value={profile[field]} savedValue={editable ? saved?.levels[level][field] ?? null : undefined} unit="%" disabled={!editable}
@@ -74,8 +74,8 @@ export function MapDifficultyEditor({ mapCode, layout, savedLayout, editable, on
               onError={message => onError(difficultyLabels[level] + ' · ' + difficultyFields[field], message)}
               onChange={value => { if (value !== null) edit(level, { [field]: value }); }} />)}
           </div>
-          <p className="mb-2 text-xs text-muted-foreground">Sơ đồ các cụm trang trí có thể thay đổi</p>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label="Bố trí">
+          <p className="mb-2 text-xs text-muted-foreground">Decoration clusters that can change</p>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label="Layout">
             {presets.map(preset => <button type="button" key={preset.id}
               className="grid content-start gap-2 rounded-lg border bg-background p-2 text-left aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary disabled:cursor-default"
               disabled={!editable} aria-pressed={profile.layout_preset_id === preset.id}
@@ -86,12 +86,12 @@ export function MapDifficultyEditor({ mapCode, layout, savedLayout, editable, on
             </button>)}
           </div>
           {(errors[level + '.layout_preset_id'] || !presets.some(preset => preset.id === profile.layout_preset_id)) &&
-            <p role="alert" className="mt-2 text-sm text-destructive">{errors[level + '.layout_preset_id'] || 'Chọn một bố trí có sẵn cho map này.'}</p>}
+            <p role="alert" className="mt-2 text-sm text-destructive">{errors[level + '.layout_preset_id'] || 'Select an available layout for this map.'}</p>}
           {editable && <Button className="mt-4" type="button" size="sm" variant="outline" onClick={() => {
             for (const field of numericFields) onError(difficultyLabels[level] + ' · ' + difficultyFields[field], '');
             setResetCounts(value => ({ ...value, [level]: value[level] + 1 }));
             edit(level, defaultDifficultyProfile);
-          }}>Khôi phục mặc định mức {difficultyLabels[level]}</Button>}
+          }}>Reset defaults for {difficultyLabels[level]}</Button>}
         </fieldset>;
       })}
     </>}
