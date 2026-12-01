@@ -22,10 +22,10 @@ export function MetricsTable({ headers, rows }: { headers: string[]; rows: React
 // Hien cac the chi so tong quan.
 export function MetricTiles({ items }: { items: { label: string; value: string; note: string }[] }) {
   return <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-    {items.map(item => <div key={item.label} className="rounded-xl border bg-card px-5 py-4">
-      <dt className="text-sm font-medium text-muted-foreground">{item.label}</dt>
-      <dd className="my-1 text-3xl font-semibold tracking-tight tabular-nums">{item.value}</dd>
-      <dd className="text-xs text-muted-foreground">{item.note}</dd>
+    {items.map(item => <div key={item.label} className="sv-metric">
+      <dt className="sv-metric-meta text-sm font-medium">{item.label}</dt>
+      <dd className="sv-metric-value my-2 tabular-nums">{item.value}</dd>
+      <dd className="sv-metric-meta text-xs">{item.note}</dd>
     </div>)}
   </dl>;
 }

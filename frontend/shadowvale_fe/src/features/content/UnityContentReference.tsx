@@ -3,7 +3,7 @@ import type { GameCatalog } from './gameCatalogApi';
 import type { ContentBundle, ContentRecord } from './types';
 
 const packs: Record<string, string> = {
-  m1_patrol: 'Lính tuần tra', m1_camp_guard: 'Lính gác trại', m1_operation_guard: 'Lính canh điểm nhiệm vụ', m1_commander: 'Túi của chỉ huy',
+  m1_patrol: 'Patrol soldier', m1_camp_guard: 'Camp guard', m1_operation_guard: 'Objective guard', m1_commander: 'Commander’s pouch',
 };
 const unused = ['scout', 'heavy'];
 
@@ -15,27 +15,27 @@ export function EnemyDetails({ row, bundle }: { row: ContentRecord; bundle: Cont
   if (Object.hasOwn(packs, code)) {
     // Hien khoang gia tri cua thong so.
     const range = (min: unknown, max: unknown) => typeof min === 'number' && typeof max === 'number' ? `${Math.round(min * 100)}–${Math.round(max * 100)}%` : '—';
-    return <section className="my-4 space-y-1 rounded-lg border p-4 text-sm" aria-label="Nguồn Unity">
+    return <section className="my-4 space-y-1 rounded-lg border p-4 text-sm" aria-label="Unity source">
       <h3 className="font-semibold">Map 1 · {packs[code]}</h3>
-      <p>Chọn bảng rơi đồ cho túi lính. Súng rơi theo trang bị thực tế của lính trong Unity.</p>
-      <p className="text-muted-foreground">Độ bền súng rơi theo dữ liệu nguồn: {range(stats.drop_min, stats.drop_max)}{stats.sidearm ? ` · ${itemName(stats.sidearm)}: ${range(stats.sidearm_min, stats.sidearm_max)}` : ''}</p>
+      <p>Select a loot table for the soldier’s pouch. Each soldier drops the weapon equipped in Unity.</p>
+      <p className="text-muted-foreground">Weapon drop durability from Unity: {range(stats.drop_min, stats.drop_max)}{stats.sidearm ? ` · ${itemName(stats.sidearm)}: ${range(stats.sidearm_min, stats.sidearm_max)}` : ''}</p>
     </section>;
   }
-  const text = code === 'boss_commander' ? 'Chỉ huy trong trận đánh Map 1. HP, tốc độ, tầm nhìn và góc nhìn lấy từ bản publish. Túi rơi đồ dùng mục “Túi của chỉ huy”.'
-    : code === 'grunt' ? 'Hồ sơ cơ sở của lính Map 1. Thông số giao chiến hiển thị bên dưới là tham chiếu. Đổi sát thương và tầm phát hiện theo mức ở Maps.'
-    : unused.includes(code) ? 'Hồ sơ từ dữ liệu sinh sẵn. Unity hiện không gán hồ sơ này cho các nhóm lính Map 1 hoặc Map 2.'
-    : 'Hồ sơ của bản nội dung. Nhóm lính xuất hiện trong game cần được gán trong Unity.';
+  const text = code === 'boss_commander' ? 'Map 1 commander. Health, speed, vision range, and field of view use the published version. Loot comes from the commander’s pouch.'
+    : code === 'grunt' ? 'Base soldier profile for Map 1. The combat stats below are for reference. Use Maps to adjust damage and detection range by difficulty.'
+    : unused.includes(code) ? 'Default profile. Unity currently assigns it to neither Map 1 nor Map 2 soldier groups.'
+    : 'Profile for this content version. Assign enemy groups in Unity to use them in game.';
   return <p className="my-4 rounded-lg border p-4 text-sm text-muted-foreground">{text}</p>;
 }
 
 // Hien nhom dich tham chieu cua Map 2.
 export function MapTwoEnemyReference() {
   return <details className="mb-4 rounded-lg border p-3 text-sm">
-    <summary className="cursor-pointer font-semibold">Nhóm địch Map 2 trong Unity</summary>
+    <summary className="cursor-pointer font-semibold">Map 2 enemy groups in Unity</summary>
     <dl className="mt-3 space-y-2 text-muted-foreground">
-      <div><dt className="font-medium text-foreground">Ngày 2</dt><dd>Tuần tra và phục kích. Sát thương và tầm phát hiện lấy theo mức trong Maps.</dd></div>
-      <div><dt className="font-medium text-foreground">Đêm 2</dt><dd>Đội tuần tra có đèn pha chạy theo kịch bản Unity.</dd></div>
-      <div><dt className="font-medium text-foreground">Đêm 3</dt><dd>Đợt tấn công đầu và các đợt lính giữ tuyến lấy độ khó từ Maps. Xe tăng và đội theo kịch bản do Unity quản lý.</dd></div>
+      <div><dt className="font-medium text-foreground">Day 2</dt><dd>Patrols and ambushes use the map difficulty for damage and detection range.</dd></div>
+      <div><dt className="font-medium text-foreground">Night 2</dt><dd>Unity scripts control the searchlight patrol.</dd></div>
+      <div><dt className="font-medium text-foreground">Night 3</dt><dd>The opening attack and defensive infantry waves use the map difficulty. Unity controls the tank and scripted groups.</dd></div>
     </dl>
   </details>;
 }
@@ -44,8 +44,8 @@ export function MapTwoEnemyReference() {
 export function ScriptedWeapons({ catalog }: { catalog?: GameCatalog }) {
   const weapons = catalog?.weapons.filter(weapon => weapon.playable && weapon.scripted) ?? [];
   if (!weapons.length) return null;
-  return <section className="mt-5 space-y-2" aria-label="Vũ khí theo kịch bản Unity">
-    <h3 className="text-sm font-semibold">Vũ khí theo kịch bản Unity</h3>
-    {weapons.map(weapon => <div className="rounded-lg border p-3 text-sm" key={weapon.id}><strong>{weapon.name}</strong><p className="text-muted-foreground">{weapon.id === 'knife' ? 'Cận chiến. Unity xử lý động tác và sát thương của dao.' : 'Thông số do Unity xử lý.'}</p></div>)}
+  return <section className="mt-5 space-y-2" aria-label="Unity-scripted weapons">
+    <h3 className="text-sm font-semibold">Unity-scripted weapons</h3>
+    {weapons.map(weapon => <div className="rounded-lg border p-3 text-sm" key={weapon.id}><strong>{weapon.name}</strong><p className="text-muted-foreground">{weapon.id === 'knife' ? 'Melee attacks and knife damage are handled by Unity.' : 'Unity controls these stats.'}</p></div>)}
   </section>;
 }

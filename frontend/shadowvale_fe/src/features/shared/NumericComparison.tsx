@@ -1,9 +1,9 @@
 import { formatNumericChange } from './numericRules';
 
-const number = new Intl.NumberFormat('vi-VN', { maximumSignificantDigits: 15 });
+const number = new Intl.NumberFormat('en-GB', { maximumSignificantDigits: 15 });
 
 // Hien cu, moi va muc tang giam.
-export function NumericComparison({ before, after, afterLabel, beforeLabel = 'Hiện tại', unit = '', announce = false, compact = false }: {
+export function NumericComparison({ before, after, afterLabel, beforeLabel = 'Current', unit = '', announce = false, compact = false }: {
   before: number | null;
   after: number | null;
   afterLabel: string;
@@ -28,8 +28,8 @@ export function NumericComparison({ before, after, afterLabel, beforeLabel = 'Hi
       <div className={compact ? 'sr-only' : 'text-muted-foreground'}>{afterLabel}</div>
       <strong className={'font-semibold ' + (change.delta ? tone : 'text-foreground')}>{value(after)}</strong>
       {change.delta !== null && <span className={'ml-1.5 whitespace-nowrap ' + tone}>{change.delta === 0
-        ? 'Không đổi'
-        : (change.delta > 0 ? '+' : '') + number.format(change.delta) + (unit === '%' ? ' điểm %' : suffix)}</span>}
+        ? 'No change'
+        : (change.delta > 0 ? '+' : '') + number.format(change.delta) + (unit === '%' ? ' pp' : suffix)}</span>}
     </div>
   </div>;
 }
