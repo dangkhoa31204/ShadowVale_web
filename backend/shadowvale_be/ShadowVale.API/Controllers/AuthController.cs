@@ -8,6 +8,7 @@ using ShadowVale.BLL.Interfaces;
 
 namespace ShadowVale.API.Controllers;
 
+// Xác thực dùng chung cho các tài khoản nội bộ, gồm cả Admin. IAuthService điều phối dữ liệu users và refresh_tokens.
 [ApiController]
 [Route("api/auth")]
 public class AuthController(IAuthService authService) : ControllerBase
@@ -15,7 +16,8 @@ public class AuthController(IAuthService authService) : ControllerBase
     // Rate-limit policy for the anonymous endpoints that accept secrets (see Program.cs)
     public const string RateLimitPolicy = "auth";
 
-    // Xac thuc thong tin va cap phien.
+    // Nhận username/email và mật khẩu từ body, rồi gọi IAuthService để đối chiếu tài khoản và tạo phiên.
+    // Trả 200 kèm token nếu thành công, 401 nếu sai thông tin hoặc 403 nếu tài khoản đã bị vô hiệu hóa.
     [HttpPost("login")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicy)]
@@ -42,15 +44,14 @@ public class AuthController(IAuthService authService) : ControllerBase
         return response;
     }
 
-    // Cap token moi tu refresh token.
+    // Nhận refresh token từ body. IAuthService kiểm tra phiên đã lưu rồi xoay refresh token và trả cặp token mới.
     [HttpPost("refresh")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicy)]
     public async Task<ActionResult<AuthResponse>> Refresh(RefreshTokenRequest request, CancellationToken ct) =>
         Ok(await authService.RefreshAsync(request.RefreshToken, ct));
 
-    // Thu hoi phien dang nhap.
-    // Anonymous on purpose: logging out must work even after the access token has expired
+    // Nhận refresh token từ body để thu hồi phiên và trả 204. Endpoint cho phép đăng xuất khi access token đã hết hạn.
     [HttpPost("logout")]
     [AllowAnonymous]
     public async Task<IActionResult> Logout(RefreshTokenRequest request, CancellationToken ct)
@@ -59,13 +60,13 @@ public class AuthController(IAuthService authService) : ControllerBase
         return NoContent();
     }
 
-    // Tra thong tin nguoi dung dang dang nhap.
+    // Đọc ID từ claim sub của JWT. IAuthService lấy tài khoản hiện tại từ users và trả UserDto.
     [HttpGet("me")]
     [Authorize]
     public async Task<ActionResult<UserDto>> Me(CancellationToken ct) =>
         Ok(await authService.GetCurrentUserAsync(User.GetUserId(), ct));
 
-    // Doi mat khau cua nguoi dung hien tai.
+    // Lấy ID từ JWT và hai mật khẩu từ body. Trả 204 sau khi IAuthService xác minh mật khẩu cũ, lưu hash mới và thu hồi các phiên.
     [HttpPut("me/password")]
     [Authorize]
     public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken ct)

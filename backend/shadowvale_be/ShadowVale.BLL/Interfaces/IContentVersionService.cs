@@ -3,6 +3,7 @@ using ShadowVale.BLL.DTOs.Content;
 
 namespace ShadowVale.BLL.Interfaces;
 
+// Controller nhận interface này qua DI. ContentVersionService dùng IContentVersionRepository cho danh sách, chi tiết, so sánh và quản lý vòng đời phiên bản.
 public interface IContentVersionService
 {
     Task<ServiceResult<ContentVersionDto>> SubmitAsync(Guid id, SubmitContentVersionRequest request, CancellationToken ct = default);

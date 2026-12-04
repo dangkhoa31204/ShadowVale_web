@@ -13,10 +13,15 @@ using ShadowVale.DAL.Repositories.Interfaces;
 namespace ShadowVale.BLL.Services;
 
 // Quan ly trang thai version va goi noi dung cho game.
+// Service triển khai IContentVersionService và được controller gọi qua DI.
+// IContentVersionRepository được DI ánh xạ sang ContentVersionRepository, kế thừa GenericRepository<ContentVersion>.
+// Repository đọc và ghi các entity phiên bản qua ShadowValeDbContext. Validator kiểm tra JSON, TimeProvider cung cấp giờ UTC.
 public class ContentVersionService(IContentVersionRepository versions, IContentBundleValidator validator,
     TimeProvider time) : IContentVersionService
 {
     // Chuyen ban nhap hop le sang cho duyet.
+    // Đọc bản Draft với revision hiện tại, đối chiếu bundle đã validate rồi ghi InReview, mốc gửi duyệt và revision mới.
+    // Các trường đánh giá cũ được xóa trước khi lưu qua repository.
     public async Task<ServiceResult<ContentVersionDto>> SubmitAsync(Guid id, SubmitContentVersionRequest request,
         CancellationToken ct = default)
     {
@@ -37,14 +42,18 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Duyet ban dang cho review.
+    // Chuyển yêu cầu của Admin sang ReviewAsync với nhánh duyệt, có kiểm tra bundle trước khi ghi Approved.
     public Task<ServiceResult<ContentVersionDto>> ApproveAsync(Guid id, ReviewContentVersionRequest request,
         Guid actorId, CancellationToken ct = default) => ReviewAsync(id, request, actorId, true, ct);
 
     // Tra lai ban dang cho review.
+    // Chuyển yêu cầu và ghi chú bắt buộc sang ReviewAsync với nhánh từ chối để ghi Rejected.
     public Task<ServiceResult<ContentVersionDto>> RejectAsync(Guid id, ReviewContentVersionRequest request,
         Guid actorId, CancellationToken ct = default) => ReviewAsync(id, request, actorId, false, ct);
 
     // Kiem tra revision va ghi ket qua duyet.
+    // Đọc phiên bản InReview qua repository. Ghi chú tối đa 2.000 ký tự và bắt buộc khi từ chối.
+    // Ghi ID Admin từ controller, thời điểm UTC, ghi chú đã trim và revision mới cùng kết quả duyệt.
     private async Task<ServiceResult<ContentVersionDto>> ReviewAsync(Guid id, ReviewContentVersionRequest request,
         Guid actorId, bool approve, CancellationToken ct)
     {
@@ -68,6 +77,8 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Phat hanh ban da duoc Admin duyet.
+    // Đọc bản Approved đúng revision, đối chiếu bundle và xác nhận có thông tin Admin đã duyệt.
+    // Gọi IContentVersionRepository.PublishAsync để thay bản đang chạy và ghi lịch sử. Xung đột ghi trả lỗi revision.
     public async Task<ServiceResult<ContentVersionDto>> PublishAsync(Guid id, PublishContentVersionRequest request,
         Guid actorId, CancellationToken ct = default)
     {
@@ -91,6 +102,8 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Tim va phan trang lich su phat hanh.
+    // Sau khi kiểm tra phân trang, lấy lịch sử từ IContentVersionRepository.SearchPublicationsAsync.
+    // DTO chứa hành động publish hoặc rollback, phiên bản cũ và mới, lý do và tên người thao tác nếu có.
     public async Task<ServiceResult<PagedResult<ContentPublicationDto>>> SearchPublicationsAsync(
         ContentPublicationQuery query, CancellationToken ct = default)
     {
@@ -104,6 +117,8 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Phat hanh lai mot ban cu.
+    // Yêu cầu lý do từ 1 đến 500 ký tự, trạng thái Archived, revision khớp và dữ liệu phát hành trước đó.
+    // IContentVersionRepository.RollbackAsync đưa bản cũ lên lại và lưu lịch sử cùng giao dịch.
     public async Task<ServiceResult<ContentVersionDto>> RollbackAsync(Guid id, RollbackContentVersionRequest request,
         Guid actorId, CancellationToken ct = default)
     {
@@ -125,6 +140,8 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Tra goi noi dung da qua kiem tra.
+    // Đọc ContentVersion theo ID qua repository và trả chuỗi Bundle đã lưu khi đã có mốc validate.
+    // Thiếu phiên bản trả lỗi không tìm thấy. Thiếu bundle hoặc mốc validate trả lỗi xung đột.
     public async Task<ServiceResult<string>> GetBundleAsync(Guid id, CancellationToken ct = default)
     {
         var version = await versions.GetByIdAsync(id, ct);
@@ -136,6 +153,8 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Tim version dung trang thai va revision.
+    // Dùng GetByIdAsync kế thừa từ GenericRepository để lấy entity được EF theo dõi.
+    // Duyệt, phát hành và rollback dùng hàm này để kiểm tra revision và trạng thái yêu cầu trước khi ghi.
     private async Task<ServiceResult<ContentVersion>> FindInStatusAsync(Guid id, long? revision,
         ContentStatus expected, CancellationToken ct)
     {
@@ -149,6 +168,9 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Doi checksum va xac minh noi dung duyet.
+    // Tải lại snapshot từ repository và đối chiếu revision, trạng thái với entity chuẩn bị ghi.
+    // Chuẩn hóa Bundle đã lưu, so SHA-256 và so nội dung với JSON dựng lại từ các bảng con hiện tại.
+    // Chạy lại validator và kiểm tra khóa ngoại trong snapshot, gom lỗi theo đường dẫn để trả cho controller.
     private async Task<ServiceError?> CheckReviewBundleAsync(ContentVersion version, CancellationToken ct)
     {
         var snapshot = await versions.GetSnapshotAsync(version.Id, ct);
@@ -172,6 +194,8 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Tim va phan trang danh sach version.
+    // Chuyển tên trạng thái hợp lệ từ query thành ContentStatus và kiểm tra phân trang.
+    // Repository lọc ContentVersions theo nhãn và trạng thái, rồi service chỉ ánh xạ metadata sang DTO.
     public async Task<ServiceResult<PagedResult<ContentVersionDto>>> SearchAsync(ContentVersionQuery query, CancellationToken ct = default)
     {
         ContentStatus? status = null;
@@ -189,6 +213,8 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Tai metadata va noi dung cua version.
+    // GetSnapshotAsync đọc metadata và các entity con cùng phiên bản từ cơ sở dữ liệu.
+    // ContentBundleBuilder dựng JSON hiện tại cho trang xem chi tiết. GetBundleAsync đọc JSON đã validate được lưu riêng.
     public async Task<ServiceResult<ContentVersionDetailsDto>> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
         var version = await versions.GetSnapshotAsync(id, ct);
@@ -197,6 +223,8 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Tao ban nhap va sao chep version nguon.
+    // Tạo ContentVersion từ metadata trong body và ID Designer. Có ParentVersionId thì tải snapshot nguồn để sao chép.
+    // AddAsync theo dõi phiên bản mới, AddContent thêm các entity đã sao chép, SaveAsync ghi cùng đợt.
     public async Task<ServiceResult<ContentVersionDto>> CreateAsync(CreateContentVersionRequest request, Guid actorId, CancellationToken ct = default)
     {
         var metadataError = CheckMetadata(request.Label, request.SchemaVersion);
@@ -224,6 +252,8 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Tinh khac biet giua hai version.
+    // Đọc chi tiết từng ID qua GetByIdAsync và dùng ContentBundleComparison để tính khác biệt trước và sau.
+    // Nếu hai ID trùng nhau thì dùng chung kết quả đọc. DTO trả cả revision của mỗi bản.
     public async Task<ServiceResult<ContentComparisonDto>> CompareAsync(Guid id, Guid targetId, CancellationToken ct = default)
     {
         if (id == Guid.Empty) return Invalid("id", "A non-empty source content version ID is required.");
@@ -240,6 +270,8 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Cap nhat metadata va xoa ket qua kiem tra cu.
+    // Đọc bản Draft đúng revision qua repository, cập nhật nhãn, changelog và schema rồi tăng revision.
+    // Xóa Bundle, BundleChecksum, ValidationErrors và ValidatedAt để phép kiểm tra sau dùng metadata mới.
     public async Task<ServiceResult<ContentVersionDto>> UpdateAsync(Guid id, UpdateContentVersionRequest request, CancellationToken ct = default)
     {
         var metadataError = CheckMetadata(request.Label, request.SchemaVersion);
@@ -262,6 +294,8 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Kiem tra noi dung va tao goi kem checksum.
+    // Đọc bản Draft và snapshot cùng revision từ repository, dựng JSON rồi kiểm tra schema và tham chiếu giữa các bản ghi.
+    // Ghi lại lỗi, thời điểm kiểm tra và revision mới. Chỉ lưu JSON chuẩn hóa và SHA-256 khi không có lỗi.
     public async Task<ServiceResult<ContentValidationResultDto>> ValidateAsync(Guid id, ValidateContentVersionRequest request, CancellationToken ct = default)
     {
         var editable = await FindEditableAsync(id, request.Revision, ct);
@@ -284,6 +318,7 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Kiem tra ban nhap va revision truoc khi ghi.
+    // Tải entity qua GetByIdAsync để sửa hoặc validate. Chỉ trạng thái Draft và revision khớp mới đi tiếp.
     private async Task<ServiceResult<ContentVersion>> FindEditableAsync(Guid id, long? revision, CancellationToken ct)
     {
         if (revision == null || revision < 0) return Invalid("Revision", "Revision is required and cannot be negative.");
@@ -296,6 +331,8 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Luu tru ban nhap cua chinh tac gia.
+    // Chỉ tác giả được lưu trữ bản Draft đúng revision. ID người gọi đến từ controller.
+    // Ghi Archived, thời điểm lưu trữ và revision mới trên ContentVersion. Các bản ghi nội dung vẫn được giữ.
     public async Task<ServiceResult<bool>> DeleteAsync(Guid id, DeleteContentVersionRequest request, Guid actorId, CancellationToken ct = default)
     {
         var editable = await FindEditableAsync(id, request.Revision, ct);
@@ -312,6 +349,8 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Luu du lieu va tra loi khi trung lan ghi.
+    // Gọi SaveChangesAsync của repository dùng chung DbContext để ghi các entity đang được theo dõi.
+    // EF dùng Revision làm concurrency token. Nếu ghi xung đột, service trả lỗi CONTENT_VERSION_CHANGED.
     private async Task<ServiceError?> SaveAsync(CancellationToken ct)
     {
         try { await versions.SaveChangesAsync(ct); return null; }
@@ -319,15 +358,19 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Tao loi xung dot revision.
+    // Mã CONTENT_VERSION_CHANGED báo client tải lại revision hiện tại trước khi thử lại.
     private static ServiceError Changed() => new(ServiceErrorKind.Conflict, "CONTENT_VERSION_CHANGED",
         "The content version changed. Reload it and retry with the latest revision.");
     // Tao loi khong tim thay version.
+    // Đính kèm ID phiên bản vào thông báo CONTENT_VERSION_NOT_FOUND để controller trả HTTP 404.
     private static ServiceError Missing(Guid id) => new(ServiceErrorKind.NotFound, "CONTENT_VERSION_NOT_FOUND",
         $"ContentVersion '{id}' was not found.");
     // Tao loi kiem tra theo truong.
+    // Đưa tên trường và thông báo vào ServiceError để controller trả chi tiết theo trường với HTTP 400.
     private static ServiceError Invalid(string field, string message) => new(ServiceErrorKind.Validation,
         "VALIDATION_FAILED", "One or more validation errors occurred.", new Dictionary<string, string[]> { [field] = [message] });
     // Kiem tra ten va schema version.
+    // Dùng khi tạo hoặc sửa phiên bản. Nhãn sau khi trim phải dài 1 đến 200 ký tự và SchemaVersion phải là 1.0.
     private static ServiceError? CheckMetadata(string label, string schemaVersion)
     {
         if (string.IsNullOrWhiteSpace(label) || label.Trim().Length > 200)
@@ -337,6 +380,8 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Tim tham chieu noi dung khong hop le.
+    // Tạo tập ID từ phiên bản cùng các entity con đã tải. Kiểm tra các trường Guid tham chiếu có tồn tại trong tập này.
+    // Lỗi giữ đường dẫn đến loại entity, ID bản ghi và trường tham chiếu.
     private static IEnumerable<ContentValidationIssue> ReferenceErrors(ContentVersion version)
     {
         var rows = ContentBundleBuilder.ContentRows(version).ToArray();
@@ -350,6 +395,7 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Chuyen version sang du lieu tra ve.
+    // Ánh xạ entity sang metadata API và giải tuần tự ValidationErrors đã lưu thành danh sách lỗi.
     private static ContentVersionDto ToDto(ContentVersion v) => new(v.Id, v.VersionNo, v.Label, v.Changelog,
         v.ParentVersionId, v.Status.ToString(), v.Revision, v.SchemaVersion, v.AuthoredById,
         v.CreatedAt, v.UpdatedAt, v.ValidatedAt, v.BundleChecksum,
@@ -357,6 +403,8 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
         v.SubmittedAt, v.ReviewedById, v.ReviewedAt, v.ReviewNote, v.PublishedById, v.PublishedAt);
 
     // Sao chep ban ghi, cap ID moi va doi khoa ngoai.
+    // Duyệt các entity trong snapshot nguồn, cấp GUID mới rồi ánh xạ khóa ngoại sang ID của bản đích.
+    // Sao chép giá trị và danh sách chuỗi, để timestamp của bản sao được tạo mới. Tham chiếu ngoài snapshot trả lỗi.
     private static ServiceResult<IReadOnlyList<BaseEntity>> CloneContent(ContentVersion source, ContentVersion target)
     {
         // Cap ID truoc khi sao chep tham chieu.
@@ -388,10 +436,12 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     }
 
     // Tinh SHA-256 cua noi dung da chuan hoa.
+    // Băm chuỗi JSON chuẩn hóa bằng SHA-256 trên dữ liệu UTF-8 và trả chuỗi hex chữ thường.
     private static string BundleChecksum(string canonicalBundle) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonicalBundle)));
 
     // Chuan hoa JSON de doi chieu on dinh.
+    // Sắp thuộc tính object theo tên, giữ thứ tự phần tử mảng và chuẩn hóa dạng số theo InvariantCulture để đối chiếu ổn định.
     public static string CanonicalJson(JsonNode? node) => node switch
     {
         JsonObject obj => "{" + string.Join(",", obj.OrderBy(p => p.Key, StringComparer.Ordinal)

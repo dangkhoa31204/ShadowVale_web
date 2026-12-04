@@ -11,6 +11,8 @@ using ShadowVale.DAL.Repositories.Interfaces;
 namespace ShadowVale.BLL.Services;
 
 // Tong hop telemetry va xuat CSV theo tung nguon.
+// Triển khai IAnalyticsService. IAnalyticsRepository (AnalyticsRepository) tổng hợp telemetry trong PostgreSQL.
+// IGameContentRepository (GameContentRepository) kiểm tra phiên bản và đọc sơ đồ bản đồ từ gói nội dung đã phát hành.
 public class AnalyticsService(IAnalyticsRepository analytics, IGameContentRepository content) : IAnalyticsService
 {
     private static readonly TimeSpan MaxRange = TimeSpan.FromDays(366);
@@ -18,16 +20,22 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
     private static readonly string[] DefaultHeatmapEvents = [TelemetryEventTypes.PlayerDeath, TelemetryEventTypes.PlayerSpotted];
 
     // Lay cac version tung phat hanh cho bo loc.
+    // Gọi IGameContentRepository.GetEverPublishedVersionsAsync để đọc ContentVersions có PublishedAt và Bundle.
+    // Chuyển các cột metadata thành DTO cho bộ lọc, với IsLive chỉ đúng ở trạng thái Published.
     public async Task<IReadOnlyList<AnalyticsContentVersionDto>> GetContentVersionsAsync(CancellationToken ct = default) =>
         (await content.GetEverPublishedVersionsAsync(ct))
             .Select(v => new AnalyticsContentVersionDto(v.Id, v.VersionNo, v.Label, v.PublishedAt, v.IsLive))
             .ToList();
 
     // Lay tong quan telemetry theo bo loc.
+    // Chuẩn hóa AnalyticsQuery bằng ToFilter rồi chuyển cho OverviewAsync để gom ba truy vấn tổng quan.
     public async Task<OverviewDto> GetOverviewAsync(AnalyticsQuery query, CancellationToken ct = default) =>
         await OverviewAsync(ToFilter(query), ct);
 
     // Gom su kien theo o va lay so do map.
+    // Yêu cầu mã bản đồ và ô rộng 1–50 mét. Loại sự kiện phải thuộc TelemetryEventTypes.All, mặc định là chết và bị phát hiện.
+    // IAnalyticsRepository đếm từ telemetry_events theo bản đồ của sự kiện. IGameContentRepository.GetMapNavGraphAsync
+    // đọc sơ đồ từ Bundle của bản đã chọn hoặc bản đang phát hành để vẽ nền cho heatmap.
     public async Task<HeatmapDto> GetHeatmapAsync(HeatmapQuery query, CancellationToken ct = default)
     {
         var errors = new Dictionary<string, string[]>();
@@ -50,6 +58,8 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
     }
 
     // Doc nav_graph va bo qua neu thieu hoac sai cu phap.
+    // Chuyển JSON nav_graph thành các nút X/Z cùng cờ chỗ nấp và đường thoát, rồi nối các cạnh theo chỉ số nút.
+    // Bỏ nút thiếu trường, trùng ID và cạnh tự nối. Trả null khi không có nút hợp lệ hoặc JSON sai cú pháp.
     private static HeatmapMapDto? ToMapOutline(string? navGraph)
     {
         if (string.IsNullOrWhiteSpace(navGraph)) return null;
@@ -92,6 +102,7 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
         catch (JsonException) { return null; }
 
         // Doc mot truong so trong JSON.
+        // Chỉ chấp nhận thuộc tính JSON kiểu Number chuyển được sang double. Trả false khi trường thiếu hoặc sai kiểu.
         static bool Number(JsonElement e, string name, out double value)
         {
             value = 0;
@@ -100,14 +111,18 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
     }
 
     // Lay tien do nhiem vu theo bo loc.
+    // Chuẩn hóa AnalyticsQuery rồi gọi FunnelAsync để ghép số phiên từ game_sessions với các mốc từ telemetry_events.
     public async Task<FunnelDto> GetFunnelAsync(AnalyticsQuery query, CancellationToken ct = default) =>
         await FunnelAsync(ToFilter(query), ct);
 
     // Lay thong ke vu khi theo bo loc.
+    // Chuẩn hóa bộ lọc rồi gọi WeaponsAsync để phân tích các bộ đếm trong trường stats của phiên đã kết thúc.
     public async Task<WeaponUsageDto> GetWeaponsAsync(AnalyticsQuery query, CancellationToken ct = default) =>
         await WeaponsAsync(ToFilter(query), ct);
 
     // Tinh phan bo loi choi va luot bi phat hien.
+    // Lấy tổng hợp và histogram từ IAnalyticsRepository. Kho dữ liệu tính tỷ lệ hạ gục lén theo từng phiên kết thúc.
+    // Service điền đủ 10 khoảng từ 0 đến 1 và đặt số đếm bằng 0 cho các khoảng trống.
     public async Task<PlaystyleDto> GetPlaystyleAsync(AnalyticsQuery query, CancellationToken ct = default)
     {
         var filter = ToFilter(query);
@@ -122,6 +137,8 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
     }
 
     // So sanh telemetry cua hai version.
+    // Yêu cầu hai GUID khác rỗng và dùng IGameContentRepository.VersionExistsAsync để kiểm tra chúng trong ContentVersions.
+    // Tạo hai báo cáo bằng SnapshotAsync với cùng bộ lọc, thay riêng ContentVersionId cho A và B.
     public async Task<VersionComparisonDto> CompareVersionsAsync(VersionCompareQuery query, CancellationToken ct = default)
     {
         if (query.A == Guid.Empty || query.B == Guid.Empty)
@@ -139,6 +156,8 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
     }
 
     // So sanh chi so cua cac nhom solver.
+    // Yêu cầu chọn human hoặc replay. IAnalyticsRepository đọc lượt chạm trán từ stats và lần lập kế hoạch lại từ
+    // coordination_results, rồi service ghép các chỉ số theo ID phiên bản và nhóm solver được gán cho phiên.
     public async Task<IReadOnlyList<AiComparisonRowDto>> GetAiComparisonAsync(AiComparisonQuery query, CancellationToken ct = default)
     {
         var filter = ToFilter(query, sourceRequired: true);
@@ -182,6 +201,8 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
     }
 
     // Lay do tre solver theo kich thuoc bai toan.
+    // Yêu cầu chọn human hoặc replay. IAnalyticsRepository tổng hợp coordination_results theo cấu hình thực sự chạy,
+    // số tác nhân và nhóm 20 nút. Service lấy cận dưới từ SQL và cộng 19 để tạo cận trên cho DTO.
     public async Task<IReadOnlyList<ScalabilityRowDto>> GetScalabilityAsync(AnalyticsQuery query, CancellationToken ct = default)
     {
         var rows = await analytics.GetScalabilityAsync(ToFilter(query, sourceRequired: true), ct);
@@ -190,6 +211,8 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
     }
 
     // Chon tap du lieu va chuan bi file CSV.
+    // Kiểm tra bộ lọc, tạo tên tệp có nguồn dữ liệu và giờ UTC, rồi chọn cột CSV cùng hàm đọc của IAnalyticsRepository.
+    // Hàm trả CsvExport chứa thao tác ghi. Dữ liệu chỉ được đọc khi controller gọi WriteAsync. Tên tập lạ trả lỗi 404.
     public Task<CsvExport> PrepareExportAsync(string dataset, AnalyticsQuery query, CancellationToken ct = default)
     {
         var filter = ToFilter(query);
@@ -210,6 +233,8 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
     }
 
     // Xuat su kien voi khoang ngay toi da 92 ngay.
+    // Bắt buộc cả From và To cho cửa sổ thời gian bắt đầu phiên. Nếu hợp lệ, hàm ghi đưa các dòng từ
+    // IAnalyticsRepository.ExportEventsAsync vào CsvWriter theo bộ cột CsvColumns.Events.
     private CsvExport EventsExport(AnalyticsQuery query, AnalyticsFilter filter, string stamp)
     {
         if (query.From is null || query.To is null || query.To - query.From > MaxEventExportRange)
@@ -219,10 +244,13 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
     }
 
     // Gom chi so cho mot version.
+    // Dùng bộ lọc đã gắn ID phiên bản để trả DTO chứa tổng quan, tiến độ nhiệm vụ và thống kê vũ khí của phiên bản đó.
     private async Task<VersionSnapshotDto> SnapshotAsync(AnalyticsFilter filter, CancellationToken ct) =>
         new(filter.ContentVersionId!.Value, await OverviewAsync(filter, ct), await FunnelAsync(filter, ct), await WeaponsAsync(filter, ct));
 
     // Tong hop phien, ket qua va so luong theo ngay.
+    // Gọi ba truy vấn của IAnalyticsRepository trên game_sessions để lấy tổng hợp, nhóm kết quả và nhóm ngày UTC.
+    // Tỷ trọng mỗi kết quả bằng số phiên có kết quả đó chia tổng số phiên.
     private async Task<OverviewDto> OverviewAsync(AnalyticsFilter filter, CancellationToken ct)
     {
         var summary = await analytics.GetOverviewAsync(filter, ct);
@@ -235,6 +263,8 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
     }
 
     // Dem phien bat dau, qua muc tieu va hoan thanh.
+    // IAnalyticsRepository đếm phiên khởi tạo từ game_sessions và phiên riêng biệt tại mỗi mục tiêu hoặc mốc
+    // hoàn thành từ telemetry_events. Service dùng số phiên khởi tạo làm mẫu số của các tỷ lệ.
     private async Task<FunnelDto> FunnelAsync(AnalyticsFilter filter, CancellationToken ct)
     {
         var started = await analytics.CountSessionsAsync(filter, finishedOnly: false, ct);
@@ -247,6 +277,8 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
     }
 
     // Tinh muc su dung vu khi tren phien da ket thuc.
+    // IAnalyticsRepository lấy số phiên đã kết thúc và thống kê shotsByWeapon, killsByWeapon từ game_sessions.stats.
+    // Mỗi DTO chứa tỷ lệ hạ gục trên phát bắn và tỷ lệ phiên có bắn vũ khí trên tổng phiên đã kết thúc.
     private async Task<WeaponUsageDto> WeaponsAsync(AnalyticsFilter filter, CancellationToken ct)
     {
         var finished = await analytics.CountSessionsAsync(filter, finishedOnly: true, ct);
@@ -257,9 +289,12 @@ public class AnalyticsService(IAnalyticsRepository analytics, IGameContentReposi
     }
 
     // Tinh ty le khi mau so khac 0.
+    // Trả null khi mẫu số bằng 0 để DTO có thể biểu diễn trường hợp chưa đủ dữ liệu tính tỷ lệ.
     private static double? Ratio(long part, long whole) => whole == 0 ? null : (double)part / whole;
 
     // Kiem tra va chuan hoa bo loc telemetry.
+    // Chuyển query HTTP thành bộ lọc DAL. Source mặc định là human và phải truyền rõ khi xem báo cáo solver.
+    // Kiểm tra tên enum, thứ tự From/To và giới hạn 366 ngày khi có cả hai mốc. Chuẩn giờ UTC và cắt khoảng trắng mã bản đồ.
     private static AnalyticsFilter ToFilter(AnalyticsQuery query, bool sourceRequired = false)
     {
         var errors = new Dictionary<string, string[]>();

@@ -6,10 +6,14 @@ using ShadowVale.DAL.Repositories.Interfaces;
 
 namespace ShadowVale.DAL.Repositories;
 
+// Triển khai IContentVersionRepository và kế thừa GenericRepository<ContentVersion>.
+// DbSet kế thừa trỏ đến bảng content_versions. Repository dùng ShadowValeDbContext để lấy nội dung con và lịch sử.
 public class ContentVersionRepository(ShadowValeDbContext context)
     : GenericRepository<ContentVersion>(context), IContentVersionRepository
 {
     // Tim va phan trang du lieu theo bo loc.
+    // Lọc nhãn không phân biệt hoa thường. Mặc định bỏ Archived, hoặc lọc đúng trạng thái khi có Status.
+    // Đếm số dòng sau lọc, lấy trang theo VersionNo giảm dần và chỉ truy vấn cột metadata.
     public async Task<(List<ContentVersion> Items, int Total)> SearchAsync(string? search, ContentStatus? status,
         int page, int pageSize, CancellationToken ct = default)
     {
@@ -39,6 +43,8 @@ public class ContentVersionRepository(ShadowValeDbContext context)
     }
 
     // Doc version cung cac bang con trong mot snapshot.
+    // Nạp ContentVersion cùng item, weapon, consumable, skill, loot, enemy, map, công thức chế tạo và nhiệm vụ.
+    // AsSplitQuery tách các truy vấn, giao dịch RepeatableRead giữ cùng ảnh chụp dữ liệu cho cả bản và các bảng con.
     public async Task<ContentVersion?> GetSnapshotAsync(Guid id, CancellationToken ct = default)
     {
         // Split queries must see one consistent revision across all content tables.
@@ -59,18 +65,23 @@ public class ContentVersionRepository(ShadowValeDbContext context)
     }
 
     // Them cac hang noi dung da duoc sao chep.
+    // Đưa các entity con đã sao chép vào change tracker của DbContext để ghi sau cùng phiên bản mới.
     public void AddContent(IEnumerable<BaseEntity> entities) => Context.AddRange(entities);
 
     // Chuyen ban da duyet thanh version live.
+    // Dùng GoLiveAsync để áp dụng thay đổi và ghi hành động Publish trong lịch sử.
     public Task PublishAsync(ContentVersion version, Guid actorId, string reason, DateTime publishedAt,
         CancellationToken ct = default) => GoLiveAsync(version, PublishAction.Publish, actorId, reason, publishedAt, ct);
 
     // Chuyen ban cu ve Published.
+    // Dùng GoLiveAsync với hành động Rollback để đưa phiên bản đã phát hành trước đó lên lại.
     public Task RollbackAsync(ContentVersion version, Guid actorId, string reason, DateTime publishedAt,
         CancellationToken ct = default) => GoLiveAsync(version, PublishAction.Rollback, actorId, reason, publishedAt, ct);
 
     // Cap nhat ban live va lich su trong cung giao dich.
     // Makes the version the single Published one; the version it replaces is archived in the same transaction
+    // Dùng khóa theo giao dịch của PostgreSQL để các thao tác phát hành lần lượt chạy.
+    // Lưu Archived cho bản Published hiện tại, đưa bản đích lên Published và thêm một dòng ContentPublicationHistory cùng giao dịch.
     private async Task GoLiveAsync(ContentVersion version, PublishAction action, Guid actorId, string reason,
         DateTime publishedAt, CancellationToken ct)
     {
@@ -103,6 +114,7 @@ public class ContentVersionRepository(ShadowValeDbContext context)
     }
 
     // Doc lich su phat hanh co phan trang.
+    // Truy vấn content_publication_history theo ContentVersionId nếu có, sắp mới nhất và lấy dữ liệu hiển thị từ ContentVersion và User.
     public async Task<(List<ContentPublicationHistory> Items, int Total)> SearchPublicationsAsync(
         Guid? versionId, int page, int pageSize, CancellationToken ct = default)
     {

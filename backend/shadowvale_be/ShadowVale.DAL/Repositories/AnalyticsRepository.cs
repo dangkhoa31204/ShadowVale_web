@@ -8,9 +8,13 @@ namespace ShadowVale.DAL.Repositories;
 
 // Aggregates in SQL so Postgres does the counting. Every value goes in as a parameter (see Sql);
 // only fixed fragments chosen in code (group key, finished-only) are pasted into the text.
+// Triển khai IAnalyticsRepository và dùng ShadowValeDbContext chạy SQL PostgreSQL và ánh xạ kết quả sang
+// các kiểu Row trong DAL. Các báo cáo và thao tác xuất CSV ở đây đều đọc dữ liệu.
 public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsRepository
 {
     // Lay chi so tong quan theo bo loc.
+    // Từ game_sessions, đếm tổng phiên, người chơi khác nhau và outcome InProgress.
+    // Tính trung bình và trung vị số giây giữa started_at và ended_at, bỏ qua giá trị thời lượng null.
     public async Task<OverviewRow> GetOverviewAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -27,6 +31,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Dem phien theo ket qua.
+    // Nhóm các phiên đã lọc trong game_sessions theo outcome và trả KeyCountRow cho mỗi nhóm.
     public Task<List<KeyCountRow>> GetOutcomeCountsAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -37,6 +42,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Dem phien theo ngay bat dau.
+    // Đổi started_at trong game_sessions sang ngày UTC rồi đếm theo ngày, xếp từ cũ đến mới.
     public Task<List<DayCountRow>> GetSessionsPerDayAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -47,6 +53,8 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Dem su kien trong tung o toa do.
+    // Ghép telemetry_events với phiên đã lọc, lọc theo map_code của sự kiện và danh sách loại yêu cầu.
+    // Bỏ sự kiện thiếu tọa độ hoặc player_spotted có payload.seen=false. Làm tròn tọa độ theo cạnh ô và đếm.
     public Task<List<HeatCellRow>> GetHeatmapAsync(
         AnalyticsFilter filter, string mapCode, IReadOnlyList<string> eventTypes, int cellSize, CancellationToken ct = default)
     {
@@ -69,6 +77,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Dem phien thoa bo loc.
+    // Đếm game_sessions bằng bộ lọc chung. Nếu finishedOnly thì yêu cầu ended_at có giá trị.
     public async Task<long> CountSessionsAsync(AnalyticsFilter filter, bool finishedOnly, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -80,6 +89,8 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Dem so phien qua tung muc tieu.
+    // Đọc sự kiện objective_completed từ telemetry_events rồi đếm session_id khác nhau theo map_code,
+    // payload.index và payload.objective. Chỉ nhận index là số nguyên không âm tối đa bốn chữ số.
     public Task<List<FunnelStepRow>> GetObjectiveStepsAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -101,6 +112,8 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Dem phien hoan thanh nhiem vu.
+    // Đếm session_id khác nhau từ telemetry_events có event_type mission_result và payload.result là completed.
+    // Chỉ tính các sự kiện gắn với phiên qua bộ lọc chung.
     public async Task<long> CountMissionsCompletedAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -115,6 +128,8 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Gom so lan dung, tan cong va ha guc theo vu khi.
+    // Mở từng cặp mã vũ khí và số đếm từ stats.shotsByWeapon và stats.killsByWeapon của phiên kết thúc.
+    // Gộp cả vũ khí chỉ có một loại thống kê. Số phiên dùng vũ khí dựa trên số phát bắn lớn hơn 0.
     public Task<List<WeaponRow>> GetWeaponsAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -138,6 +153,8 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Lay chi so giet len va bi phat hien.
+    // Từ stats của các phiên kết thúc, đếm phiên chưa hạ gục ai và tính trung bình, trung vị cho tỷ lệ
+    // hạ gục lén và số lần bị phát hiện. Phiên không có lượt hạ gục có stealth_ratio là null.
     public async Task<PlaystyleRow> GetPlaystyleAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -156,6 +173,8 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Dem phien theo nhom ty le giet len.
+    // Nhóm stealth_ratio tính từ stats của phiên đã kết thúc vào 10 khoảng rộng 0,1.
+    // Bỏ tỷ lệ null và đưa tỷ lệ đúng bằng 1 vào khoảng cuối.
     public Task<List<BucketRow>> GetStealthHistogramAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -172,6 +191,8 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Gom luot cham tran theo version va solver.
+    // Tách mảng stats.encounters của phiên kết thúc, nối content_versions và solver_configurations để nhóm.
+    // Số lượt chạm trán bỏ Aborted. Thời gian thoát chỉ tính cho kết quả PlayerEscaped.
     public Task<List<EncounterMetricsRow>> GetEncounterMetricsAsync(AnalyticsFilter filter, AnalyticsGroupBy groupBy, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -202,6 +223,8 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Gom do tre va diem cua luot lap ke hoach lai.
+    // Đọc coordination_results của các phiên phù hợp, nhóm theo phiên bản và solver được gán ở game_sessions.
+    // Trả số lượt lập kế hoạch lại, điểm trung bình, P50/P95/P99 độ trễ và tỷ lệ trong ngân sách hoặc dùng phương án dự phòng.
     public Task<List<ReplanMetricsRow>> GetReplanMetricsAsync(AnalyticsFilter filter, AnalyticsGroupBy groupBy, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -227,6 +250,8 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Gom do tre theo so quan va kich thuoc do thi.
+    // Nhóm coordination_results theo cấu hình lưu trên mỗi kết quả, số tác nhân và khoảng 20 nút.
+    // Trả số lần lập kế hoạch, P50/P95 độ trễ, giá trị mục tiêu trung bình và tỷ lệ trong ngân sách.
     public Task<List<ScalabilityRow>> GetScalabilityAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -247,6 +272,8 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Doc tung dong phien cho file CSV.
+    // Đọc từng game_sessions sau lọc, nối nhãn phiên bản và mã solver. Thời lượng và các bộ đếm trong stats
+    // được chiếu thành cột CSV, sắp theo thời gian bắt đầu rồi ID.
     public IAsyncEnumerable<SessionExportRow> ExportSessionsAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -269,6 +296,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Doc tung dong su kien cho file CSV.
+    // Luồng mỗi dòng telemetry_events thuộc phiên phù hợp. Trả mã, tọa độ, thời điểm và payload dạng JSON chữ.
     public IAsyncEnumerable<EventExportRow> ExportEventsAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -282,6 +310,8 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Doc tung dong cham tran cho file CSV.
+    // Luồng mỗi phần tử stats.encounters từ game_sessions đã kết thúc, kèm mã và họ solver được gán.
+    // Cột xuất gồm mốc thời gian, kết quả, số tác nhân, số lần lập kế hoạch lại và điểm phối hợp.
     public IAsyncEnumerable<EncounterExportRow> ExportEncountersAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -303,6 +333,8 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Doc tung dong ket qua solver cho file CSV.
+    // Luồng từng dòng coordination_results của phiên phù hợp và kèm cả mã solver chạy và mã solver được gán.
+    // Các cột ghi kích thước bài toán, độ trễ, chỉ số và cờ phương án dự phòng.
     public IAsyncEnumerable<ResultExportRow> ExportResultsAsync(AnalyticsFilter filter, CancellationToken ct = default)
     {
         var sql = new Sql();
@@ -321,6 +353,8 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Stats counters per finished session; stealth ratio is null when the session had no kill
+    // CTE dùng chung đọc takedowns, weaponKills và timesDetected từ stats trong game_sessions.
+    // Tỷ lệ lén bằng takedowns chia tổng hạ gục. nullif tránh phép chia khi tổng bằng 0.
     private const string Playstyle = """
         playstyle AS (
             SELECT coalesce((stats ->> 'takedowns')::int, 0) AS takedowns,
@@ -332,6 +366,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
         """;
 
     // Chon cot nhom solver theo che do so sanh.
+    // Chế độ Family nhóm và đặt nhãn bằng solver_configurations.family. Configuration dùng ID làm khóa và code làm nhãn.
     private static (string Key, string Label) GroupColumns(AnalyticsGroupBy groupBy) => groupBy switch
     {
         AnalyticsGroupBy.Family => ("sc.family", "sc.family"),
@@ -340,6 +375,8 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
 
     // Tao truy van nen loc phien cho cac bao cao.
     // CTE "sessions": the filtered sessions every query starts from. A null filter value means "no filter".
+    // Dựng CTE trên shadowvale.game_sessions. Lọc bắt buộc theo source và lọc thêm theo phiên bản, map,
+    // started_at, cấu hình hoặc họ solver khi bộ lọc có giá trị. finishedOnly yêu cầu ended_at có giá trị.
     private static string Sessions(Sql sql, AnalyticsFilter filter, bool finishedOnly = false)
     {
         var contentVersion = sql.Add(filter.ContentVersionId);
@@ -364,9 +401,11 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Tao truy van EF tu SQL da gan tham so.
+    // Chuyển FormattableString thành IQueryable của EF Core để các hàm gọi thực thi qua ToListAsync.
     private IQueryable<T> Query<T>(Sql sql, string text) => context.Database.SqlQuery<T>(sql.Build(text));
 
     // Doc dan cac dong ket qua tu co so du lieu.
+    // Duyệt kết quả truy vấn EF Core dưới dạng IAsyncEnumerable và chuyển tiếp token hủy trong khi xuất CSV.
     private async IAsyncEnumerable<T> Stream<T>(Sql sql, string text, [EnumeratorCancellation] CancellationToken ct)
     {
         await foreach (var row in context.Database.SqlQuery<T>(sql.Build(text)).AsAsyncEnumerable().WithCancellation(ct))
@@ -379,6 +418,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
         private readonly List<object?> _values = [];
 
         // Them tham so SQL va tra vi tri dai dien.
+        // Lưu giá trị vào danh sách và trả chỗ giữ tham số theo thứ tự để EF gắn giá trị khi chạy truy vấn.
         public string Add(object? value)
         {
             _values.Add(value);
@@ -386,6 +426,7 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
         }
 
         // Tao SQL co tham so cho truy van EF.
+        // Ghép mẫu SQL và các giá trị đã thu thập thành FormattableString để EF Core tham số hóa.
         public FormattableString Build(string text) => FormattableStringFactory.Create(text, _values.ToArray());
     }
 }

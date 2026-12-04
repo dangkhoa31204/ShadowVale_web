@@ -9,6 +9,8 @@ using ShadowVale.DAL.Repositories.Interfaces;
 
 namespace ShadowVale.BLL.Services;
 
+// Triển khai IAuthService. IUserRepository đọc/ghi users, IRefreshTokenRepository quản lý bản ghi phiên trong refresh_tokens,
+// và ITokenService tạo hoặc băm token trong bộ nhớ. Hai repository dùng chung DbContext trong phạm vi request.
 public class AuthService(
     IUserRepository users,
     IRefreshTokenRepository refreshTokens,
@@ -16,14 +18,15 @@ public class AuthService(
     ITokenService tokenService,
     TimeProvider time) : IAuthService
 {
-    // Same message for unknown user and wrong password, so the API does not reveal which usernames exist
+    // Dùng chung thông báo cho refresh token không tìm thấy, đã bị thu hồi, hết hạn hoặc thuộc tài khoản bị vô hiệu hóa.
     private const string InvalidRefreshToken = "Invalid or expired refresh token.";
 
-    // Kiem tra phien con han va chua bi thu hoi.
+    // Middleware JWT truyền claim sid và sub. IRefreshTokenRepository xác minh phiên thuộc tài khoản đó, còn hạn và chưa bị thu hồi.
     public Task<bool> IsSessionActiveAsync(Guid sessionId, Guid userId, CancellationToken ct = default) =>
         refreshTokens.IsSessionActiveAsync(sessionId, userId, Now, ct);
 
-    // Xac minh mat khau va phat hanh token.
+    // Chuẩn hóa username/email rồi tìm User qua IUserRepository. Đối chiếu hash và kiểm tra IsActive.
+    // Khi hợp lệ, cập nhật LastLoginAt, nâng cấp hash nếu cần và gọi IssueTokensAsync để lưu phiên.
     public async Task<LoginResult> LoginAsync(LoginRequest request, CancellationToken ct = default)
     {
         var user = await users.GetByUsernameOrEmailAsync(UserMappings.NormalizeIdentifier(request.UsernameOrEmail), ct);
@@ -44,7 +47,8 @@ public class AuthService(
         return new(await IssueTokensAsync(user, ct));
     }
 
-    // Xoay refresh token va cap access token moi.
+    // Băm token nhận từ client rồi tra refresh_tokens kèm User. Token hợp lệ được đánh dấu thu hồi trước khi tạo cặp mới.
+    // Nếu token đã bị thu hồi được gửi lại, IRefreshTokenRepository thu hồi các phiên còn lại của tài khoản.
     public async Task<AuthResponse> RefreshAsync(string refreshToken, CancellationToken ct = default)
     {
         var stored = await refreshTokens.GetByHashWithUserAsync(tokenService.HashRefreshToken(refreshToken), ct)
@@ -66,7 +70,7 @@ public class AuthService(
         return await IssueTokensAsync(stored.User, ct);
     }
 
-    // Thu hoi refresh token cua phien.
+    // Tra phiên theo hash rồi đặt RevokedAt và lưu qua IRefreshTokenRepository nếu phiên tồn tại và chưa bị thu hồi.
     public async Task LogoutAsync(string refreshToken, CancellationToken ct = default)
     {
         var stored = await refreshTokens.GetByHashWithUserAsync(tokenService.HashRefreshToken(refreshToken), ct);
@@ -79,14 +83,15 @@ public class AuthService(
         await refreshTokens.SaveChangesAsync(ct);
     }
 
-    // Lay thong tin nguoi dung dang dang nhap.
+    // Dùng IUserRepository lấy User theo ID từ JWT, trả UserDto hoặc báo không tìm thấy.
     public async Task<UserDto> GetCurrentUserAsync(Guid userId, CancellationToken ct = default)
     {
         var user = await users.GetByIdAsync(userId, ct) ?? throw new NotFoundException(nameof(User), userId);
         return user.ToDto();
     }
 
-    // Cap nhat mat khau va thu hoi phien cu.
+    // Đọc User từ users, kiểm tra mật khẩu hiện tại rồi lưu hash mới bằng IUserRepository.
+    // Sau khi lưu, IRefreshTokenRepository đánh dấu thu hồi toàn bộ phiên của tài khoản.
     public async Task ChangePasswordAsync(Guid userId, ChangePasswordRequest request, CancellationToken ct = default)
     {
         var user = await users.GetByIdAsync(userId, ct) ?? throw new NotFoundException(nameof(User), userId);
@@ -97,13 +102,14 @@ public class AuthService(
         user.PasswordHash = passwordHasher.HashPassword(user, request.NewPassword);
         await users.SaveChangesAsync(ct);
 
-        // Sign out every other device
         await refreshTokens.RevokeAllForUserAsync(user.Id, Now, ct);
     }
 
+    // Lấy giờ UTC từ TimeProvider dùng khi kiểm tra hạn và ghi thời điểm đăng nhập hoặc thu hồi.
     private DateTime Now => time.GetUtcNow().UtcDateTime;
 
-    // Tao va luu cap token cho phien.
+    // ITokenService tạo refresh token ngẫu nhiên và ký access JWT gắn với ID phiên mới.
+    // Lưu bản băm, hạn dùng và UserId qua IRefreshTokenRepository, sau đó trả cặp token gốc cho client.
     private async Task<AuthResponse> IssueTokensAsync(User user, CancellationToken ct)
     {
         var (refreshToken, refreshHash, refreshExpiresAt) = tokenService.CreateRefreshToken();

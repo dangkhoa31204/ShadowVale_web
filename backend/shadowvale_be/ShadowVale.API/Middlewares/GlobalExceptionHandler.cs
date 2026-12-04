@@ -11,7 +11,8 @@ public sealed class GlobalExceptionHandler(
 {
     private const int ClientClosedRequest = 499;
 
-    // Chuyen exception thanh phan hoi chuan.
+    // Nhận lỗi chưa được xử lý từ controller/service và ánh xạ lỗi nghiệp vụ thành 400, 401, 403, 404 hoặc 409.
+    // ApiProblems viết JSON phản hồi. Trường hợp client ngắt kết nối được gán mã 499.
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         // Client disconnected mid-request: nobody is listening, so don't log it as a server error

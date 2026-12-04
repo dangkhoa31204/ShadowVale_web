@@ -3,6 +3,7 @@ using ShadowVale.BLL.DTOs.Users;
 
 namespace ShadowVale.BLL.Interfaces;
 
+// Hợp đồng dùng bởi AuthController để đăng nhập, đổi token và đổi mật khẩu, và bởi JWT middleware để kiểm tra phiên còn hiệu lực.
 public interface IAuthService
 {
     Task<bool> IsSessionActiveAsync(Guid sessionId, Guid userId, CancellationToken ct = default);

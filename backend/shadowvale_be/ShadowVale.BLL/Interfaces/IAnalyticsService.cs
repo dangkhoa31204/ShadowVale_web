@@ -2,6 +2,8 @@ using ShadowVale.BLL.DTOs.Analytics;
 
 namespace ShadowVale.BLL.Interfaces;
 
+// Hợp đồng AnalyticsController gọi qua DI, do AnalyticsService triển khai. Các hàm báo cáo trả DTO,
+// PrepareExportAsync trả tên tệp và hàm ghi để controller truyền luồng phản hồi vào sau khi kiểm tra.
 public interface IAnalyticsService
 {
     Task<IReadOnlyList<AnalyticsContentVersionDto>> GetContentVersionsAsync(CancellationToken ct = default);

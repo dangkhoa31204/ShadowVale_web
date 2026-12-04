@@ -2,6 +2,7 @@ using ShadowVale.DAL.Entities;
 
 namespace ShadowVale.DAL.Repositories.Interfaces;
 
+// Mở rộng IGenericRepository<User> bằng truy vấn tài khoản, phân trang và phạm vi giao dịch dùng khi lưu quyền hoặc mật khẩu.
 public interface IUserRepository : IGenericRepository<User>
 {
     Task ExecuteInTransactionAsync(Func<Task> operation, CancellationToken ct = default);

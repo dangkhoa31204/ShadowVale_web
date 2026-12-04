@@ -10,6 +10,7 @@ using ShadowVale.DAL.Entities;
 
 namespace ShadowVale.BLL.Services;
 
+// Triển khai ITokenService, lấy cấu hình và thời hạn từ JwtOptions, thời gian từ TimeProvider. Các thao tác tạo token chạy trong bộ nhớ.
 public class TokenService(IOptions<JwtOptions> options, TimeProvider time) : ITokenService
 {
     // Claim names the API's JwtBearer setup reads back (NameClaimType / RoleClaimType)
@@ -19,7 +20,8 @@ public class TokenService(IOptions<JwtOptions> options, TimeProvider time) : ITo
     private readonly JwtOptions _options = options.Value;
     private readonly JsonWebTokenHandler _handler = new();
 
-    // Tao access token co claim va thoi han.
+    // Ký access JWT từ User đã đọc ở service, gồm claim sub, role và sid nếu có ID phiên.
+    // Dùng khóa và cấu hình issuer/audience của JwtOptions, rồi trả token kèm thời điểm hết hạn UTC.
     public (string Token, DateTime ExpiresAt) CreateAccessToken(User user, Guid? sessionId = null)
     {
         var now = time.GetUtcNow().UtcDateTime;
@@ -49,7 +51,7 @@ public class TokenService(IOptions<JwtOptions> options, TimeProvider time) : ITo
         return (_handler.CreateToken(descriptor), expiresAt);
     }
 
-    // Tao refresh token ngau nhien.
+    // Sinh 64 byte ngẫu nhiên và mã hóa Base64Url. Trả token gốc cho client, hash để lưu và thời điểm hết hạn từ JwtOptions.
     public (string Token, string TokenHash, DateTime ExpiresAt) CreateRefreshToken()
     {
         var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(64));
@@ -57,7 +59,7 @@ public class TokenService(IOptions<JwtOptions> options, TimeProvider time) : ITo
         return (token, HashRefreshToken(token), expiresAt);
     }
 
-    // Bam refresh token truoc khi luu.
+    // Băm token thành chuỗi hex SHA-256 để AuthService lưu hoặc tra cứu bản ghi refresh_tokens.
     // Plain SHA-256 is enough here: the token is 512 random bits, so there is nothing to brute-force
     public string HashRefreshToken(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
