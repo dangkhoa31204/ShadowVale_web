@@ -92,11 +92,11 @@ public static class SolverParamsValidator
 
     private const double MaxWeight = 1_000;
 
-    // Lay tham so hop le theo thuat toan.
+    // Trả danh sách tên tham số từ ParamSpecs của thuật toán.
     public static IReadOnlyCollection<string> AllowedParams(SolverAlgorithm algorithm) => ParamSpecs[algorithm].Keys;
 
-    // Kiem tra du lieu theo cac quy tac.
-    // Returns the canonical JSON to store; throws ValidationException listing every problem
+    // Kiểm tra Params theo ParamSpecs và điền QuboWeights từ các trọng số mặc định nếu request thiếu khóa.
+    // Gom lỗi theo trường. Nếu hợp lệ, trả hai chuỗi JSON đã chuẩn hóa để service lưu vào solver_configurations.
     public static (string ParamsJson, string QuboWeightsJson) Validate(
         SolverAlgorithm algorithm,
         IReadOnlyDictionary<string, JsonElement>? parameters,
@@ -147,8 +147,7 @@ public static class SolverParamsValidator
         return (JsonSerializer.Serialize(cleanParams), JsonSerializer.Serialize(cleanWeights));
     }
 
-    // Doc trong so tu cau hinh solver.
-    // Weights as stored (jsonb text, any key order) -> comparable dictionary
+    // Đọc JSON trọng số đã lưu, ghép với giá trị mặc định và sắp xếp theo khóa để so sánh các cấu hình.
     public static SortedDictionary<string, double> ParseWeights(string json)
     {
         var weights = new SortedDictionary<string, double>(DefaultQuboWeights.ToDictionary(), StringComparer.Ordinal);
@@ -161,10 +160,10 @@ public static class SolverParamsValidator
         return weights;
     }
 
-    // Kiem tra hai cau hinh co cung trong so.
+    // So sánh hai tập trọng số đã chuẩn hóa theo khóa và giá trị, phục vụ kiểm tra thay đổi cấu hình và điều kiện A/B.
     public static bool SameWeights(string a, string b) => ParseWeights(a).SequenceEqual(ParseWeights(b));
 
-    // Kiem tra tham so solver theo quy tac.
+    // Kiểm tra kiểu JSON, khoảng số hoặc tập chuỗi cho phép của một giá trị. Trả giá trị hợp lệ hoặc thông báo lỗi.
     private static (object? Value, string? Error) Check(JsonElement value, Spec spec)
     {
         switch (spec.Kind)

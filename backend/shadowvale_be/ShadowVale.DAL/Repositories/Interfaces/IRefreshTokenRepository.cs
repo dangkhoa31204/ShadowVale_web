@@ -2,6 +2,7 @@ using ShadowVale.DAL.Entities;
 
 namespace ShadowVale.DAL.Repositories.Interfaces;
 
+// Mở rộng IGenericRepository<RefreshToken> bằng truy vấn xác thực phiên và cập nhật thu hồi trực tiếp.
 public interface IRefreshTokenRepository : IGenericRepository<RefreshToken>
 {
     Task<bool> IsSessionActiveAsync(Guid sessionId, Guid userId, DateTime now, CancellationToken ct = default);

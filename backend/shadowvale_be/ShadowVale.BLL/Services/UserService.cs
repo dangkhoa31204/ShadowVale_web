@@ -11,21 +11,24 @@ using ShadowVale.DAL.Repositories.Interfaces;
 
 namespace ShadowVale.BLL.Services;
 
-// Admin-only account management. There is no public sign-up: Designers and Analysts are created here.
+// Triển khai IUserService. Các thao tác quản lý tài khoản phục vụ API dành cho Admin, gồm cả việc cấp tài khoản Designer và Analyst.
+// IUserRepository đọc/ghi users. IRefreshTokenRepository cập nhật refresh_tokens khi quyền hoặc mật khẩu thay đổi.
 public class UserService(
     IUserRepository users,
     IRefreshTokenRepository refreshTokens,
     IPasswordHasher<User> passwordHasher,
     TimeProvider time) : IUserService
 {
-    // Kiem tra tai khoan co duoc truy cap.
+    // Middleware JWT đối chiếu ID và vai trò trong token với users qua IUserRepository.
+    // Chỉ chấp nhận nếu tài khoản còn hoạt động và vai trò trong DB trùng với claim.
     public async Task<bool> IsAccessAllowedAsync(Guid userId, string role, CancellationToken ct = default)
     {
         var user = await users.GetByIdAsync(userId, ct);
         return user is { IsActive: true } && user.Role.ToString() == role;
     }
 
-    // Tim va phan trang danh sach nguoi dung.
+    // Kiểm tra Page từ 1 đến 1.000.000 và PageSize từ 1 đến 100, rồi chuyển bộ lọc vai trò sang UserRole.
+    // IUserRepository.SearchAsync lọc và phân trang trong DB. Hàm ánh xạ các User thành UserDto và giữ tổng số bản ghi.
     public async Task<PagedResult<UserDto>> GetUsersAsync(UserQuery query, CancellationToken ct = default)
     {
         if (query.Page is < 1 or > 1000000 || query.PageSize is < 1 or > 100)
@@ -36,11 +39,12 @@ public class UserService(
         return new PagedResult<UserDto>(items.Select(u => u.ToDto()).ToList(), query.Page, query.PageSize, total);
     }
 
-    // Tim tai khoan theo ID.
+    // Đọc tài khoản bằng FindAsync, rồi ánh xạ sang UserDto chỉ gồm các trường dùng trong API.
     public async Task<UserDto> GetByIdAsync(Guid id, CancellationToken ct = default) =>
         (await FindAsync(id, ct)).ToDto();
 
-    // Kiem tra va tao tai khoan.
+    // Chuẩn hóa username/email, kiểm tra vai trò và trùng định danh trong users.
+    // Băm mật khẩu bằng IPasswordHasher<User>, thêm bản ghi qua IUserRepository, lưu và trả UserDto.
     public async Task<UserDto> CreateAsync(CreateUserRequest request, CancellationToken ct = default)
     {
         var role = UserMappings.ParseRole(request.Role);
@@ -66,7 +70,8 @@ public class UserService(
         return user.ToDto();
     }
 
-    // Kiem tra va cap nhat tai khoan.
+    // Đọc tài khoản đích qua IUserRepository, yêu cầu IsActive và kiểm tra email chưa thuộc tài khoản khác.
+    // Nếu đổi vai trò hoặc trạng thái, lưu User và đánh dấu thu hồi các refresh token trong cùng giao dịch.
     public async Task<UserDto> UpdateAsync(Guid id, UpdateUserRequest request, Guid currentUserId, CancellationToken ct = default)
     {
         if (request.IsActive is null)
@@ -75,7 +80,7 @@ public class UserService(
         var role = UserMappings.ParseRole(request.Role);
         var email = UserMappings.NormalizeIdentifier(request.Email);
 
-        // Stops the last admin from locking everyone out of user management
+        // Bảo vệ tài khoản Admin đang thao tác khỏi việc tự hạ vai trò hoặc tự vô hiệu hóa.
         if (id == currentUserId && (role != UserRole.Admin || !request.IsActive.Value))
             throw new ConflictException("You cannot remove your own Admin role or deactivate your own account.");
 
@@ -100,7 +105,7 @@ public class UserService(
         return user.ToDto();
     }
 
-    // Doi mat khau va thu hoi phien cua tai khoan.
+    // Đọc tài khoản đích từ users, băm mật khẩu mới rồi lưu hash và thu hồi mọi phiên của tài khoản trong cùng giao dịch.
     public async Task ResetPasswordAsync(Guid id, ResetPasswordRequest request, CancellationToken ct = default)
     {
         var user = await FindAsync(id, ct);
@@ -113,7 +118,7 @@ public class UserService(
         }, ct);
     }
 
-    // Luu thay doi va xu ly loi ghi.
+    // Ghi các thay đổi qua IUserRepository.SaveChangesAsync. Chuyển lỗi chỉ mục duy nhất của username/email từ PostgreSQL thành lỗi xung đột.
     private async Task SaveAsync(CancellationToken ct)
     {
         try { await users.SaveChangesAsync(ct); }
@@ -124,7 +129,7 @@ public class UserService(
         }
     }
 
-    // Tim ban ghi theo ID va pham vi yeu cau.
+    // Tra hàng User theo ID qua IUserRepository.GetByIdAsync. Báo NotFoundException nếu bảng users không có tài khoản tương ứng.
     private async Task<User> FindAsync(Guid id, CancellationToken ct) =>
         await users.GetByIdAsync(id, ct) ?? throw new NotFoundException(nameof(User), id);
 }

@@ -8,6 +8,7 @@ public sealed record SolverConfigurationUsage(SolverConfiguration Configuration,
     public bool IsUsed => SessionCount > 0 || ResultCount > 0;
 }
 
+// Mở rộng IGenericRepository<SolverConfiguration> bằng truy vấn cấu hình và đếm tham chiếu từ phiên chơi, kết quả điều phối.
 public interface ISolverConfigurationRepository : IGenericRepository<SolverConfiguration>
 {
     Task<List<SolverConfigurationUsage>> SearchAsync(

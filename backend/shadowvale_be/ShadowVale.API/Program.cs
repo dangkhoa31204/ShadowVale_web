@@ -42,6 +42,7 @@ if (generatingOpenApi)
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Missing ConnectionStrings:Default (see backend README).");
 
+// AddBll đăng ký service cho các controller quản trị, đồng thời gọi AddDal để gắn repository với PostgreSQL.
 builder.Services.AddBll(connectionString);
 
 // Fails at startup with a clear message if Jwt:Key is missing or shorter than 32 characters
@@ -49,6 +50,7 @@ builder.Services.AddOptions<JwtOptions>()
     .BindConfiguration(JwtOptions.SectionName)
     .ValidateDataAnnotations()
     .ValidateOnStart();
+// Gắn nhóm cấu hình SeedAdmin vào SeedAdminOptions để AdminSeeder đọc khi khởi động.
 builder.Services.AddOptions<SeedAdminOptions>()
     .BindConfiguration(SeedAdminOptions.SectionName);
 builder.Services.AddOptions<GameOptions>()
@@ -94,6 +96,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 {
     options.Events = new JwtBearerEvents
     {
+        // Sau khi JWT hợp lệ, đối chiếu sub/role với tài khoản qua IUserService và sid với phiên qua IAuthService.
+        // Mỗi request dùng trạng thái hiện tại trong DB để phát hiện tài khoản đổi quyền, bị vô hiệu hóa hoặc phiên bị thu hồi.
         OnTokenValidated = async context =>
         {
             var subject = context.Principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
@@ -201,7 +205,7 @@ app.MapHealthChecks("/health");
 
 await app.RunAsync();
 
-// Chay cac seed duoc bat trong cau hinh.
+// Tạo scope DI riêng để giải quyết seeder và DbContext. Ghi log nếu seeder lỗi để API vẫn tiếp tục khởi động.
 static async Task RunSeederAsync<TSeeder>(WebApplication app, string what, Func<TSeeder, CancellationToken, Task> seed) where TSeeder : notnull
 {
     try
@@ -215,7 +219,7 @@ static async Task RunSeederAsync<TSeeder>(WebApplication app, string what, Func<
     }
 }
 
-// Dat gioi han request theo IP.
+// Dùng IP đã được middleware cập nhật và cấu hình RateLimits để cấp lượt gửi request theo từng cửa sổ thời gian.
 static void AddPerIpPolicy(RateLimiterOptions options, string policyName, Func<RateLimitOptions, RateLimitOptions.FixedWindow> select) =>
     options.AddPolicy(policyName, httpContext =>
     {

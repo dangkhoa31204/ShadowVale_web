@@ -10,7 +10,7 @@ namespace ShadowVale.BLL;
 
 public static class DependencyInjection
 {
-    // Dang ky service va validator nghiep vu.
+    // Đăng ký interface và lớp triển khai để API nhận service qua dependency injection. Service scoped dùng lại repository trong cùng request.
     // API only calls this; BLL wires up DAL so the API never touches the data layer directly.
     // Options (JwtOptions, SeedAdminOptions) are bound by the API, which owns configuration.
     public static IServiceCollection AddBll(this IServiceCollection services, string connectionString)

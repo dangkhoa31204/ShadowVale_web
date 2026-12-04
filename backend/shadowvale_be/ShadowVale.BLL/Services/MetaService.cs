@@ -4,10 +4,10 @@ using ShadowVale.DAL.Entities;
 
 namespace ShadowVale.BLL.Services;
 
-// Allowed values for dropdowns and filters, read from the enums so the frontend never hard-codes them
+// Triển khai IMetaService. Nguồn dữ liệu là các kiểu enum đã khai báo trong Entities, được đọc trong bộ nhớ.
 public class MetaService : IMetaService
 {
-    // Tra cac nhom gia tri de web tao lua chon.
+    // Gom tên enum về solver, phiên chơi và nội dung thành EnumsDto. SessionSource được trả ở dạng chữ thường.
     public EnumsDto GetEnums() => new(
         Enum.GetNames<SolverAlgorithm>(),
         Enum.GetNames<SolverFamily>(),

@@ -7,9 +7,11 @@ using ShadowVale.DAL.Repositories.Interfaces;
 
 namespace ShadowVale.BLL.Services.Content;
 
+// Triển khai IEnemyTypeService. Dùng IContentRepository để truy xuất EnemyType và mã vũ khí, bảng loot trong cùng ContentVersion.
 public class EnemyTypeService(IContentRepository content, ContentEditor editor) : IEnemyTypeService
 {
     // Doc danh sach loai dich.
+    // Xác nhận phiên bản tồn tại, nạp bảng tra vũ khí và bảng loot, rồi chuyển danh sách EnemyType của phiên bản sang DTO.
     public async Task<IReadOnlyList<EnemyTypeDto>> GetAllAsync(Guid versionId, CancellationToken ct = default)
     {
         await editor.EnsureVersionExistsAsync(versionId, ct);
@@ -18,6 +20,7 @@ public class EnemyTypeService(IContentRepository content, ContentEditor editor) 
     }
 
     // Tim loai dich theo ID.
+    // Tìm EnemyType theo id và versionId. Bổ sung mã Item vũ khí và mã LootTable từ bảng tra của phiên bản khi dựng DTO.
     public async Task<EnemyTypeDto> GetByIdAsync(Guid versionId, Guid id, CancellationToken ct = default)
     {
         var enemy = await FindAsync(versionId, id, ct);
@@ -26,6 +29,7 @@ public class EnemyTypeService(IContentRepository content, ContentEditor editor) 
     }
 
     // Kiem tra va tao loai dich.
+    // Mở phiên bản cho phép chỉnh sửa, kiểm tra code loại địch bằng CodesAsync<EnemyType> và lưu thông số cùng các tham chiếu từ request.
     public async Task<EnemyTypeDto> CreateAsync(Guid versionId, CreateEnemyTypeRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -41,6 +45,7 @@ public class EnemyTypeService(IContentRepository content, ContentEditor editor) 
     }
 
     // Kiem tra va cap nhat loai dich.
+    // Đọc EnemyType được EF theo dõi và các bảng tra hiện tại. Áp dụng thông số, vũ khí, bảng loot mới rồi lưu.
     public async Task<EnemyTypeDto> UpdateAsync(Guid versionId, Guid id, SaveEnemyTypeRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -53,6 +58,7 @@ public class EnemyTypeService(IContentRepository content, ContentEditor editor) 
     }
 
     // Kiem tra va xoa loai dich.
+    // Dùng ReferencesToEnemyTypeAsync để kiểm tra EnemyPlacement còn dùng loại địch. Chỉ đánh dấu xóa và lưu khi không có tham chiếu.
     public async Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -65,6 +71,7 @@ public class EnemyTypeService(IContentRepository content, ContentEditor editor) 
 
     // Nap tham chieu can thiet de doc noi dung.
     // weapon row id -> code of its item; loot table id -> code
+    // Đọc Item cùng entity Weapon qua ListAsync<Item> để lập bảng tra Weapon.Id sang Item.Code. Lấy bảng tra LootTable qua CodesAsync<LootTable>.
     private async Task<(Dictionary<Guid, string> Weapons, Dictionary<Guid, string> LootTables)> LookupsAsync(Guid versionId, CancellationToken ct)
     {
         var items = await content.ListAsync<Item>(versionId, ct);
@@ -73,6 +80,7 @@ public class EnemyTypeService(IContentRepository content, ContentEditor editor) 
     }
 
     // Ap dung gia tri request vao ban ghi dang sua.
+    // Gán các thông số địch từ request và lưu FsmParams dưới dạng JSON object. Mã vũ khí và bảng loot tùy chọn được đổi thành khóa ngoại cùng phiên bản.
     private static void Apply(EnemyType enemy, SaveEnemyTypeRequest request, Dictionary<Guid, string> weapons, Dictionary<Guid, string> lootTables)
     {
         enemy.Name = request.Name.Trim();
@@ -94,19 +102,23 @@ public class EnemyTypeService(IContentRepository content, ContentEditor editor) 
     }
 
     // Tim ban ghi theo ID va pham vi yeu cau.
+    // Tìm bản ghi qua IContentRepository với cả id và versionId. Không tìm thấy thì ném NotFoundException.
     private async Task<EnemyType> FindAsync(Guid versionId, Guid id, CancellationToken ct) =>
         await content.FindAsync<EnemyType>(versionId, id, ct) ?? throw new NotFoundException("Enemy type", id);
 
     // Chuyen ban ghi sang du lieu tra ve.
+    // Chuyển thông số entity sang DTO, đổi WeaponId và LootTableId thành code, rồi parse JSON FsmParams.
     private static EnemyTypeDto ToDto(EnemyType e, Dictionary<Guid, string> weapons, Dictionary<Guid, string> lootTables) => new(
         e.Id, e.Code, e.Name, e.Archetype, e.IsBoss, e.MaxHp, e.MoveSpeed, e.VisionRange, e.VisionAngleDegrees, e.HearingRange,
         e.Accuracy, ContentReferences.CodeOf(weapons, e.WeaponId), ContentReferences.CodeOf(lootTables, e.LootTableId),
         ContentJson.ToElement(e.FsmParams), e.UpdatedAt);
 }
 
+// Triển khai IMapService. IContentRepository đọc Map cùng EnemyPlacement và MapLootTable, đồng thời cung cấp mã EnemyType và LootTable.
 public class MapService(IContentRepository content, ContentEditor editor) : IMapService
 {
     // Doc danh sach map.
+    // Kiểm tra phiên bản rồi đọc các Map theo versionId, sắp theo SortOrder và Code. MapSummaryDto chứa số vị trí địch và số liên kết bảng loot.
     public async Task<IReadOnlyList<MapSummaryDto>> GetAllAsync(Guid versionId, CancellationToken ct = default)
     {
         await editor.EnsureVersionExistsAsync(versionId, ct);
@@ -117,10 +129,12 @@ public class MapService(IContentRepository content, ContentEditor editor) : IMap
     }
 
     // Tim map theo ID.
+    // Tìm Map kèm vị trí địch và liên kết loot. Tra code của EnemyType và LootTable cùng phiên bản để dựng MapDto đầy đủ.
     public async Task<MapDto> GetByIdAsync(Guid versionId, Guid id, CancellationToken ct = default) =>
         ToDto(await FindAsync(versionId, id, ct), await content.CodesAsync<EnemyType>(versionId, ct), await content.CodesAsync<LootTable>(versionId, ct));
 
     // Kiem tra va tao map.
+    // Đọc các Map cùng phiên bản qua ListAsync<Map> để kiểm tra code và Safe Camp. Tạo Map và các bản ghi vị trí địch, bảng loot từ request rồi lưu.
     public async Task<MapDto> CreateAsync(Guid versionId, CreateMapRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -139,6 +153,7 @@ public class MapService(IContentRepository content, ContentEditor editor) : IMap
     }
 
     // Kiem tra va cap nhat map.
+    // Đọc Map được EF theo dõi, kiểm tra Safe Camp và tải mã tham chiếu. Lưu các thuộc tính cùng bộ vị trí địch và liên kết loot mới.
     public async Task<MapDto> UpdateAsync(Guid versionId, Guid id, SaveMapRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -154,6 +169,7 @@ public class MapService(IContentRepository content, ContentEditor editor) : IMap
     }
 
     // Kiem tra va xoa map.
+    // Đánh dấu xóa Map đúng phiên bản rồi lưu. Cấu hình EF xóa theo quan hệ cascade các EnemyPlacement và MapLootTable thuộc bản đồ.
     public async Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -163,6 +179,7 @@ public class MapService(IContentRepository content, ContentEditor editor) : IMap
 
     // Gioi han mot map trai an toan trong version.
     // Exactly one Safe Camp hub per version (also enforced when validating, since a version can have none yet)
+    // Chặn yêu cầu đặt Safe Camp nếu đã có Map khác trong danh sách mang cờ này. Khi sửa, bỏ qua chính bản đồ có id self.
     private static void EnsureSingleSafeCamp(List<Map> maps, Guid? self, bool isSafeCamp)
     {
         var other = maps.FirstOrDefault(m => m.IsSafeCamp && m.Id != self);
@@ -171,6 +188,8 @@ public class MapService(IContentRepository content, ContentEditor editor) : IMap
     }
 
     // Ap dung gia tri request vao ban ghi dang sua.
+    // Đọc dữ liệu vị trí địch, thẻ container và cấu hình NavGraph, Layout từ request. Tra khóa ngoại cùng phiên bản và kiểm tra kiểu JSON.
+    // Dùng IContentRepository để xóa các EnemyPlacement, MapLootTable cũ và thêm các dòng thay thế.
     private void Apply(Map map, SaveMapRequest request, Dictionary<Guid, string> enemies, Dictionary<Guid, string> lootTables)
     {
         var placements = (request.EnemyPlacements ?? []).Select((p, i) => new EnemyPlacement
@@ -212,10 +231,12 @@ public class MapService(IContentRepository content, ContentEditor editor) : IMap
     }
 
     // Tim ban ghi theo ID va pham vi yeu cau.
+    // Gọi IContentRepository.FindAsync<Map> theo versionId và id. Repo nạp cả dữ liệu con, thiếu bản ghi thì trả lỗi 404.
     private async Task<Map> FindAsync(Guid versionId, Guid id, CancellationToken ct) =>
         await content.FindAsync<Map>(versionId, id, ct) ?? throw new NotFoundException("Map", id);
 
     // Chuyen ban ghi sang du lieu tra ve.
+    // Parse NavGraph, Layout và dữ liệu JSON ở từng vị trí địch. Đổi id tham chiếu thành code và sắp các dòng con theo thẻ.
     private static MapDto ToDto(Map m, Dictionary<Guid, string> enemies, Dictionary<Guid, string> lootTables) => new(
         m.Id, m.Code, m.Name, m.SceneKey, m.IsSafeCamp, m.SortOrder, ContentJson.ToElement(m.NavGraph), ContentJson.ToElement(m.Layout),
         m.EnemyPlacements.OrderBy(p => p.SquadTag).ThenBy(p => p.CreatedAt).Select(p => new EnemyPlacementDto(
@@ -225,9 +246,11 @@ public class MapService(IContentRepository content, ContentEditor editor) : IMap
         m.UpdatedAt);
 }
 
+// Triển khai ICraftingRecipeService. IContentRepository cung cấp CraftingRecipe, CraftingRecipeIngredient và bảng tra Item, Skill của phiên bản.
 public class CraftingRecipeService(IContentRepository content, ContentEditor editor) : ICraftingRecipeService
 {
     // Doc danh sach cong thuc.
+    // Xác nhận phiên bản tồn tại, lấy bảng tra Item và Skill rồi ánh xạ công thức cùng nguyên liệu từ ListAsync<CraftingRecipe>.
     public async Task<IReadOnlyList<CraftingRecipeDto>> GetAllAsync(Guid versionId, CancellationToken ct = default)
     {
         await editor.EnsureVersionExistsAsync(versionId, ct);
@@ -237,10 +260,12 @@ public class CraftingRecipeService(IContentRepository content, ContentEditor edi
     }
 
     // Tim cong thuc theo ID.
+    // Tìm công thức kèm nguyên liệu theo versionId và id. Tải các code Item và Skill để trả trong CraftingRecipeDto.
     public async Task<CraftingRecipeDto> GetByIdAsync(Guid versionId, Guid id, CancellationToken ct = default) =>
         ToDto(await FindAsync(versionId, id, ct), await content.CodesAsync<Item>(versionId, ct), await content.CodesAsync<Skill>(versionId, ct));
 
     // Kiem tra va tao cong thuc.
+    // Kiểm tra code chưa có trong phiên bản và tra Item, Skill của request. Gán sản phẩm bằng Apply trước khi thêm công thức, rồi thêm nguyên liệu và lưu.
     public async Task<CraftingRecipeDto> CreateAsync(Guid versionId, CreateCraftingRecipeRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -259,6 +284,7 @@ public class CraftingRecipeService(IContentRepository content, ContentEditor edi
     }
 
     // Kiem tra va cap nhat cong thuc.
+    // Tìm công thức được EF theo dõi cùng nguyên liệu. Áp dụng dữ liệu request rồi thay toàn bộ danh sách nguyên liệu qua repository.
     public async Task<CraftingRecipeDto> UpdateAsync(Guid versionId, Guid id, SaveCraftingRecipeRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -276,6 +302,7 @@ public class CraftingRecipeService(IContentRepository content, ContentEditor edi
     }
 
     // Kiem tra va xoa cong thuc.
+    // Đánh dấu xóa CraftingRecipe của phiên bản rồi lưu. Các CraftingRecipeIngredient thuộc công thức được xóa theo quan hệ cascade.
     public async Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -284,6 +311,8 @@ public class CraftingRecipeService(IContentRepository content, ContentEditor edi
     }
 
     // Ap dung gia tri request vao ban ghi dang sua.
+    // Kiểm tra có nguyên liệu, mỗi mã xuất hiện một lần và mã sản phẩm không xuất hiện trong nguyên liệu.
+    // Gán khóa ngoại sản phẩm, kỹ năng tùy chọn và thông số chế tạo. Cấp kỹ năng dương yêu cầu mã Skill.
     private static void Apply(CraftingRecipe recipe, SaveCraftingRecipeRequest request, Dictionary<Guid, string> items, Dictionary<Guid, string> skills)
     {
         if (request.Ingredients.Count == 0)
@@ -309,6 +338,7 @@ public class CraftingRecipeService(IContentRepository content, ContentEditor edi
     }
 
     // Gan nguyen lieu cho cong thuc.
+    // Đổi ItemCode từng nguyên liệu sang ItemId cùng phiên bản. Thêm CraftingRecipeIngredient với RecipeId và Quantity vào EF qua repository.
     private void AddIngredients(CraftingRecipe recipe, SaveCraftingRecipeRequest request, Dictionary<Guid, string> items)
     {
         for (var i = 0; i < request.Ingredients.Count; i++)
@@ -324,10 +354,12 @@ public class CraftingRecipeService(IContentRepository content, ContentEditor edi
     }
 
     // Tim ban ghi theo ID va pham vi yeu cau.
+    // IContentRepository.FindAsync<CraftingRecipe> lọc cả id và versionId, nạp Ingredients và báo 404 nếu thiếu.
     private async Task<CraftingRecipe> FindAsync(Guid versionId, Guid id, CancellationToken ct) =>
         await content.FindAsync<CraftingRecipe>(versionId, id, ct) ?? throw new NotFoundException("Recipe", id);
 
     // Chuyen ban ghi sang du lieu tra ve.
+    // Đổi id sản phẩm, nguyên liệu và kỹ năng thành code. Trả nguyên liệu sắp theo ItemCode cùng thông số chế tạo.
     private static CraftingRecipeDto ToDto(CraftingRecipe r, Dictionary<Guid, string> items, Dictionary<Guid, string> skills) => new(
         r.Id, r.Code, r.Name, ContentReferences.CodeOf(items, r.OutputItemId) ?? "", r.OutputQuantity, r.CraftTimeSeconds,
         ContentReferences.CodeOf(skills, r.RequiredSkillId), r.RequiredSkillLevel, r.Station,
@@ -335,9 +367,11 @@ public class CraftingRecipeService(IContentRepository content, ContentEditor edi
         r.UpdatedAt);
 }
 
+// Triển khai IQuestService. IContentRepository cung cấp Quest, QuestReward và bảng tra Item thuộc phiên bản.
 public class QuestService(IContentRepository content, ContentEditor editor) : IQuestService
 {
     // Doc danh sach nhiem vu.
+    // Kiểm tra phiên bản, tra mã vật phẩm rồi chuyển các Quest sang DTO theo SortOrder và Code.
     public async Task<IReadOnlyList<QuestDto>> GetAllAsync(Guid versionId, CancellationToken ct = default)
     {
         await editor.EnsureVersionExistsAsync(versionId, ct);
@@ -346,10 +380,12 @@ public class QuestService(IContentRepository content, ContentEditor editor) : IQ
     }
 
     // Tim nhiem vu theo ID.
+    // Đọc Quest kèm phần thưởng theo versionId và id rồi nạp mã Item tương ứng để dựng DTO.
     public async Task<QuestDto> GetByIdAsync(Guid versionId, Guid id, CancellationToken ct = default) =>
         ToDto(await FindAsync(versionId, id, ct), await content.CodesAsync<Item>(versionId, ct));
 
     // Kiem tra va tao nhiem vu.
+    // Mở phiên bản để sửa, kiểm tra code nhiệm vụ và tải mã Item. Sau khi kiểm tra điều kiện tiên quyết, thêm Quest và các QuestReward rồi lưu.
     public async Task<QuestDto> CreateAsync(Guid versionId, CreateQuestRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -367,6 +403,7 @@ public class QuestService(IContentRepository content, ContentEditor editor) : IQ
     }
 
     // Kiem tra va cap nhat nhiem vu.
+    // Tìm Quest đang được EF theo dõi. Tra mã nhiệm vụ và vật phẩm cùng phiên bản để kiểm tra request, thay toàn bộ phần thưởng rồi lưu.
     public async Task<QuestDto> UpdateAsync(Guid versionId, Guid id, SaveQuestRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -384,6 +421,7 @@ public class QuestService(IContentRepository content, ContentEditor editor) : IQ
     }
 
     // Kiem tra va xoa nhiem vu.
+    // Kiểm tra ReferencesToQuestAsync theo versionId và code để chặn xóa nhiệm vụ mà nhiệm vụ khác còn yêu cầu. Khi xóa, QuestReward được xóa theo cascade.
     public async Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -395,6 +433,8 @@ public class QuestService(IContentRepository content, ContentEditor editor) : IQ
     }
 
     // Ap dung gia tri request vao ban ghi dang sua.
+    // Yêu cầu ít nhất một mục tiêu và mỗi mục tiêu phải là JSON object có trường type.
+    // Chuẩn hóa danh sách điều kiện tiên quyết, loại mục trống và trùng. Kiểm tra code tồn tại trong phiên bản và chặn điều kiện trỏ đến chính nhiệm vụ.
     private static void Apply(Quest quest, SaveQuestRequest request, HashSet<string> questCodes)
     {
         var objectives = ContentJson.Array(request.Objectives, nameof(request.Objectives));
@@ -421,6 +461,7 @@ public class QuestService(IContentRepository content, ContentEditor editor) : IQ
     }
 
     // Gan phan thuong cho nhiem vu.
+    // Chuyển mã vật phẩm thưởng thành ItemId cùng phiên bản, rồi thêm từng QuestReward kèm QuestId và số lượng qua repository.
     private void AddRewards(Quest quest, SaveQuestRequest request, Dictionary<Guid, string> items)
     {
         var rewards = request.Rewards ?? [];
@@ -436,10 +477,12 @@ public class QuestService(IContentRepository content, ContentEditor editor) : IQ
     }
 
     // Tim ban ghi theo ID va pham vi yeu cau.
+    // Gọi IContentRepository.FindAsync<Quest> theo id và versionId. Repo nạp cả Rewards, không có bản ghi thì trả lỗi 404.
     private async Task<Quest> FindAsync(Guid versionId, Guid id, CancellationToken ct) =>
         await content.FindAsync<Quest>(versionId, id, ct) ?? throw new NotFoundException("Quest", id);
 
     // Chuyen ban ghi sang du lieu tra ve.
+    // Parse Objectives thành JSON, giữ các mã điều kiện tiên quyết, đổi ItemId của phần thưởng thành code rồi sắp theo ItemCode.
     private static QuestDto ToDto(Quest q, Dictionary<Guid, string> items) => new(
         q.Id, q.Code, q.Title, q.Description, q.IsMain, q.SortOrder, ContentJson.ToElement(q.Objectives), q.Prerequisites, q.RewardXp,
         q.Rewards.Select(r => new QuestRewardDto(ContentReferences.CodeOf(items, r.ItemId) ?? "", r.Quantity)).OrderBy(r => r.ItemCode).ToList(),
