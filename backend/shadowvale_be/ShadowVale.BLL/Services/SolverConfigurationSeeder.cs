@@ -10,7 +10,7 @@ namespace ShadowVale.BLL.Services;
 // Creates one configuration per runnable solver variant when the table is empty (first start).
 // Parameters are the tuned values from shadowvale-solver/experiments/tuning/tuned.json (protocol: 120 ms budget);
 // greedy has none and QAOA was not tuned, so it keeps the solver defaults.
-// Only greedy (classical baseline) and sqa (quantum-inspired) start active; Admins change that in the web app.
+// Seed bật sẵn Greedy và Sqa. Sau đó Designer có thể chỉnh trạng thái qua API cấu hình solver.
 public class SolverConfigurationSeeder(
     ISolverConfigurationRepository configurations,
     ILogger<SolverConfigurationSeeder> logger) : ISolverConfigurationSeeder
@@ -32,7 +32,8 @@ public class SolverConfigurationSeeder(
         ("qaoa", "QAOA (numpy simulation)", SolverAlgorithm.Qaoa, "numpy", "{}", false)
     ];
 
-    // Tao du lieu khoi tao neu can.
+    // Chỉ nạp dữ liệu khi ISolverConfigurationRepository xác nhận bảng solver_configurations rỗng.
+    // Nguồn là mảng Seeds trong mã và trọng số mặc định từ SolverParamsValidator. Lưu tất cả cấu hình trong một lần SaveChangesAsync.
     public async Task SeedAsync(CancellationToken ct = default)
     {
         if (await configurations.AnyAsync(ct))

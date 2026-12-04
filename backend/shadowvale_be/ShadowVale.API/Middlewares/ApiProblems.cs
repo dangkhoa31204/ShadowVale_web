@@ -4,7 +4,7 @@ namespace ShadowVale.API.Middlewares;
 
 public static class ApiProblems
 {
-    // Gan metadata chung cho loi HTTP.
+    // Bổ sung thông báo và mã lỗi mặc định theo HTTP status, cùng đường dẫn request và traceId để web hiển thị hoặc tra log.
     public static void Customize(HttpContext context, ProblemDetails problem)
     {
         var (code, title, message) = problem.Status switch
@@ -32,8 +32,7 @@ public static class ApiProblems
         problem.Extensions["traceId"] = context.TraceIdentifier;
     }
 
-    // Ghi phan hoi HTTP theo chuan ProblemDetails.
-    // Error responses must remain JSON even when Accept requests HTML or CSV.
+    // Ghi status code và body application/problem+json, kể cả khi request CSV hoặc HTML gặp lỗi.
     public static Task WriteAsync(HttpContext context, ProblemDetails problem, CancellationToken ct = default)
     {
         Customize(context, problem);

@@ -3,6 +3,8 @@ using ShadowVale.BLL.DTOs.Content;
 
 namespace ShadowVale.BLL.Interfaces;
 
+// Các controller biên tập dùng GetAllAsync/GetByIdAsync để đọc nội dung của một versionId và dùng CreateAsync/UpdateAsync/DeleteAsync để lưu thay đổi.
+// IItemService được ItemService triển khai. ItemQuery có bộ lọc loại, độ hiếm và từ khóa.
 public interface IItemService
 {
     Task<IReadOnlyList<ItemDto>> GetAllAsync(Guid versionId, ItemQuery query, CancellationToken ct = default);
@@ -12,6 +14,7 @@ public interface IItemService
     Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default);
 }
 
+// SkillService triển khai hợp đồng đọc và sửa kỹ năng, gồm cấp độ, đường cong XP và hiệu ứng.
 public interface ISkillService
 {
     Task<IReadOnlyList<SkillDto>> GetAllAsync(Guid versionId, CancellationToken ct = default);
@@ -21,6 +24,7 @@ public interface ISkillService
     Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default);
 }
 
+// LootTableService triển khai hợp đồng đọc và sửa bảng loot kèm danh sách vật phẩm rơi.
 public interface ILootTableService
 {
     Task<IReadOnlyList<LootTableDto>> GetAllAsync(Guid versionId, CancellationToken ct = default);
@@ -30,6 +34,7 @@ public interface ILootTableService
     Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default);
 }
 
+// EnemyTypeService triển khai hợp đồng đọc và sửa loại địch cùng mã vũ khí và bảng loot.
 public interface IEnemyTypeService
 {
     Task<IReadOnlyList<EnemyTypeDto>> GetAllAsync(Guid versionId, CancellationToken ct = default);
@@ -39,6 +44,7 @@ public interface IEnemyTypeService
     Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default);
 }
 
+// MapService trả bản tóm tắt ở GetAllAsync và bản đồ kèm sơ đồ, vị trí địch và liên kết loot ở GetByIdAsync.
 public interface IMapService
 {
     Task<IReadOnlyList<MapSummaryDto>> GetAllAsync(Guid versionId, CancellationToken ct = default);
@@ -48,6 +54,7 @@ public interface IMapService
     Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default);
 }
 
+// CraftingRecipeService triển khai hợp đồng đọc và sửa công thức có thể tham chiếu Item và Skill cùng phiên bản.
 public interface ICraftingRecipeService
 {
     Task<IReadOnlyList<CraftingRecipeDto>> GetAllAsync(Guid versionId, CancellationToken ct = default);
@@ -57,6 +64,7 @@ public interface ICraftingRecipeService
     Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default);
 }
 
+// QuestService triển khai hợp đồng đọc và sửa nhiệm vụ cùng điều kiện tiên quyết và phần thưởng.
 public interface IQuestService
 {
     Task<IReadOnlyList<QuestDto>> GetAllAsync(Guid versionId, CancellationToken ct = default);

@@ -4,7 +4,7 @@ namespace ShadowVale.BLL.Mappings;
 
 public static class EnumParsing
 {
-    // Thu doc enum va xac nhan gia tri hop le.
+    // Bỏ khoảng trắng đầu/cuối và so khớp tên thành viên enum theo kiểu không phân biệt hoa/thường. Dùng cho dữ liệu từ form và query.
     // Exact member names only (case-insensitive): Enum.TryParse alone would also accept "1" or "Admin, Analyst"
     public static bool TryParse<TEnum>(string? value, out TEnum result) where TEnum : struct, Enum
     {
@@ -25,13 +25,13 @@ public static class EnumParsing
         return false;
     }
 
-    // Doc enum hoac bao loi gia tri khong hop le.
+    // Trả giá trị enum khi hợp lệ, hoặc báo ValidationException kèm tên trường và danh sách lựa chọn.
     public static TEnum Parse<TEnum>(string? value, string field) where TEnum : struct, Enum =>
         TryParse<TEnum>(value, out var result)
             ? result
             : throw new ValidationException(field, $"{field} must be one of: {string.Join(", ", Enum.GetNames<TEnum>())}.");
 
-    // Doc enum neu nguoi dung truyen gia tri.
+    // Chuyển bộ lọc dạng chuỗi thành enum. Giá trị trống cho phép repository bỏ qua điều kiện lọc tương ứng.
     // Null or blank means "no filter"
     public static TEnum? ParseOptional<TEnum>(string? value, string field) where TEnum : struct, Enum =>
         string.IsNullOrWhiteSpace(value) ? null : Parse<TEnum>(value, field);

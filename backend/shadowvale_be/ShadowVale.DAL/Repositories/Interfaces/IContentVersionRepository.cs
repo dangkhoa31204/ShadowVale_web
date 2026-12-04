@@ -2,6 +2,8 @@ using ShadowVale.DAL.Entities;
 
 namespace ShadowVale.DAL.Repositories.Interfaces;
 
+// Kế thừa IGenericRepository<ContentVersion> để đọc theo ID, theo dõi entity mới và lưu các thay đổi.
+// Các phương thức riêng đọc snapshot nhiều bảng, thêm nội dung bản sao và ghi giao dịch phát hành kèm lịch sử.
 public interface IContentVersionRepository : IGenericRepository<ContentVersion>
 {
     Task<(List<ContentVersion> Items, int Total)> SearchAsync(string? search, ContentStatus? status,

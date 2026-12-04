@@ -5,6 +5,7 @@ namespace ShadowVale.BLL.Services;
 // Column layout of each CSV export (snake_case headers, one row per record)
 public static class CsvColumns
 {
+    // Ánh xạ SessionExportRow từ AnalyticsRepository.ExportSessionsAsync sang các cột của tập sessions.
     public static readonly IReadOnlyList<CsvColumn<SessionExportRow>> Sessions =
     [
         new("session_id", r => r.SessionId),
@@ -28,6 +29,7 @@ public static class CsvColumns
         new("encounters", r => r.Encounters)
     ];
 
+    // Ánh xạ EventExportRow từ AnalyticsRepository.ExportEventsAsync sang các cột của tập events.
     public static readonly IReadOnlyList<CsvColumn<EventExportRow>> Events =
     [
         new("session_id", r => r.SessionId),
@@ -40,6 +42,7 @@ public static class CsvColumns
         new("payload", r => r.Payload, Text: true)
     ];
 
+    // Ánh xạ EncounterExportRow từ AnalyticsRepository.ExportEncountersAsync sang các cột của tập encounters.
     public static readonly IReadOnlyList<CsvColumn<EncounterExportRow>> Encounters =
     [
         new("session_id", r => r.SessionId),
@@ -58,6 +61,7 @@ public static class CsvColumns
         new("coordination_score", r => r.CoordinationScore)
     ];
 
+    // Ánh xạ ResultExportRow từ AnalyticsRepository.ExportResultsAsync sang các cột của tập coordination-results.
     public static readonly IReadOnlyList<CsvColumn<ResultExportRow>> Results =
     [
         new("result_id", r => r.ResultId),
