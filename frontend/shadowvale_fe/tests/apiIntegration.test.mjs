@@ -188,6 +188,24 @@ test('analytics renders aggregate responses and sends the exact filter query',as
  const data=await api.analyticsApi.comparison(q,'family');assert.equal(data[0].captureRate,0.25);
  assert.equal(calls[0].params.source,'replay');assert.equal(calls[0].params.groupBy,'family');
 });
+test('analytics downloads CSV with the current filters and reads API errors from blob responses',async()=>{
+ const filters={source:'replay',from:'2026-10-01T00:00:00Z',to:'2026-10-02T00:00:00Z',mapCode:'map01',contentVersionId:'v3',solverConfigurationId:'sqa-id',family:'quantum_inspired'};
+ const csv='session_id,solver_code\r\nsession-1,tabu\r\n';
+ handler=c=>{
+  assert.equal(c.responseType,'blob');
+  return {...ok(c,new Blob([csv],{type:'text/csv'})),headers:{'content-disposition':'attachment; filename="replans.csv"'}};
+ };
+ const download=await api.analyticsApi.exportCsv('coordination-results',filters);
+ assert.deepEqual(calls,[{method:'get',url:'/analytics/export/coordination-results',data:undefined,params:filters}]);
+ assert.equal(download.fileName,'replans.csv');
+ assert.equal(await download.blob.text(),csv);
+
+ handler=c=>fail(c,400,new Blob([JSON.stringify({detail:'Choose a shorter date range.'})],{type:'application/problem+json'}));
+ await assert.rejects(api.analyticsApi.exportCsv('events',filters),error=>{
+  assert.equal(api.errorMessage(error),'Choose a shorter date range.');
+  return true;
+ });
+});
 test('analytics version filter reads published versions from the analytics API every role can call',async()=>{
  handler=c=>ok(c,[{id:'v3',versionNo:3,label:'Balance pass',publishedAt:'2026-10-12T00:00:00Z',isLive:true}]);
  const versions=await api.analyticsApi.contentVersions();
@@ -218,6 +236,8 @@ test('partial failures retain saved/remaining context and map nested API validat
 });
 test('role access starts each role on its screen and restricts solver mutations',()=>{
  for(const role of ['designer','analyst','admin'])assert.equal(api.can(role,'analytics'),true);
+ assert.equal(api.can('designer','exportAnalytics'),false);
+ for(const role of ['analyst','admin'])assert.equal(api.can(role,'exportAnalytics'),true);
  assert.deepEqual(api.navigationForRole('admin').map(n=>n.path),['/admin/reviews','/admin/releases','/admin/users','/admin/analytics']);
  assert.equal(api.safeRedirect('/admin/analytics','admin'),'/admin/analytics');
  assert.equal(api.can('designer','solverEdit'),true);

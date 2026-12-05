@@ -196,6 +196,33 @@ public class AnalyticsApiTests(ApiFixture api) : IntegrationTest(api)
     }
 
     [DbFact]
+    public async Task AiComparison_SolverSwitchedMidSession_CountsReplansForTheSolverThatWasAsked()
+    {
+        // R3: registered as sqa, then switched to tabu from the F8 console before its only re-plan
+        var game = Api.CreateGameClient();
+        var install = Guid.NewGuid();
+        var r3 = Guid.NewGuid();
+        await game.PostAsJsonAsync("/api/game/sessions", GameData.StartRequest(r3, install, "replay", "sqa"));
+        var upload = Upload(install, "replay", [Encounter(0, "PlayerEscaped", 30)]);
+        upload.CoordinationResults = [Result("tabu", 40, 0.7, fallback: false)];
+        (await game.PutAsJsonAsync($"/api/game/sessions/{r3}", upload)).EnsureSuccessStatusCode();
+
+        var rows = (await _analyst.GetFromJsonAsync<List<AiComparisonRowDto>>("/api/analytics/ai/comparison?source=replay"))!;
+
+        // The re-plan goes where the CSV puts it (solver_code = tabu); the encounter stays with the session's arm
+        var tabu = rows.Single(r => r.GroupLabel == "tabu");
+        tabu.Replans.ShouldBe(1);
+        tabu.LatencyP50Ms.ShouldBe(40);
+        tabu.Encounters.ShouldBe(0);
+        var sqa = rows.Single(r => r.GroupLabel == "sqa");
+        sqa.Replans.ShouldBe(0);
+        sqa.Encounters.ShouldBe(3);
+
+        var csv = await _analyst.GetStringAsync("/api/analytics/export/coordination-results?source=replay");
+        csv.Split("\r\n").Single(line => line.Contains(r3.ToString())).ShouldContain(",sqa,tabu,");
+    }
+
+    [DbFact]
     public async Task AiComparison_ByFamily_AddsUpConfigurations()
     {
         var byConfiguration = (await _analyst.GetFromJsonAsync<List<AiComparisonRowDto>>("/api/analytics/ai/comparison?source=replay"))!;

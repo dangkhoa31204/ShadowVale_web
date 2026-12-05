@@ -223,7 +223,11 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
     }
 
     // Gom do tre va diem cua luot lap ke hoach lai.
-    // Đọc coordination_results của các phiên phù hợp, nhóm theo phiên bản và solver được gán ở game_sessions.
+    // Each re-plan counts for the configuration it asked for (r.solver_configuration_id), like the scalability view and the
+    // coordination-results CSV, so a solver switched mid-session (F8 console) is not credited to the session's A/B arm.
+    // Sessions never registered with a solver (offline start) stay out of the comparison, as for encounters.
+    // Đọc coordination_results của các phiên đã đăng ký solver, nhóm theo phiên bản và solver mà từng lượt yêu cầu
+    // (r.solver_configuration_id), khớp với cột solver_code của CSV.
     // Trả số lượt lập kế hoạch lại, điểm trung bình, P50/P95/P99 độ trễ và tỷ lệ trong ngân sách hoặc dùng phương án dự phòng.
     public Task<List<ReplanMetricsRow>> GetReplanMetricsAsync(AnalyticsFilter filter, AnalyticsGroupBy groupBy, CancellationToken ct = default)
     {
@@ -242,8 +246,9 @@ public class AnalyticsRepository(ShadowValeDbContext context) : IAnalyticsReposi
                    avg(CASE WHEN r.used_fallback THEN 1.0 ELSE 0.0 END)::float8 AS fallback_rate
             FROM shadowvale.coordination_results r
             JOIN sessions s ON s.id = r.session_id
-            JOIN shadowvale.solver_configurations sc ON sc.id = s.solver_configuration_id
+            JOIN shadowvale.solver_configurations sc ON sc.id = r.solver_configuration_id
             LEFT JOIN shadowvale.content_versions cv ON cv.id = s.content_version_id
+            WHERE s.solver_configuration_id IS NOT NULL
             GROUP BY s.content_version_id, cv.label, {key}, {label}, sc.family
             ORDER BY cv.label, 4
             """).ToListAsync(ct);
