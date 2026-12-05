@@ -33,3 +33,19 @@ test('stealth vs combat groups sessions by their share of takedown kills', () =>
   assert.deepEqual(result.groups.map(g => g.count), [1, 1, 1, 1]);
   assert.deepEqual(playStyleDistribution([]), { sessions: 0, groups: result.groups.map(g => ({ ...g, count: 0 })) });
 });
+
+test('CSV export takes the file name from Content-Disposition and falls back when it is hidden', async () => {
+  const { csvFileName } = await import('../src/features/analytics/analyticsPresentation.ts');
+  assert.equal(csvFileName("attachment; filename*=UTF-8''sessions-human-20261204-101500.csv", 'x.csv'), 'sessions-human-20261204-101500.csv');
+  assert.equal(csvFileName('attachment; filename="encounters.csv"', 'x.csv'), 'encounters.csv');
+  assert.equal(csvFileName(undefined, 'coordination-results-human.csv'), 'coordination-results-human.csv');
+  assert.equal(csvFileName("attachment; filename*=UTF-8''%E0%A4%A", 'fallback.csv'), 'fallback.csv');
+});
+
+test('events export is limited to a window of at most 92 days', async () => {
+  const { eventsExportAllowed } = await import('../src/features/analytics/analyticsPresentation.ts');
+  assert.equal(eventsExportAllowed('2026-12-01T00:00:00.000Z', '2026-12-04T23:59:59.999Z'), true);
+  assert.equal(eventsExportAllowed('2026-01-01T00:00:00.000Z', '2026-12-04T00:00:00.000Z'), false);
+  assert.equal(eventsExportAllowed('2026-12-04T00:00:00.000Z', '2026-12-01T00:00:00.000Z'), false);
+  assert.equal(eventsExportAllowed('', ''), false);
+});

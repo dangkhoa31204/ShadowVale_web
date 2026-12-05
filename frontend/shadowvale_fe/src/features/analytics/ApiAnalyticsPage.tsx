@@ -16,7 +16,9 @@ import type { HeatmapDto, AiComparisonRowDto } from '../../services/api/contract
 import { Empty, Icon, PageHeading, Panel } from '../shared/ui';
 import { NumericControl } from '../shared/NumericControl';
 import { ComparisonPanel, GameplayPanels, MetricsTable, ScalabilityTable } from './AnalyticsDashboardPanels';
-import { familyNames, mapNames, num } from './analyticsPresentation';
+import { eventsExportAllowed, exportDatasets, familyNames, mapNames, maxEventExportDays, num, type ExportDataset } from './analyticsPresentation';
+import { useAuth } from '../../hooks/useAuth';
+import { can } from '../auth/access';
 import { SolverLatencyScatter } from './TelemetryCharts';
 import { mapImage } from './mapImages';
 type Gameplay=Awaited<ReturnType<typeof analyticsApi.gameplay>>;
@@ -85,6 +87,29 @@ function HeatmapDetails({data}:{data:HeatmapDto}){
     </section>
   </>;
 }
+// Tai CSV theo dung bo loc dang xem, de doi chieu so lieu dashboard voi tung phien.
+function ExportCsv({query,validDates}:{query:AnalyticsFilters;validDates:boolean}){
+  const [dataset,setDataset]=useState<ExportDataset>('coordination-results'),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const eventsBlocked=dataset==='events'&&!eventsExportAllowed(query.from,query.to);
+  // Tai file ve may qua lien ket tam.
+  const download=async()=>{
+    setBusy(true);setError('');
+    try{
+      const {blob,fileName}=await analyticsApi.exportCsv(dataset,query);
+      const url=URL.createObjectURL(blob),link=document.createElement('a');
+      link.href=url;link.download=fileName;document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }catch(e){setError(errorMessage(e));}
+    finally{setBusy(false);}
+  };
+  return <div className="flex flex-wrap items-end gap-3 border-t pt-3">
+    <Field className="min-w-56 flex-1 sm:flex-none"><FieldLabel htmlFor="an-export">Export CSV</FieldLabel><NativeSelect id="an-export" className="w-full" value={dataset} onChange={e=>setDataset(e.target.value as ExportDataset)}>{exportDatasets.map(([id,label])=><NativeSelectOption key={id} value={id}>{label}</NativeSelectOption>)}</NativeSelect></Field>
+    <Button variant="outline" disabled={busy||!validDates||eventsBlocked} onClick={()=>void download()}>{busy?<Spinner/>:<Icon name="download"/>}Download CSV</Button>
+    <p className="w-full text-xs text-muted-foreground">Uses the filters above. Each row carries its session ID, so a single session can be checked against the dashboard.</p>
+    {eventsBlocked&&<p role="status" className="w-full text-xs text-destructive">Events can be exported for at most {maxEventExportDays} days at a time.</p>}
+    {error&&<Alert variant="destructive" className="w-full"><AlertDescription>{error}</AlertDescription></Alert>}
+  </div>;
+}
 // Dinh dang ngay theo mui gio local.
 const localDay=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const tabs=[['gameplay','Gameplay'],['heatmap','Difficulty heatmap'],['comparison','AI comparison'],['solvers','Solver configurations']] as const;
@@ -94,6 +119,7 @@ export function ApiAnalyticsPage(){
   const [tab,setTab]=useState<Tab>('gameplay'),[from,setFrom]=useState(()=>localDay(new Date(Date.now()-7*86400000))),[to,setTo]=useState(()=>localDay(new Date())),[source,setSource]=useState<'human'|'replay'>('human');
   const [version,setVersion]=useState(''),[map,setMap]=useState(''),[family,setFamily]=useState(''),[solver,setSolver]=useState(''),[group,setGroup]=useState('family');
   const [cell,setCell]=useState(5),[cellError,setCellError]=useState(''),[event,setEvent]=useState('player_death');
+  const {user}=useAuth(),canExport=!!user&&can(user.role,'exportAnalytics');
   const enums=useQuery({queryKey:['enums'],queryFn:contentApi.enums,staleTime:Infinity});
   // Bo loc chi liet ke cac ban tung phat hanh.
   const versions=useQuery({queryKey:['analytics-content-versions'],queryFn:({signal})=>analyticsApi.contentVersions(signal)});
@@ -148,6 +174,7 @@ export function ApiAnalyticsPage(){
         <Field><FieldLabel htmlFor="an-solver">Solver configuration</FieldLabel><NativeSelect id="an-solver" className="w-full" value={solver} onChange={e=>setSolver(e.target.value)}><NativeSelectOption value="">All configurations</NativeSelectOption>{solvers.data?.map(s=><NativeSelectOption value={s.id} key={s.id}>{s.name}</NativeSelectOption>)}</NativeSelect></Field>
           </div>
         </details>
+        {canExport&&<ExportCsv query={query} validDates={validDates}/>}
       </section>
       {tab==='comparison'&&<Field className="max-w-xs"><FieldLabel htmlFor="an-group">Group by</FieldLabel><NativeSelect id="an-group" className="w-full" value={group} onChange={e=>setGroup(e.target.value)}><NativeSelectOption value="configuration">Configuration</NativeSelectOption><NativeSelectOption value="family">Family</NativeSelectOption></NativeSelect></Field>}
       {tab==='heatmap'?<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">

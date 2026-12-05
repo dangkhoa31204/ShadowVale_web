@@ -1,4 +1,5 @@
 import { axiosClient } from '../../services/api/axiosClient';
+import { csvFileName, type ExportDataset } from './analyticsPresentation';
 import type { AnalyticsContentVersionDto, FunnelDto, WeaponUsageDto, PlaystyleDto, HeatmapDto, AiComparisonRowDto, ScalabilityRowDto, SolverConfigurationDto, CreateSolverConfigurationRequest, UpdateSolverConfigurationRequest } from '../../services/api/contracts';
 export interface AnalyticsFilters { source:'human'|'replay';from:string;to:string;contentVersionId?:string;mapCode?:string;solverConfigurationId?:string;family?:string }
 export const analyticsApi={
@@ -16,6 +17,16 @@ export const analyticsApi={
   comparison:async(q:AnalyticsFilters,groupBy:string,signal?:AbortSignal)=>(await axiosClient.get<AiComparisonRowDto[]>('/analytics/ai/comparison',{params:{...q,groupBy},signal})).data,
   // Tai do tre theo kich thuoc bai toan.
   scalability:async(q:AnalyticsFilters,signal?:AbortSignal)=>(await axiosClient.get<ScalabilityRowDto[]>('/analytics/ai/scalability',{params:q,signal})).data,
+  // Tai file CSV theo bo loc hien tai (Admin, Analyst).
+  exportCsv:async(dataset:ExportDataset,q:AnalyticsFilters)=>{
+    try{const response=await axiosClient.get<Blob>('/analytics/export/'+dataset,{params:q,responseType:'blob',timeout:120000});
+      return {blob:response.data,fileName:csvFileName(response.headers['content-disposition'] as string|undefined,`${dataset}-${q.source}.csv`)};}
+    catch(error){
+      // A blob response hides the API's problem JSON from errorMessage: read it back
+      const response=(error as {response?:{data?:unknown}}).response,data=response?.data;
+      if(response&&data instanceof Blob){try{response.data=JSON.parse(await data.text());}catch{/* not JSON */}}
+      throw error;
+    }},
   // Lay danh sach cau hinh solver.
   solvers:async(signal?:AbortSignal)=>(await axiosClient.get<SolverConfigurationDto[]>('/solver-configurations',{signal})).data,
   // Lay chi tiet mot cau hinh solver.

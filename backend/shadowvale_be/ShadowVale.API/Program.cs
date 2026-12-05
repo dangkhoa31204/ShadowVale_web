@@ -146,7 +146,9 @@ const string FrontendCorsPolicy = "Frontend";
 builder.Services.AddCors(options => options.AddPolicy(FrontendCorsPolicy, policy => policy
     .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
     .AllowAnyHeader()
-    .AllowAnyMethod()));
+    .AllowAnyMethod()
+    // The analytics page reads the CSV export's file name
+    .WithExposedHeaders("Content-Disposition")));
 
 // Behind Render's proxy: take the real client IP/scheme from X-Forwarded-*, otherwise the rate limiter
 // sees every user as the proxy's IP. The proxy's address isn't fixed, so trust any forwarder.
