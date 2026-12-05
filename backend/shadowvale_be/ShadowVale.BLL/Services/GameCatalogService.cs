@@ -4,6 +4,7 @@ using ShadowVale.DAL.Repositories.Interfaces;
 namespace ShadowVale.BLL.Services;
 
 // A source snapshot is deliberately separate from authored versions: viewing it never publishes or overwrites a draft.
+// GameCatalogController dùng service này cho Designer. Dữ liệu tham chiếu đến từ resource JSON, dữ liệu phát hành đến từ GameContentRepository qua IGameContentRepository.
 public class GameCatalogService(IGameContentRepository content)
 {
     private static readonly string Snapshot = ReadSnapshot();
@@ -13,6 +14,7 @@ public class GameCatalogService(IGameContentRepository content)
     private static readonly HashSet<string> EmptyPresets = new(StringComparer.Ordinal);
 
     // Lay cac bo tri Unity cho map.
+    // Đọc các id preset từ layoutPresets theo mã bản đồ trong snapshot. ContentBundleValidator dùng tập hợp này khi kiểm tra layout được chọn.
     internal static IReadOnlySet<string> LayoutPresetsFor(string mapCode) =>
         LayoutPresets.GetValueOrDefault(mapCode) ?? EmptyPresets;
     private static readonly Dictionary<string, string[]> Keys = new()
@@ -24,9 +26,12 @@ public class GameCatalogService(IGameContentRepository content)
     };
 
     // Tra snapshot catalog danh cho Designer.
+    // Parse lại chuỗi JSON snapshot đã nạp để trả một JsonObject riêng cho mỗi lần gọi.
     public static JsonObject GetSnapshot() => JsonNode.Parse(Snapshot)!.AsObject();
 
     // Doi chieu catalog voi version live.
+    // Đọc manifest Published và lấy bundle theo cùng id qua IGameContentRepository từ shadowvale.content_versions.
+    // So sánh authoringProjection của Unity với bundle và trả trạng thái, thông tin phiên bản, checksum cùng các khác biệt nếu có.
     public async Task<JsonObject> ComparePublishedAsync(CancellationToken ct = default)
     {
         var manifest = await content.GetPublishedManifestAsync(ct);
@@ -46,6 +51,7 @@ public class GameCatalogService(IGameContentRepository content)
     }
 
     // So sanh noi dung theo khoa on dinh.
+    // Ghép từng bản ghi theo khóa ổn định của từng nhóm. Báo thiếu ở bản phát hành, khác giá trị hoặc chỉ có ở bản phát hành.
     public static JsonArray Compare(JsonObject projection, JsonObject published)
     {
         var differences = new JsonArray();
@@ -54,6 +60,7 @@ public class GameCatalogService(IGameContentRepository content)
             var localRows = (projection[collection] as JsonArray ?? []).OfType<JsonObject>().ToList();
             var remoteRows = (published[collection] as JsonArray ?? []).OfType<JsonObject>().ToList();
             // Tao khoa so sanh cho ban ghi catalog.
+            // Nối các thành phần khóa đã mã hóa JSON theo thứ tự trong Keys để nhận diện bản ghi trong kết quả.
             string Key(JsonObject row) => string.Join("/", keys.Select(k => row[k]?.ToJsonString() ?? "null"));
             foreach (var local in localRows)
             {
@@ -67,6 +74,7 @@ public class GameCatalogService(IGameContentRepository content)
                 Add("published_only", Key(remote), null, null, remote);
 
             // Them mot dong thay doi vao ket qua so sanh.
+            // Thêm một khác biệt vào mảng kết quả cho nhóm hiện tại. Clone node JSON để giữ nguyên dữ liệu nguồn.
             void Add(string kind, string key, string? field, JsonNode? local, JsonNode? remote) => differences.Add(new JsonObject
             {
                 ["collection"] = collection, ["key"] = key, ["kind"] = kind, ["field"] = field,
@@ -77,6 +85,7 @@ public class GameCatalogService(IGameContentRepository content)
     }
 
     // Kiem tra hai gia tri catalog co khop.
+    // Nếu cả hai giá trị số parse được dưới dạng decimal thì so bằng giá trị số, các kiểu dữ liệu khác dùng JsonNode.DeepEquals.
     private static bool Equal(JsonNode? a, JsonNode? b)
     {
         if (a is JsonValue av && b is JsonValue bv &&
@@ -87,6 +96,7 @@ public class GameCatalogService(IGameContentRepository content)
     }
 
     // Doc snapshot catalog duoc dong goi.
+    // Đọc Catalog/unity-catalog.json dưới dạng embedded resource trong assembly ShadowVale.BLL. Thiếu resource thì báo lỗi khi khởi tạo.
     private static string ReadSnapshot()
     {
         using var stream = typeof(GameCatalogService).Assembly.GetManifestResourceStream("ShadowVale.BLL.Catalog.unity-catalog.json")

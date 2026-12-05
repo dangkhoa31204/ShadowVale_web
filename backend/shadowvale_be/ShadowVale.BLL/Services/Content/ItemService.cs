@@ -10,9 +10,12 @@ namespace ShadowVale.BLL.Services.Content;
 
 // Items, with the weapon / consumable stats that belong to them. An item's type is fixed once created,
 // because the stats rows (and enemies using the weapon) depend on it.
+// Triển khai IItemService. IContentRepository được DI cấp qua ContentRepository để đọc Item, Weapon và Consumable từ ShadowValeDbContext.
 public class ItemService(IContentRepository content, ContentEditor editor) : IItemService
 {
     // Doc danh sach vat pham.
+    // Kiểm tra ContentVersion rồi nạp Item theo versionId. Lọc loại, độ hiếm và tìm kiếm code hoặc tên trong bộ nhớ.
+    // Dựng bảng tra mã từ toàn bộ vật phẩm của phiên bản để DTO vẫn có mã đạn khi vật phẩm đạn bị bộ lọc loại ra.
     public async Task<IReadOnlyList<ItemDto>> GetAllAsync(Guid versionId, ItemQuery query, CancellationToken ct = default)
     {
         await editor.EnsureVersionExistsAsync(versionId, ct);
@@ -32,10 +35,12 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
     }
 
     // Tim vat pham theo ID.
+    // Đọc một Item kèm thông số con qua FindAsync và dùng CodesAsync<Item> để đổi khóa ngoại đạn thành code.
     public async Task<ItemDto> GetByIdAsync(Guid versionId, Guid id, CancellationToken ct = default) =>
         ToDto(await FindAsync(versionId, id, ct), await content.CodesAsync<Item>(versionId, ct));
 
     // Kiem tra va tao vat pham.
+    // Mở phiên bản để sửa, đọc các Item cùng phiên bản để kiểm tra code trùng và tra đạn. Thêm Item với thông số theo request rồi lưu.
     public async Task<ItemDto> CreateAsync(Guid versionId, CreateItemRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -51,6 +56,7 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
     }
 
     // Kiem tra va cap nhat vat pham.
+    // Đọc Item được EF theo dõi theo id và versionId. Dùng danh sách Item của phiên bản để kiểm tra đạn trước khi lưu DTO mới.
     public async Task<ItemDto> UpdateAsync(Guid versionId, Guid id, SaveItemRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -64,6 +70,7 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
     }
 
     // Kiem tra va xoa vat pham.
+    // Dùng ReferencesToItemAsync để tìm vũ khí, bảng loot, công thức, nhiệm vụ hoặc loại địch đang dùng Item. Chỉ đánh dấu xóa khi danh sách rỗng.
     public async Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -75,6 +82,8 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
     }
 
     // Gan gia tri request vao ban ghi.
+    // Chuẩn hóa Name, Rarity và Stats từ request. Loại Item giữ cố định khi cập nhật và quyết định nhóm thông số được nhận.
+    // Vũ khí có MaxStack bằng 1. Nếu Stats của knife chứa melee_cooldown_s, kiểm tra giá trị từ 0,10 đến 5,00 giây với tối đa hai chữ số thập phân.
     private void Apply(Item item, SaveItemRequest request, List<Item> versionItems, bool isNew)
     {
         var type = EnumParsing.Parse<ItemType>(request.Type, nameof(request.Type));
@@ -113,6 +122,8 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
     }
 
     // Cap nhat thong so vu khi gan voi item.
+    // Đọc WeaponRequest. Vũ khí cận chiến không nhận đạn, băng đạn hoặc thời gian nạp. Vũ khí tầm xa cần băng đạn, thời gian nạp và Item loại Ammo cùng phiên bản.
+    // Sau khi kiểm tra, ghi thông số vào entity Weapon của Item và gán AmmoItemId từ bảng vật phẩm đã nạp.
     private static void ApplyWeapon(Item item, WeaponRequest request, List<Item> versionItems)
     {
         var weaponClass = EnumParsing.Parse<WeaponClass>(request.Class, "Weapon.Class");
@@ -148,6 +159,7 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
     }
 
     // Cap nhat tac dung vat pham tieu hao.
+    // Tạo hoặc sửa entity Consumable từ request. Chuẩn hóa danh sách Cures và kiểm tra ExtraEffects là JSON object.
     private static void ApplyConsumable(Item item, ConsumableRequest request)
     {
         var consumable = item.Consumable ??= new Consumable();
@@ -159,10 +171,12 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
     }
 
     // Tim ban ghi theo ID va pham vi yeu cau.
+    // Gọi IContentRepository.FindAsync<Item> để tìm đúng id trong versionId. Không có bản ghi thì ném NotFoundException.
     private async Task<Item> FindAsync(Guid versionId, Guid id, CancellationToken ct) =>
         await content.FindAsync<Item>(versionId, id, ct) ?? throw new NotFoundException("Item", id);
 
     // Chuyen ban ghi sang du lieu tra ve.
+    // Ánh xạ Item và các entity con sang DTO, parse Stats và ExtraEffects, chuyển AmmoItemId về code và giữ UpdatedAt.
     internal static ItemDto ToDto(Item i, Dictionary<Guid, string> itemCodes) => new(
         i.Id, i.Code, i.Name, i.Description, i.Type.ToString(), i.Rarity.ToString(), i.MaxStack, i.Weight, i.BaseValue,
         ContentJson.ToElement(i.Stats), i.IconKey,
@@ -178,7 +192,7 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
 
 internal static class DictionaryExtensions
 {
-    // Tra loi kem ten truong can sua.
+    // Thêm hoặc thay giá trị theo key ngay trên dictionary, rồi trả lại dictionary để ánh xạ DTO cho Item vừa tạo.
     public static Dictionary<TKey, TValue> With<TKey, TValue>(this Dictionary<TKey, TValue> source, TKey key, TValue value) where TKey : notnull
     {
         source[key] = value;

@@ -6,6 +6,7 @@ using ShadowVale.BLL.Interfaces;
 
 namespace ShadowVale.BLL.Services;
 
+// Triển khai IContentBundleValidator. Kiểm tra JSON trong bộ nhớ dựa trên schema nhúng và quy tắc gameplay.
 public sealed class ContentBundleValidator : IContentBundleValidator
 {
     private readonly JsonSchema _schema;
@@ -13,6 +14,7 @@ public sealed class ContentBundleValidator : IContentBundleValidator
     private readonly JsonSchema _lootStatsSchema;
 
     // Nap schema de kiem tra bundle.
+    // Đọc schema bundle, game rules và loot item stats từ resource nhúng trong assembly BLL.
     public ContentBundleValidator()
     {
         using var stream = typeof(ContentBundleValidator).Assembly.GetManifestResourceStream(
@@ -62,6 +64,8 @@ public sealed class ContentBundleValidator : IContentBundleValidator
     ];
 
     // Kiem tra du lieu theo cac quy tac.
+    // Kiểm tra schema gói trước. Khi cấu trúc hợp lệ, kiểm tra định danh, tham chiếu cùng phiên bản và quy tắc gameplay.
+    // Trả danh sách lỗi duy nhất theo đường dẫn để service lưu hoặc gửi cho controller.
     public IReadOnlyList<ContentValidationIssue> Validate(JsonObject bundle)
     {
         var errors = new List<ContentValidationIssue>();
@@ -148,6 +152,7 @@ public sealed class ContentBundleValidator : IContentBundleValidator
     }
 
     // Kiem tra cac cot ky nang ma Unity su dung, tranh publish xong client bo ca bang.
+    // Khi có hiệu ứng gameplay, kiểm tra ngưỡng XP tăng dần và mảng hiệu ứng khớp số cấp cùng giới hạn của Unity.
     private static void CheckSkills(JsonObject bundle, List<ContentValidationIssue> errors)
     {
         var rows = bundle["skills"]!.AsArray();
@@ -188,6 +193,7 @@ public sealed class ContentBundleValidator : IContentBundleValidator
     }
 
     // Khong ep chuoi hoac object thanh so khi kiem tra cac cot gameplay.
+    // Trả mảng các số JSON hữu hạn, hoặc null nếu có phần tử không hợp lệ.
     private static double[]? ReadNumbers(JsonArray values)
     {
         var numbers = new List<double>();
@@ -202,6 +208,8 @@ public sealed class ContentBundleValidator : IContentBundleValidator
     }
 
     // Kiem tra cau hinh gameplay trong bundle.
+    // Đọc stats của item và game_rules trong layout của map, kiểm tra schema rồi đối chiếu các tham chiếu trong bundle.
+    // Các preset bản đồ hợp lệ đến từ GameCatalogService.LayoutPresetsFor.
     private void CheckGameRules(JsonObject bundle, List<ContentValidationIssue> errors)
     {
         var itemRows = bundle["items"]!.AsArray();
@@ -279,9 +287,11 @@ public sealed class ContentBundleValidator : IContentBundleValidator
     }
 
     // Doc gia tri so tu JSON.
+    // Đọc số theo InvariantCulture sau khi schema đã xác nhận kiểu dữ liệu.
     private static double Number(JsonNode node) => double.Parse(node.ToString(), System.Globalization.CultureInfo.InvariantCulture);
 
     // Gom loi chi tiet tu ket qua kiem tra.
+    // Duyệt cả kết quả schema lồng nhau, lưu thông báo cùng đường dẫn JSON của giá trị sai.
     private static void CollectErrors(EvaluationResults result, List<ContentValidationIssue> errors)
     {
         if (result.Errors != null)
@@ -292,6 +302,7 @@ public sealed class ContentBundleValidator : IContentBundleValidator
     }
 
     // Kiem tra gia tri nam trong khoang cho phep.
+    // So sánh hai trường số nguyên trong từng dòng loot. Thêm lỗi nếu min lớn hơn max.
     private static void CheckRange(JsonObject bundle, string collection, string min, string max,
         List<ContentValidationIssue> errors)
     {
@@ -302,6 +313,7 @@ public sealed class ContentBundleValidator : IContentBundleValidator
     }
 
     // Phat hien vong lap phu thuoc nhiem vu.
+    // Duyệt các nhiệm vụ theo thứ tự có thể hoàn thành. Phần còn lại báo có vòng lặp hoặc prerequisite chưa giải quyết.
     private static void CheckQuestCycles(JsonObject bundle, List<ContentValidationIssue> errors)
     {
         var dependencies = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);

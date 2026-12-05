@@ -3,6 +3,7 @@ using ShadowVale.DAL.Entities;
 
 namespace ShadowVale.DAL.Data;
 
+// DbContext dùng chung cho các repository trong cùng scope. DbSet ánh xạ các entity tài khoản, nội dung và telemetry xuống PostgreSQL.
 public class ShadowValeDbContext(DbContextOptions<ShadowValeDbContext> options) : DbContext(options)
 {
     // Tables live in their own schema instead of "public": Supabase exposes "public"
@@ -37,14 +38,14 @@ public class ShadowValeDbContext(DbContextOptions<ShadowValeDbContext> options) 
     public DbSet<TelemetryEvent> TelemetryEvents => Set<TelemetryEvent>();
     public DbSet<CoordinationResult> CoordinationResults => Set<CoordinationResult>();
 
-    // Ap dung anh xa va rang buoc cho DbContext.
+    // Đặt schema mặc định là shadowvale và nạp cấu hình ánh xạ, khóa và ràng buộc của các entity từ assembly DAL.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ShadowValeDbContext).Assembly);
     }
 
-    // Gan moc thoi gian roi ghi thay doi.
+    // Gán mốc thời gian trước khi lưu đồng bộ các thay đổi mà EF đang theo dõi.
     // Every SaveChanges/SaveChangesAsync overload funnels into these two
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -52,14 +53,14 @@ public class ShadowValeDbContext(DbContextOptions<ShadowValeDbContext> options) 
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
-    // Gan moc thoi gian va ghi thay doi bat dong bo.
+    // Gán mốc thời gian trước khi ghi bất đồng bộ. GenericRepository.SaveChangesAsync đi qua hàm này.
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         StampTimestamps();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
-    // Gan thoi gian tao va cap nhat.
+    // Lấy giờ UTC hiện tại. Entity mới được đặt cả CreatedAt và UpdatedAt, entity sửa chỉ cập nhật UpdatedAt.
     private void StampTimestamps()
     {
         var now = DateTime.UtcNow;

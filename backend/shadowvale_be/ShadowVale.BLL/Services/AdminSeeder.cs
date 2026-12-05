@@ -9,15 +9,16 @@ using ShadowVale.DAL.Repositories.Interfaces;
 
 namespace ShadowVale.BLL.Services;
 
-// Creates the first Admin at startup when the database has none, so someone can log in and create the rest.
-// The password comes from config instead of a migration, so it never ends up in git.
+// Triển khai IAdminSeeder, được Program gọi khi API khởi động. Cấu hình SeedAdmin cấp thông tin tài khoản quản trị đầu tiên.
+// IUserRepository kiểm tra và ghi bảng users. Mật khẩu lấy từ cấu hình triển khai rồi được băm trước khi lưu.
 public class AdminSeeder(
     IUserRepository users,
     IPasswordHasher<User> passwordHasher,
     IOptions<SeedAdminOptions> options,
     ILogger<AdminSeeder> logger) : IAdminSeeder
 {
-    // Tao du lieu khoi tao neu can.
+    // Bỏ qua nếu thiếu username/email/mật khẩu hoặc users đã có vai trò Admin.
+    // Khi cần tạo, chuẩn hóa định danh, băm mật khẩu và lưu User với vai trò Admin qua IUserRepository.
     public async Task SeedAsync(CancellationToken ct = default)
     {
         var seed = options.Value;

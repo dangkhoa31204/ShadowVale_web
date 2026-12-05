@@ -10,7 +10,7 @@ namespace ShadowVale.API.Controllers;
 [Authorize]
 public class MetaController(IMetaService meta) : ControllerBase
 {
-    // Tra cac nhom gia tri de web tao lua chon.
+    // Trả EnumsDto cho bộ lọc và danh sách lựa chọn trên web quản trị. JWT hợp lệ cho phép gọi IMetaService để đọc enum trong mã.
     [HttpGet("enums")]
     public ActionResult<EnumsDto> GetEnums() => Ok(meta.GetEnums());
 }

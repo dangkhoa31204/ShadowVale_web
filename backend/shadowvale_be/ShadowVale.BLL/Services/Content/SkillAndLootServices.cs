@@ -8,9 +8,11 @@ using ShadowVale.DAL.Repositories.Interfaces;
 
 namespace ShadowVale.BLL.Services.Content;
 
+// Triển khai ISkillService. Đọc và ghi Skill qua IContentRepository do ContentRepository cung cấp.
 public class SkillService(IContentRepository content, ContentEditor editor) : ISkillService
 {
     // Doc danh sach ky nang.
+    // Kiểm tra phiên bản rồi gọi ListAsync<Skill> theo versionId và chuyển mỗi bản ghi thành SkillDto.
     public async Task<IReadOnlyList<SkillDto>> GetAllAsync(Guid versionId, CancellationToken ct = default)
     {
         await editor.EnsureVersionExistsAsync(versionId, ct);
@@ -18,10 +20,12 @@ public class SkillService(IContentRepository content, ContentEditor editor) : IS
     }
 
     // Tim ky nang theo ID.
+    // Tìm Skill theo id trong versionId rồi trả cấp tối đa, đường cong XP và hiệu ứng trong SkillDto.
     public async Task<SkillDto> GetByIdAsync(Guid versionId, Guid id, CancellationToken ct = default) =>
         ToDto(await FindAsync(versionId, id, ct));
 
     // Kiem tra va tao ky nang.
+    // Mở phiên bản để sửa và tra code kỹ năng cùng phiên bản bằng CodesAsync<Skill>. Thêm Skill từ request nếu code còn trống.
     public async Task<SkillDto> CreateAsync(Guid versionId, CreateSkillRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -36,6 +40,7 @@ public class SkillService(IContentRepository content, ContentEditor editor) : IS
     }
 
     // Kiem tra va cap nhat ky nang.
+    // Tìm Skill được EF theo dõi, áp dụng dữ liệu SaveSkillRequest lên bản ghi rồi lưu và trả DTO.
     public async Task<SkillDto> UpdateAsync(Guid versionId, Guid id, SaveSkillRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -47,6 +52,7 @@ public class SkillService(IContentRepository content, ContentEditor editor) : IS
     }
 
     // Kiem tra va xoa ky nang.
+    // Gọi ReferencesToSkillAsync để phát hiện công thức dùng Skill làm yêu cầu. Khi không còn tham chiếu, đánh dấu xóa và lưu.
     public async Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -58,6 +64,7 @@ public class SkillService(IContentRepository content, ContentEditor editor) : IS
     }
 
     // Gan gia tri request vao ban ghi.
+    // Kiểm tra XpCurve là mảng các số không âm. Chuẩn hóa tên, parse SkillType và lưu Effects dưới dạng JSON object.
     private static void Apply(Skill skill, SaveSkillRequest request)
     {
         var xpCurve = ContentJson.Array(request.XpCurve, nameof(request.XpCurve));
@@ -72,17 +79,21 @@ public class SkillService(IContentRepository content, ContentEditor editor) : IS
     }
 
     // Tim ban ghi theo ID va pham vi yeu cau.
+    // Dùng IContentRepository.FindAsync<Skill> để giới hạn truy vấn theo versionId và id, trả lỗi 404 khi thiếu.
     private async Task<Skill> FindAsync(Guid versionId, Guid id, CancellationToken ct) =>
         await content.FindAsync<Skill>(versionId, id, ct) ?? throw new NotFoundException("Skill", id);
 
     // Chuyen ban ghi sang du lieu tra ve.
+    // Dựng SkillDto từ entity. Chuyển enum thành chuỗi và parse XpCurve cùng Effects thành JsonElement.
     private static SkillDto ToDto(Skill s) => new(
         s.Id, s.Code, s.Name, s.Type.ToString(), s.MaxLevel, ContentJson.ToElement(s.XpCurve), ContentJson.ToElement(s.Effects), s.UpdatedAt);
 }
 
+// Triển khai ILootTableService. IContentRepository truy xuất LootTable, LootTableEntry và mã Item cùng phiên bản.
 public class LootTableService(IContentRepository content, ContentEditor editor) : ILootTableService
 {
     // Doc danh sach bang loot.
+    // Kiểm tra phiên bản, lấy bảng tra Item và gọi ListAsync<LootTable> để trả các bảng cùng danh sách mục rơi.
     public async Task<IReadOnlyList<LootTableDto>> GetAllAsync(Guid versionId, CancellationToken ct = default)
     {
         await editor.EnsureVersionExistsAsync(versionId, ct);
@@ -91,10 +102,12 @@ public class LootTableService(IContentRepository content, ContentEditor editor) 
     }
 
     // Tim bang loot theo ID.
+    // Tìm bảng loot cùng các entry theo id và versionId. Tra code vật phẩm để dựng LootTableDto.
     public async Task<LootTableDto> GetByIdAsync(Guid versionId, Guid id, CancellationToken ct = default) =>
         ToDto(await FindAsync(versionId, id, ct), await content.CodesAsync<Item>(versionId, ct));
 
     // Kiem tra va tao bang loot.
+    // Kiểm tra trạng thái phiên bản và code bảng loot. Thêm bản ghi cha rồi tạo các entry từ request bằng bảng tra Item cùng phiên bản.
     public async Task<LootTableDto> CreateAsync(Guid versionId, CreateLootTableRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -110,6 +123,7 @@ public class LootTableService(IContentRepository content, ContentEditor editor) 
     }
 
     // Kiem tra va cap nhat bang loot.
+    // Tìm LootTable được EF theo dõi cùng các entry hiện tại. Tải mã Item để tạo bộ entry thay thế từ request và lưu.
     public async Task<LootTableDto> UpdateAsync(Guid versionId, Guid id, SaveLootTableRequest request, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -122,6 +136,7 @@ public class LootTableService(IContentRepository content, ContentEditor editor) 
     }
 
     // Kiem tra va xoa bang loot.
+    // Dùng ReferencesToLootTableAsync để kiểm tra EnemyType và MapLootTable trước khi đánh dấu xóa, rồi lưu qua ContentEditor.
     public async Task DeleteAsync(Guid versionId, Guid id, CancellationToken ct = default)
     {
         await editor.OpenForEditAsync(versionId, ct);
@@ -134,6 +149,8 @@ public class LootTableService(IContentRepository content, ContentEditor editor) 
 
     // Gan gia tri request vao ban ghi.
     // The entries are replaced as a whole: the client always sends the full list
+    // Kiểm tra giới hạn lượt rơi, danh sách entry và khoảng số lượng. Đổi ItemCode mỗi mục thành khóa ngoại trong cùng phiên bản.
+    // Đánh dấu xóa entry cũ và thêm lại toàn bộ LootTableEntry mới qua IContentRepository.
     private void Apply(LootTable table, SaveLootTableRequest request, Dictionary<Guid, string> items)
     {
         if (request.RollsMin > request.RollsMax)
@@ -171,10 +188,12 @@ public class LootTableService(IContentRepository content, ContentEditor editor) 
     }
 
     // Tim ban ghi theo ID va pham vi yeu cau.
+    // Gọi IContentRepository.FindAsync<LootTable> theo id và versionId. Repo nạp cả Entries, thiếu bản ghi thì báo 404.
     private async Task<LootTable> FindAsync(Guid versionId, Guid id, CancellationToken ct) =>
         await content.FindAsync<LootTable>(versionId, id, ct) ?? throw new NotFoundException("Loot table", id);
 
     // Chuyen ban ghi sang du lieu tra ve.
+    // Dựng DTO với ItemCode thay cho ItemId. Sắp entry theo Tier tăng dần rồi Weight giảm dần.
     private static LootTableDto ToDto(LootTable l, Dictionary<Guid, string> items) => new(
         l.Id, l.Code, l.Name, l.RollsMin, l.RollsMax,
         l.Entries.OrderBy(e => e.Tier).ThenByDescending(e => e.Weight)

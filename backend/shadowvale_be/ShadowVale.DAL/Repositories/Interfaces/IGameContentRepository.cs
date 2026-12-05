@@ -20,6 +20,7 @@ public sealed record BundleContent(
     [property: Column("bundle")] string Bundle);
 
 // Read-only access to published content for the game (authoring and publishing belong to the content module)
+// GameContentRepository triển khai hợp đồng dùng chung cho dữ liệu nội dung game, bộ lọc analytics và đối chiếu Unity catalog.
 public interface IGameContentRepository
 {
     // The single version with status Published
@@ -29,6 +30,7 @@ public interface IGameContentRepository
     // Any version that was published at some point (current or archived), for replaying old sessions
     Task<BundleContent?> GetEverPublishedBundleAsync(Guid versionId, CancellationToken ct = default);
 
+    // Analytics dùng để xác nhận một ID có trong ContentVersions, kể cả khi bản ghi chưa phát hành.
     Task<bool> VersionExistsAsync(Guid versionId, CancellationToken ct = default);
 
     // Every version that was published at some point, newest first: the content versions telemetry can refer to

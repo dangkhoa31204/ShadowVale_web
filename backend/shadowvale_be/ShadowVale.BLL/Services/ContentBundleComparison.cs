@@ -4,6 +4,7 @@ using ShadowVale.BLL.DTOs.Content;
 
 namespace ShadowVale.BLL.Services;
 
+// Nhận hai bundle do ContentVersionService dựng từ hai snapshot để tạo dữ liệu xem khác biệt.
 public static class ContentBundleComparison
 {
     // Content identities survive cloning even though database row IDs change.
@@ -17,6 +18,8 @@ public static class ContentBundleComparison
     };
 
     // So sanh noi dung theo khoa on dinh.
+    // Ghép bản ghi theo code hoặc khóa ghép để bản sao có GUID mới vẫn khớp với bản gốc.
+    // Bỏ ID và số phiên bản ở cấp gốc rồi ghi nhận các thay đổi nội dung.
     public static IReadOnlyList<ContentDifferenceDto> Compare(JsonObject source, JsonObject target)
     {
         var changes = new List<ContentDifferenceDto>();
@@ -34,6 +37,7 @@ public static class ContentBundleComparison
                 }
                 var fields = Identities.GetValueOrDefault(key) ?? ["code"];
                 // Tao khoa dung de ghep ban ghi giua hai ban.
+                // Dùng JSON biểu diễn các trường định danh để giữ ranh giới giá trị của từng phần trong khóa ghép.
                 string Identity(JsonNode? row) => JsonSerializer.Serialize(fields.Select(f => row?[f]?.ToString()));
                 var a = before.ToDictionary(Identity);
                 var b = after.ToDictionary(Identity);
@@ -47,6 +51,7 @@ public static class ContentBundleComparison
     }
 
     // Chuan hoa diem xuat hien truoc khi so sanh.
+    // Loại ID và trường thời điểm rồi sắp theo JSON chuẩn hóa. Giữ các bản ghi trùng để so sánh số lần xuất hiện.
     private static JsonArray NormalizePlacements(JsonArray rows)
     {
         var normalized = rows.Select(row =>
@@ -59,6 +64,7 @@ public static class ContentBundleComparison
     }
 
     // Duyet JSON va luu truong thay doi.
+    // Duyệt đệ quy qua object và ghi đường dẫn, giá trị trước và sau khi dữ liệu khác nhau.
     private static void Diff(JsonNode? before, JsonNode? after, string path, List<ContentDifferenceDto> changes)
     {
         if (JsonNode.DeepEquals(before, after)) return;
@@ -75,5 +81,6 @@ public static class ContentBundleComparison
     }
 
     // Thoat ky tu trong duong dan JSON Pointer.
+    // Mã hóa dấu ngã và dấu gạch chéo trong tên trường hoặc định danh để tạo đường dẫn JSON Pointer hợp lệ.
     private static string Escape(string value) => value.Replace("~", "~0").Replace("/", "~1");
 }

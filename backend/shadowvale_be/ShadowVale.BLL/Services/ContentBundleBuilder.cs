@@ -4,9 +4,11 @@ using ShadowVale.DAL.Entities;
 
 namespace ShadowVale.BLL.Services;
 
+// Nhận snapshot ContentVersion đã được repository nạp. Mọi phép ánh xạ diễn ra trên dữ liệu trong bộ nhớ.
 public static class ContentBundleBuilder
 {
     // Duyet cac hang thuoc version noi dung.
+    // Gom các entity con của phiên bản thành một luồng để kiểm tra khóa ngoại và sao chép bản nháp.
     public static IEnumerable<BaseEntity> ContentRows(ContentVersion version) =>
         version.Items.Cast<BaseEntity>()
             .Concat(version.Items.Where(i => i.Weapon != null).Select(i => i.Weapon!))
@@ -20,6 +22,8 @@ public static class ContentBundleBuilder
             .Concat(version.Quests).Concat(version.Quests.SelectMany(q => q.Rewards));
 
     // Tao bundle tu version va cac hang noi dung.
+    // Đổi entity con thành các mảng JSON theo schema bundle. Dùng mã nội dung cho các tham chiếu trong bundle.
+    // Service dùng kết quả khi xem chi tiết, so sánh, validate và kiểm tra lại trước khi duyệt hoặc phát hành.
     public static JsonObject Build(ContentVersion v)
     {
         var items = v.Items.ToDictionary(i => i.Id, i => i.Code);
@@ -92,12 +96,15 @@ public static class ContentBundleBuilder
     }
 
     // Doc chuoi tu ban ghi nguon.
+    // Chuẩn hóa tên enum trong entity sang snake_case theo định dạng game đọc.
     private static string Text<T>(T value) where T : Enum => JsonNamingPolicy.SnakeCaseLower.ConvertName(value.ToString());
     // Tra ma cho khoa tham chieu.
     // A cross-version FK becomes an unresolved code and is rejected by validation.
+    // Tra GUID trong bảng ánh xạ của snapshot. GUID thiếu trong bảng được gắn mã unknown_reference để validator phát hiện.
     private static string? Code(Dictionary<Guid, string> lookup, Guid? id) => id == null ? null :
         lookup.GetValueOrDefault(id.Value) ?? $"unknown_reference_{id.Value:N}";
     // Doc hoac tao gia tri JSON.
+    // Parse các cột chứa JSON. Giữ nguyên dữ liệu dạng chuỗi khi parse thất bại để validator kiểm tra giá trị.
     private static JsonNode? Json(string? value)
     {
         if (value == null) return null;
@@ -105,9 +112,11 @@ public static class ContentBundleBuilder
         catch (JsonException) { return JsonValue.Create(value); }
     }
     // Chuyen danh sach ban ghi thanh cac dong.
+    // Áp dụng hàm dựng object cho từng phần tử và giữ thứ tự nguồn trong mảng JSON.
     private static JsonArray Rows<T>(IEnumerable<T> values, Func<T, JsonObject> build) =>
         new(values.Select(v => (JsonNode)build(v)).ToArray());
     // Tao mot dong trong bundle.
+    // Tạo object từ các cặp tên và giá trị. Giá trị CLR được serialize sang JsonNode.
     private static JsonObject Row(params (string Key, object? Value)[] fields)
     {
         var row = new JsonObject();

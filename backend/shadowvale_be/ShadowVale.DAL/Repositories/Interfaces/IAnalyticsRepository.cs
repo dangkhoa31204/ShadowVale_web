@@ -9,6 +9,8 @@ public enum AnalyticsGroupBy
 }
 
 // Read-only aggregates over game sessions, events, session stats and coordination results
+// AnalyticsService gọi hợp đồng này. AnalyticsRepository thực thi các truy vấn đọc trên ShadowValeDbContext.
+// Hợp đồng trả kiểu Row của DAL và dùng AnalyticsFilter chung để giới hạn các phiên được đưa vào báo cáo.
 public interface IAnalyticsRepository
 {
     Task<OverviewRow> GetOverviewAsync(AnalyticsFilter filter, CancellationToken ct = default);
