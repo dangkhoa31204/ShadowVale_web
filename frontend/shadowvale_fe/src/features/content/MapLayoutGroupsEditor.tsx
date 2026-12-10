@@ -21,6 +21,8 @@ export function MapLayoutGroupsEditor({ mapCode, groups, presets, hidden, savedH
   const hiddenGroups = groups.filter(group => isHidden(group.id));
   const unknown = hidden.filter(id => !known.has(id));
   const sorted = [...groups].sort((a, b) => a.name.localeCompare(b.name));
+  // Largest circles first, so a smaller group drawn inside or over a bigger one stays on top and clickable.
+  const drawOrder = [...groups].sort((a, b) => b.radius - a.radius);
 
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Layout templates">
@@ -41,7 +43,7 @@ export function MapLayoutGroupsEditor({ mapCode, groups, presets, hidden, savedH
       {image ? <div className="relative overflow-hidden rounded-md border bg-muted"
         style={{ aspectRatio: `${image.maxX - image.minX} / ${image.maxZ - image.minZ}` }}>
         <img src={image.url} alt={'Top-down view of ' + mapCode} className="absolute inset-0 size-full object-cover opacity-80" />
-        {groups.map(group => {
+        {drawOrder.map(group => {
           const left = (group.x - image.minX) / (image.maxX - image.minX) * 100;
           const top = (image.maxZ - group.z) / (image.maxZ - image.minZ) * 100;
           const size = Math.max(2.5, group.radius * 2 / (image.maxX - image.minX) * 100);
@@ -49,7 +51,7 @@ export function MapLayoutGroupsEditor({ mapCode, groups, presets, hidden, savedH
           return <button key={group.id} type="button" disabled={!editable} aria-pressed={off}
             aria-label={`${group.name}: ${off ? 'hidden' : 'shown'}`} title={`${group.name} · ${group.objects} objects`}
             onClick={() => toggle(group.id)}
-            className={'absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 transition-colors disabled:cursor-default ' +
+            className={'absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 transition-colors focus-visible:z-10 disabled:cursor-default ' +
               (off ? 'border-dashed border-destructive bg-destructive/15' : 'border-emerald-300 bg-emerald-500/45') +
               (changed(group.id) ? ' ring-2 ring-amber-400' : '')}
             style={{ left: left + '%', top: top + '%', width: size + '%', aspectRatio: '1' }}>
@@ -60,7 +62,8 @@ export function MapLayoutGroupsEditor({ mapCode, groups, presets, hidden, savedH
       <ul className="max-h-96 space-y-1 overflow-y-auto pr-1" aria-label="Scenery groups">
         {sorted.map(group => <li key={group.id}>
           <label className="flex items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-muted/60">
-            <Checkbox checked={isHidden(group.id)} disabled={!editable} onCheckedChange={() => toggle(group.id)} />
+            <Checkbox checked={isHidden(group.id)} disabled={!editable} onCheckedChange={() => toggle(group.id)}
+              aria-label={`Hide ${group.name}`} />
             <span className={'flex-1 ' + (isHidden(group.id) ? 'text-muted-foreground line-through' : '')}>{group.name}</span>
             {changed(group.id) && <Badge variant="outline">Edited</Badge>}
             {group.blocks_sight && <Badge variant="secondary" title="Guards cannot see through these plants while they are shown.">Hides player</Badge>}
