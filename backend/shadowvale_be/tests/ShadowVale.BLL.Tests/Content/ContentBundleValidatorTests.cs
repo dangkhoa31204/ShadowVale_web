@@ -60,6 +60,35 @@ public class ContentBundleValidatorTests
     }
 
     [Fact]
+    public void Difficulty_hidden_groups_must_belong_to_the_map()
+    {
+        var snapshot = GameCatalogService.GetSnapshot();
+        var bundle = snapshot["authoringBundle"]!.AsObject();
+        var maps = bundle["maps"]!.AsArray();
+        var index = maps.ToList().FindIndex(row => row?["code"]?.GetValue<string>() == "map01");
+        var mapOne = snapshot["layoutGroups"]!["map01"]!.AsArray().Select(g => g!["id"]!.GetValue<string>()).ToArray();
+        var mapTwo = snapshot["layoutGroups"]!["map02"]!.AsArray().Select(g => g!["id"]!.GetValue<string>()).ToArray();
+        mapOne.ShouldNotBeEmpty();
+        mapTwo.ShouldNotBeEmpty();
+        var levels = new JsonObject();
+        foreach (var level in new[] { "easy", "normal", "hard" })
+            levels[level] = new JsonObject { ["guard_damage_percent"] = 100, ["guard_vision_percent"] = 100, ["hidden_groups"] = new JsonArray() };
+        maps[index]!["layout"]!["game_rules"]!["difficulty"] = new JsonObject { ["active_level"] = "hard", ["levels"] = levels };
+        levels["hard"]!["hidden_groups"] = new JsonArray(mapOne.Take(2).Select(id => (JsonNode)JsonValue.Create(id)!).ToArray());
+        _validator.Validate(bundle).ShouldBeEmpty();
+
+        var prefix = $"/maps/{index}/layout/game_rules/difficulty/levels/hard/hidden_groups";
+        levels["hard"]!["hidden_groups"]!.AsArray().Add("not_a_group");
+        _validator.Validate(bundle).ShouldContain(e => e.Path == prefix + "/" + Math.Min(2, mapOne.Length));
+
+        levels["hard"]!["hidden_groups"] = new JsonArray(JsonValue.Create(mapTwo[0]));
+        _validator.Validate(bundle).ShouldContain(e => e.Path == prefix + "/0");
+
+        levels["hard"]!["hidden_groups"] = new JsonArray(JsonValue.Create(mapOne[0]), JsonValue.Create(mapOne[0]));
+        _validator.Validate(bundle).ShouldNotBeEmpty();
+    }
+
+    [Fact]
     public void Frontend_demo_matches_backend_contract() => _validator.Validate(Demo()).ShouldBeEmpty();
 
     // Seed:DemoData=true publishes it, so the game API must serve a bundle that passes the contract

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ShadowVale.BLL.DTOs.Common;
 using ShadowVale.BLL.DTOs.Content;
+using ShadowVale.BLL.Services;
 using ShadowVale.DAL.Entities;
 using ShadowVale.IntegrationTests.Infrastructure;
 using Shouldly;
@@ -139,23 +140,32 @@ public class ContentApiTests(ApiFixture api) : IntegrationTest(api)
         var first = await CreateVersion(designer, "Map difficulty baseline");
         await FillAsync(designer, first.Id);
 
-        static JsonElement Layout(string active, string preset) => JsonSerializer.SerializeToElement(new
+        // The first version uses the legacy layout_preset_id; the second hides one Unity layout group per map.
+        static string FirstGroup(string code) => GameCatalogService.GetSnapshot()["layoutGroups"]![code]![0]!["id"]!.GetValue<string>();
+        static JsonElement Layout(string active, string preset, string? group = null)
         {
-            game_rules = new
+            object Level(int damage, int vision, string legacy, string[] hidden) => group is null
+                ? new { guard_damage_percent = damage, guard_vision_percent = vision, layout_preset_id = legacy }
+                : new { guard_damage_percent = damage, guard_vision_percent = vision, hidden_groups = hidden };
+            string[] chosen = group is null ? [] : [group];
+            return JsonSerializer.SerializeToElement(new
             {
-                difficulty = new
+                game_rules = new
                 {
-                    active_level = active,
-                    levels = new
+                    difficulty = new
                     {
-                        easy = new { guard_damage_percent = 80, guard_vision_percent = 85, layout_preset_id = preset },
-                        normal = new { guard_damage_percent = 100, guard_vision_percent = 100, layout_preset_id = "original" },
-                        hard = new { guard_damage_percent = 120, guard_vision_percent = 110, layout_preset_id = preset }
+                        active_level = active,
+                        levels = new
+                        {
+                            easy = Level(80, 85, preset, chosen),
+                            normal = Level(100, 100, "original", []),
+                            hard = Level(120, 110, preset, chosen)
+                        }
                     }
-                }
-            },
-            authored_metadata = "kept"
-        });
+                },
+                authored_metadata = "kept"
+            });
+        }
 
         foreach (var (code, scene, preset) in new[] { ("map01", "Map 1", "forest_north"), ("map02", "Map 2", "canal_south") })
             await Read<MapDto>(await designer.PostAsJsonAsync($"{Versions}/{first.Id}/maps",
@@ -169,17 +179,17 @@ public class ContentApiTests(ApiFixture api) : IntegrationTest(api)
         foreach (var (code, level, preset) in new[] { ("map01", "hard", "forest_north"), ("map02", "easy", "canal_south") })
         {
             var map = summaries.Single(m => m.Code == code);
-            var request = new SaveMapRequest { Name = map.Name, SceneKey = map.SceneKey, Layout = Layout(level, preset) };
+            var request = new SaveMapRequest { Name = map.Name, SceneKey = map.SceneKey, Layout = Layout(level, preset, FirstGroup(code)) };
             (await admin.PutAsJsonAsync($"{route}/{map.Id}", request)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
             await Read<MapDto>(await designer.PutAsJsonAsync($"{route}/{map.Id}", request));
         }
 
-        await AssertPublished("normal", "normal");
+        await AssertPublished("normal", "normal", false);
         await ValidateAndSubmit(designer, second.Id);
         await ApproveAndPublish(admin, second.Id);
-        await AssertPublished("hard", "easy");
+        await AssertPublished("hard", "easy", true);
 
-        async Task AssertPublished(string mapOneLevel, string mapTwoLevel)
+        async Task AssertPublished(string mapOneLevel, string mapTwoLevel, bool groups)
         {
             var bundle = await game.GetFromJsonAsync<JsonElement>("/api/game/content/bundle");
             foreach (var (code, level) in new[] { ("map01", mapOneLevel), ("map02", mapTwoLevel) })
@@ -191,6 +201,12 @@ public class ContentApiTests(ApiFixture api) : IntegrationTest(api)
                 rules.GetProperty("active_level").GetString().ShouldBe(level);
                 var profile = rules.GetProperty("levels").GetProperty(level);
                 profile.GetProperty("guard_damage_percent").GetInt32().ShouldBe(level == "hard" ? 120 : level == "easy" ? 80 : 100);
+                if (groups)
+                {
+                    profile.TryGetProperty("layout_preset_id", out _).ShouldBeFalse();
+                    profile.GetProperty("hidden_groups").EnumerateArray().Select(id => id.GetString()).ShouldBe([FirstGroup(code)]);
+                    continue;
+                }
                 var preset = level == "normal" ? "original" : code == "map01" ? "forest_north" : "canal_south";
                 profile.GetProperty("layout_preset_id").GetString().ShouldBe(preset);
             }

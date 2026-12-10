@@ -249,12 +249,18 @@ public sealed class ContentBundleValidator : IContentBundleValidator
             {
                 var mapCode = maps[index]?["code"]?.GetValue<string>() ?? "";
                 var presets = GameCatalogService.LayoutPresetsFor(mapCode);
+                var groups = GameCatalogService.LayoutGroupsFor(mapCode);
                 foreach (var (level, profile) in levels)
                 {
-                    var preset = profile!["layout_preset_id"]!.GetValue<string>();
-                    if (!presets.Contains(preset))
+                    // layout_preset_id is the legacy field: still checked when an older version carries it.
+                    if (profile!["layout_preset_id"] is { } preset && !presets.Contains(preset.GetValue<string>()))
                         errors.Add(new(prefix + "/difficulty/levels/" + level + "/layout_preset_id",
                             "Choose a layout preset available for this map."));
+                    var hidden = profile["hidden_groups"] as JsonArray ?? [];
+                    for (var i = 0; i < hidden.Count; i++)
+                        if (!groups.Contains(hidden[i]!.GetValue<string>()))
+                            errors.Add(new(prefix + "/difficulty/levels/" + level + "/hidden_groups/" + i,
+                                "Unknown decoration group for this map."));
                 }
             }
             var seen = new HashSet<string>();

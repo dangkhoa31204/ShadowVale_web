@@ -36,7 +36,7 @@ import { QuestObjectives, RelatedRows } from './RelatedContentEditor';
 import { EnemyDetails, MapTwoEnemyReference, ScriptedWeapons } from './UnityContentReference';
 import { detailLabel, enemyReadOnly, relatedSection, replaceRelatedRows, setKnifeAttackInterval } from './recordDetails';
 import { MapDifficultyEditor } from './MapDifficultyEditor';
-import { bundledLayoutPresets, jsonObject } from './mapDifficulty';
+import { bundledMapLayouts, jsonObject } from './mapDifficulty';
 
 // Lay lua chon cho truong tham chieu.
 function referenceOptions(field: FieldDefinition, bundle: ContentBundle) {
@@ -111,7 +111,7 @@ function DraftEditor({ draft, enums }: { draft: Draft; enums?: EnumsDto }) {
       if (report.isValid) toast.success('Validation passed.');
       const codes = bundle.maps.map(row => String(row.code)).sort();
       setServerFields(Object.fromEntries(report.errors.flatMap(issue => {
-        const path = issue.path.match(/^\/maps\/(\d+)\/layout\/game_rules\/difficulty\/levels\/(\w+)\/(\w+)$/);
+        const path = issue.path.match(/^\/maps\/(\d+)\/layout\/game_rules\/difficulty\/levels\/(\w+)\/(\w+)(?:\/\d+)?$/);
         if (!path) return [];
         const mapIndex = bundle.maps.findIndex(row => row.code === codes[Number(path[1])]);
         return mapIndex >= 0 ? [['maps:' + mapIndex + ':' + path[2] + '.' + path[3], issue.message]] : [];
@@ -422,7 +422,7 @@ function RecordEditor({ collection, bundle, savedBundle, catalog, record, savedR
   return <><div className="sv-record-title"><div><span className="sv-eyebrow">{(collections.find(item => item.key === collection)?.label || '')}</span><h2>{recordLabel(collection, record, bundle)}</h2></div><span className="sv-mono">{recordIdentity(collection, record)}</span></div>
     {editable && existing && <p className="sv-key-lock-note sv-field-help"><Icon name="lock" />Key fields are locked for existing records.</p>}
     {editable && !existing && collectionIdentity[collection].includes('code') && <p className="sv-field-help">The code follows the name until you edit it. It is what the game looks this record up by, so it is locked after the first save.</p>}
-    {collection === 'maps' && Object.hasOwn(bundledLayoutPresets, mapCode) &&
+    {collection === 'maps' && Object.hasOwn(bundledMapLayouts, mapCode) &&
       <MapDifficultyEditor key={mapCode} mapCode={mapCode} layout={record.layout} savedLayout={savedRecord?.layout} editable={editable}
         onChange={value => field('layout', value)} onError={report} errors={serverErrors} />}
     {collection === 'maps' && <h3 className="mt-5 font-semibold">Map details</h3>}
