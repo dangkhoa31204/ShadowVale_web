@@ -344,8 +344,8 @@ test('map difficulty keeps all levels and technical fields through a draft save 
  assert.equal(normal.active_level, 'normal');
  const levels = {
   ...normal.levels,
-  easy: {guard_damage_percent:80,guard_vision_percent:90,layout_preset_id:'forest_south'},
-  hard: {guard_damage_percent:120,guard_vision_percent:110,layout_preset_id:'forest_north'},
+  easy: {guard_damage_percent:80,guard_vision_percent:90,hidden_groups:['m1_a']},
+  hard: {guard_damage_percent:120,guard_vision_percent:110,hidden_groups:['m1_a','m1_b']},
  };
  before.layout = api.withDifficulty(before.layout, {...normal, levels, active_level:'hard'});
  await api.contentApi.save(v.id, current.bundle, v.label, v.changelog);
@@ -354,9 +354,23 @@ test('map difficulty keeps all levels and technical fields through a draft save 
  assert.deepEqual(after.layout.zones, ['safe']);
  assert.deepEqual(after.nav_graph, {nodes:[]});
  assert.equal(data.maps[0].sceneKey, 'Forest');
- assert.equal(api.bundledLayoutPresets.map01.length, 3);
- assert.equal(api.bundledLayoutPresets.map02.length, 3);
- assert.ok(api.bundledLayoutPresets.map01.every(preset=>preset.preview.length>0));
+ assert.equal(after.layout.game_rules.difficulty.levels.hard.layout_preset_id, undefined);
+ for (const code of ['map01','map02']) {
+  const layout = api.bundledMapLayouts[code];
+  assert.ok(layout.groups.length > 0, code);
+  assert.ok(layout.presets.some(preset=>preset.id==='original' && preset.hidden_groups.length===0), code);
+ }
+});
+
+test('legacy layout presets read as hidden groups, without duplicates or junk',()=>{
+ const presets=[{id:'south',name:'South',description:'',hidden_groups:['m1_a','m1_b']}];
+ const layout=hidden=>({game_rules:{difficulty:{active_level:'easy',levels:{easy:{guard_damage_percent:90,guard_vision_percent:100,...hidden}}}}});
+ assert.deepEqual(api.readDifficulty(layout({layout_preset_id:'south'}),presets).levels.easy.hidden_groups,['m1_a','m1_b']);
+ assert.deepEqual(api.readDifficulty(layout({layout_preset_id:'south',hidden_groups:[]}),presets).levels.easy.hidden_groups,[]);
+ assert.deepEqual(api.readDifficulty(layout({hidden_groups:['m1_a',3,'m1_a']}),presets).levels.easy.hidden_groups,['m1_a']);
+ assert.deepEqual(api.readDifficulty(layout({layout_preset_id:'gone'}),presets).levels.easy.hidden_groups,[]);
+ const written=api.withDifficulty(layout({layout_preset_id:'south'}),api.readDifficulty(layout({layout_preset_id:'south'}),presets));
+ assert.deepEqual(written.game_rules.difficulty.levels.easy,{guard_damage_percent:90,guard_vision_percent:100,hidden_groups:['m1_a','m1_b']});
 });
 
 test('all nested child collections round-trip into their parent request without flat foreign columns',()=>{

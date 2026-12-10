@@ -12,6 +12,14 @@ public class GameCatalogService(IGameContentRepository content)
         (GetSnapshot()["layoutPresets"] as JsonObject ?? new JsonObject()).ToDictionary(entry => entry.Key,
             entry => entry.Value!.AsArray().Select(preset => preset!["id"]!.GetValue<string>()).ToHashSet(StringComparer.Ordinal));
     private static readonly HashSet<string> EmptyPresets = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, HashSet<string>> LayoutGroups =
+        (GetSnapshot()["layoutGroups"] as JsonObject ?? new JsonObject()).ToDictionary(entry => entry.Key,
+            entry => entry.Value!.AsArray().Select(group => group!["id"]!.GetValue<string>()).ToHashSet(StringComparer.Ordinal));
+
+    // Lay cac nhom canh vat co the an cua map.
+    // Đọc id nhóm từ layoutGroups (Unity MapLayoutGroups.json). ContentBundleValidator dùng để kiểm tra hidden_groups.
+    internal static IReadOnlySet<string> LayoutGroupsFor(string mapCode) =>
+        LayoutGroups.GetValueOrDefault(mapCode) ?? EmptyPresets;
 
     // Lay cac bo tri Unity cho map.
     // Đọc các id preset từ layoutPresets theo mã bản đồ trong snapshot. ContentBundleValidator dùng tập hợp này khi kiểm tra layout được chọn.

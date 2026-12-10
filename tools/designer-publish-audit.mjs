@@ -224,7 +224,7 @@ for (const code of ['map01', 'map02']) edit('maps', code, row => {
   for (const credit of rules.logistics?.materialTrade || []) credit.points += 1;
   for (const credit of rules.logistics?.mapTwoRewards || []) credit.points += 1;
   if (rules.logistics?.operationCredit) rules.logistics.operationCredit = rules.logistics.operationCredit.map(value => value + 1);
-  if (!rules.difficulty) rules.difficulty = { active_level: 'normal', levels: Object.fromEntries(['easy','normal','hard'].map(level => [level, { guard_damage_percent: 100, guard_vision_percent: 100, layout_preset_id: 'original' }])) };
+  if (!rules.difficulty) rules.difficulty = { active_level: 'normal', levels: Object.fromEntries(['easy','normal','hard'].map(level => [level, { guard_damage_percent: 100, guard_vision_percent: 100, hidden_groups: [] }])) };
   if (rules.difficulty) {
     rules.difficulty.active_level = code === 'map01' ? 'hard' : 'easy';
     for (const profile of Object.values(rules.difficulty.levels || {})) for (const [key, value] of Object.entries(profile)) if (typeof value === 'number') profile[key] = value + 1;

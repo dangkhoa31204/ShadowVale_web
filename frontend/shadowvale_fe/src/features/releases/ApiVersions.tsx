@@ -22,7 +22,7 @@ import { collections } from '../content/types';
 import { recordIdentity, recordLabel, schemaFields } from '../content/schemaFields';
 import { fieldLabel } from '../content/comparisonFields';
 import {
-  bundledLayoutPresets, difficultyFields, difficultyLabels, difficultyLevels, jsonObject, readDifficulty,
+  bundledMapLayouts, difficultyFields, hiddenGroupsLabel, jsonObject, readDifficulty,
 } from '../content/mapDifficulty';
 import type { ContentBundle, ContentRecord } from '../content/types';
 import { errorMessage } from '../../services/api/errors';
@@ -69,11 +69,13 @@ function describeMapDifficultyChanges(previousMaps: ContentRecord[], currentMaps
     const previous = previousMaps.find(row => row.code === map.code);
     if (!hasMapDifficulty(map) && !hasMapDifficulty(previous)) continue;
 
-    const before = readDifficulty(previous?.layout);
-    const after = readDifficulty(map.layout);
+    const layout = bundledMapLayouts[String(map.code)];
+    const before = readDifficulty(previous?.layout, layout?.presets);
+    const after = readDifficulty(map.layout, layout?.presets);
+    // Ten nhom canh vat theo id.
+    const groupName = (id: string) => layout?.groups.find(group => group.id === id)?.name ?? id;
     const path = '/maps/' + String(map.code) + '/layout/game_rules/difficulty';
     const name = String(map.name || map.code);
-    const presets = bundledLayoutPresets[String(map.code)];
     // Ghi nhan truong do kho co thay doi.
     const add = (field: string, label: string, previousValue: string | number, currentValue: string | number) => {
       if (previousValue === currentValue) return;
@@ -83,17 +85,16 @@ function describeMapDifficultyChanges(previousMaps: ContentRecord[], currentMaps
         before: previousValue, after: currentValue, unit: typeof currentValue === 'number' ? '%' : undefined,
       });
     };
-    add('active_level', 'Active difficulty', difficultyLabels[before.active_level], difficultyLabels[after.active_level]);
-    for (const level of difficultyLevels) {
-      for (const field of Object.keys(difficultyFields) as (keyof typeof difficultyFields)[]) {
-        // Hien ten bo tri hoac gia tri do kho.
-        const display = (setting: string | number) => typeof setting === 'number'
-          ? setting
-          : presets?.find(preset => preset.id === setting)?.name || setting;
-        add(level + '/' + field, difficultyLabels[level] + ' · ' + difficultyFields[field],
-          display(before.levels[level][field]), display(after.levels[level][field]));
-      }
-    }
+    // The Designer edits one profile per map; compare what the game applies (the active level).
+    const was = before.levels[before.active_level], now = after.levels[after.active_level];
+    for (const field of Object.keys(difficultyFields) as (keyof typeof difficultyFields)[])
+      add(field, difficultyFields[field], was[field], now[field]);
+    // Liet ke nhom bi an them hoac hien lai.
+    const hiddenNow = now.hidden_groups.filter(id => !was.hidden_groups.includes(id)).map(groupName);
+    const shownAgain = was.hidden_groups.filter(id => !now.hidden_groups.includes(id)).map(groupName);
+    if (hiddenNow.length || shownAgain.length)
+      add('hidden_groups', hiddenGroupsLabel, was.hidden_groups.map(groupName).join(', ') || 'None',
+        [hiddenNow.length ? 'Hid ' + hiddenNow.join(', ') : '', shownAgain.length ? 'Showed ' + shownAgain.join(', ') : ''].filter(Boolean).join(' · '));
   }
   return changes;
 }

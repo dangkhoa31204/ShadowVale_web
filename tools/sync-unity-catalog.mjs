@@ -18,6 +18,36 @@ function block(text, name) {
   return match[1];
 }
 
+const layoutId = /^[a-z][a-z0-9_]*$/;
+
+// Doc nhom bo tri map tu Unity.
+// Resources/MapLayoutGroups.json (ShadowVale > Map Layout > Export): the scenery groups the Designer can hide per
+// difficulty, plus templates (the former presets) that list group ids. Rejects unknown maps, bad or duplicate ids
+// and templates naming groups that do not exist, so the web never offers a group the game cannot find.
+export function mapLayouts(registry, maps) {
+  const layoutGroups = {}, layoutPresets = {};
+  for (const map of registry.maps ?? []) {
+    const definition = maps.find(entry => entry.code === map.map_code);
+    if (!definition || definition.scene !== map.scene) throw new Error('Invalid layout registry map ' + map.map_code);
+    const ids = new Set();
+    layoutGroups[map.map_code] = (map.groups ?? []).map(group => {
+      if (!layoutId.test(group.id) || ids.has(group.id)) throw new Error(`Invalid or duplicate layout group ${map.map_code}/${group.id}`);
+      if (![group.x, group.z, group.radius].every(Number.isFinite) || !(group.objects > 0)) throw new Error(`Layout group ${group.id} needs a position and objects`);
+      ids.add(group.id);
+      return { id: group.id, name: group.name || group.id, x: group.x, z: group.z, radius: group.radius, objects: group.objects, blocks_sight: Boolean(group.blocks_sight) };
+    });
+    const templateIds = new Set();
+    layoutPresets[map.map_code] = (map.templates ?? []).map(template => {
+      if (!layoutId.test(template.id) || templateIds.has(template.id)) throw new Error(`Invalid or duplicate layout template ${map.map_code}/${template.id}`);
+      templateIds.add(template.id);
+      const missing = (template.hidden_groups ?? []).filter(id => !ids.has(id));
+      if (missing.length) throw new Error(`Layout template ${map.map_code}/${template.id} names unknown groups: ${missing.join(', ')}`);
+      return { id: template.id, name: template.name, description: template.description ?? '', hidden_groups: [...new Set(template.hidden_groups ?? [])] };
+    });
+  }
+  return { layoutGroups, layoutPresets };
+}
+
 // Tinh xac suat roi theo bang goc.
 // Map01LootRoller.Pick: tier selection, nearest lower available tier (else minimum), then weight.
 // These are baseline probabilities per random roll, before adaptive boosts, ammo replacement and pity.
@@ -119,21 +149,7 @@ export function buildCatalog(assets) {
       objectiveCount: quests.filter(q => q.mapCode === code).reduce((sum, q) => sum + q.objectives.length, 0),
       note: 'Nav graph metadata only; scene geometry, actual spawns and NavMesh remain Unity assets.' };
   });
-  const registry = json('_Project/Resources/MapLayoutPresets.json');
-  const layoutPresets = Object.fromEntries(registry.maps.map(map => {
-    const mapDefinition = maps.find(entry => entry.code === map.map_code);
-    if (!mapDefinition || mapDefinition.scene !== map.scene) throw new Error('Invalid layout registry map ' + map.map_code);
-    const all = map.presets.flatMap(preset => preset.hidden);
-    const x = all.map(marker => marker.x), z = all.map(marker => marker.z);
-    // Chuyen toa do map sang diem.
-    const toPoint = marker => [
-      Math.round(8 + 84 * (marker.x - Math.min(...x)) / Math.max(1, Math.max(...x) - Math.min(...x))),
-      Math.round(8 + 84 * (Math.max(...z) - marker.z) / Math.max(1, Math.max(...z) - Math.min(...z)))
-    ];
-    return [map.map_code, map.presets.map(({id, name, description, hidden}) => ({
-      id, name, description, preview: all.filter(marker => !hidden.includes(marker)).map(toPoint)
-    }))];
-  }));
+  const { layoutGroups, layoutPresets } = mapLayouts(json('_Project/Resources/MapLayoutGroups.json'), maps);
   const projection = {
     items: items.map(i => ({ code: i.code, ...(i.code === knife.id ? { stats: { melee_cooldown_s: knife.cooldown_seconds } } : {}), ...(i.maxStack == null ? {} : { max_stack: i.maxStack }), ...(i.baseValue == null ? {} : { base_value: i.baseValue }) })),
     weapons: content.weapons.map(w => ({ item_code: w.id, damage: w.damage, effective_range: w.range,
@@ -156,7 +172,7 @@ export function buildCatalog(assets) {
   return { schemaVersion: 1, generatedAt: new Date().toISOString(), unityCommit, sourceHash: hash(JSON.stringify(sourceList)), sources: sourceList,
     authoringBundle: imported.bundle, importNotes: imported.notes, weaponRuntimeOverrides: runtimeWeapons.overrides,
     items, weapons, lootTables, recipes, trade: { offers: tradeOffers, materials: loot.logistics.materialTrade, logistics: loot.logistics },
-    maps, quests, layoutPresets, adaptive: loot.adaptive, tierOdds: loot.tierOdds, repair: loot.repair, balance, skills,
+    maps, quests, layoutGroups, layoutPresets, adaptive: loot.adaptive, tierOdds: loot.tierOdds, repair: loot.repair, balance, skills,
     enemyTypes: loot.enemyTypes, authoringProjection: projection,
     databaseAudit: JSON.parse(fs.readFileSync(path.join(root, 'tools/database-content-audit.json'), 'utf8')),
     limitations: [
@@ -173,13 +189,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (!process.argv.includes('--unity') || !assets) throw new Error('Usage: node tools/sync-unity-catalog.mjs --unity <Unity/Assets> [--check]');
   const output = path.join(root, 'backend/shadowvale_be/ShadowVale.BLL/Catalog/unity-catalog.json');
   const catalog = buildCatalog(path.resolve(assets));
-  const previewOutput = path.join(root, 'frontend/shadowvale_fe/src/features/content/map-layout-presets.json');
-  const preview = JSON.stringify(catalog.layoutPresets) + '\n';
+  const previewOutput = path.join(root, 'frontend/shadowvale_fe/src/features/content/map-layout.json');
+  const preview = JSON.stringify(Object.fromEntries(Object.keys(catalog.layoutGroups).map(code =>
+    [code, { groups: catalog.layoutGroups[code], presets: catalog.layoutPresets[code] ?? [] }]))) + '\n';
   if (process.argv.includes('--check')) {
     const existing = JSON.parse(fs.readFileSync(output, 'utf8'));
     for (const value of [existing, catalog]) { delete value.generatedAt; delete value.unityCommit; }
     if (JSON.stringify(existing) !== JSON.stringify(catalog)) throw new Error('Unity catalog is stale. Run sync-unity-catalog without --check.');
-    if (fs.readFileSync(previewOutput, 'utf8').replace(/\r\n/g, '\n') !== preview) throw new Error('Map layout previews are stale.');
+    if (!fs.existsSync(previewOutput) || fs.readFileSync(previewOutput, 'utf8').replace(/\r\n/g, '\n') !== preview) throw new Error('Map layout groups are stale.');
     console.log('Unity catalog matches source files.');
   } else {
     fs.mkdirSync(path.dirname(output), { recursive: true });
