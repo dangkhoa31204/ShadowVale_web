@@ -352,6 +352,29 @@ public class ContentApiTests(ApiFixture api) : IntegrationTest(api)
     }
 
     [DbFact]
+    public async Task Approved_VersionCanBeReturnedToReview_ByAdminOnly()
+    {
+        var designer = await Api.CreateUserClientAsync(UserRole.Designer);
+        var admin = await Api.CreateUserClientAsync(UserRole.Admin);
+        var version = await CreateVersion(designer);
+        await FillAsync(designer, version.Id);
+        await ValidateAndSubmit(designer, version.Id);
+
+        // Only an approved version can be sent back
+        (await Act(admin, version.Id, "return-to-review")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        await Read<ContentVersionDto>(await Act(admin, version.Id, "approve"));
+        (await Act(designer, version.Id, "return-to-review")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        var back = await Read<ContentVersionDto>(await Act(admin, version.Id, "return-to-review", new { reviewNote = "Approved by mistake" }));
+        back.Status.ShouldBe("InReview");
+        back.ReviewNote.ShouldBe("Approved by mistake");
+
+        // It cannot be published until it is approved again
+        (await Act(admin, version.Id, "publish")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await Read<ContentVersionDto>(await Act(admin, version.Id, "approve"))).Status.ShouldBe("Approved");
+    }
+
+    [DbFact]
     public async Task EditingContent_MovesTheRevisionOn_AndClearsTheValidation()
     {
         var designer = await Api.CreateUserClientAsync(UserRole.Designer);

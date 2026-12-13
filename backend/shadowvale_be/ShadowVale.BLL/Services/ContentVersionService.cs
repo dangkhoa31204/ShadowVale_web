@@ -51,6 +51,26 @@ public class ContentVersionService(IContentVersionRepository versions, IContentB
     public Task<ServiceResult<ContentVersionDto>> RejectAsync(Guid id, ReviewContentVersionRequest request,
         Guid actorId, CancellationToken ct = default) => ReviewAsync(id, request, actorId, false, ct);
 
+    // Dua ban da duyet ve lai cho duyet.
+    // Dùng khi Admin lỡ tay Approve: chỉ nhận bản Approved đúng revision, xóa thông tin duyệt để bản đó không publish được nữa.
+    // Bundle đã validate được giữ nguyên nên Admin có thể duyệt lại hoặc trả về cho Designer như một bản InReview bình thường.
+    public async Task<ServiceResult<ContentVersionDto>> ReturnToReviewAsync(Guid id, ReviewContentVersionRequest request,
+        CancellationToken ct = default)
+    {
+        if (request.ReviewNote?.Length > 2000)
+            return Invalid("ReviewNote", "Review notes must not exceed 2000 characters.");
+        var result = await FindInStatusAsync(id, request.Revision, ContentStatus.Approved, ct);
+        if (result.Error is not null) return result.Error;
+        var version = result.Data!;
+        version.Status = ContentStatus.InReview;
+        version.ReviewedById = null;
+        version.ReviewedAt = null;
+        version.ReviewNote = string.IsNullOrWhiteSpace(request.ReviewNote) ? null : request.ReviewNote.Trim();
+        version.Revision++;
+        var saveError = await SaveAsync(ct);
+        return saveError is not null ? saveError : ToDto(version);
+    }
+
     // Kiem tra revision va ghi ket qua duyet.
     // Đọc phiên bản InReview qua repository. Ghi chú tối đa 2.000 ký tự và bắt buộc khi từ chối.
     // Ghi ID Admin từ controller, thời điểm UTC, ghi chú đã trim và revision mới cùng kết quả duyệt.

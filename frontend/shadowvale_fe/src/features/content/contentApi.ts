@@ -224,6 +224,7 @@ export const contentApi={
         break;
       case 'submitDraft':
       case 'reviewDraft':
+      case 'returnToReview':
       case 'publishDraft':
       case 'restoreRelease': {
         // Kiem tra revision truoc khi doi trang thai.
@@ -244,6 +245,10 @@ export const contentApi={
         } else if (command.type === 'reviewDraft') {
           if (current.status !== 'InReview') throw new Error('This version is no longer in review.');
           await axiosClient.post(url + (command.approve ? '/approve' : '/reject'), { revision, reviewNote: command.note });
+        } else if (command.type === 'returnToReview') {
+          // Admin hoan tac lan duyet: chi ban Approved moi quay ve InReview duoc.
+          if (current.status !== 'Approved') throw new Error('This version is no longer approved.');
+          await axiosClient.post(url + '/return-to-review', { revision, ...(command.note?.trim() ? { reviewNote: command.note.trim() } : {}) });
         } else if (command.type === 'publishDraft') {
           await axiosClient.post(url + '/publish', { revision, ...(command.reason ? { reason: command.reason } : {}) });
         } else {

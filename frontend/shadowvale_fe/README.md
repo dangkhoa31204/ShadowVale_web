@@ -98,7 +98,8 @@ Users, Analytics, Change password). Admin mở Analytics và Change password t�
    DropdownMenu, sonner, icon lucide) và React Query cho dữ liệu server.
 4. Analytics vẽ bằng Recharts; demo có funnel nhiệm vụ, stealth vs combat và lớp Detections.
 5. Soát toàn bộ chữ/nút/cột/bộ lọc của mọi màn theo quy tắc phân loại ở trên và bỏ phần thừa.
-6. Publish không cần lý do (BE cho phép bỏ trống), nhưng FE hỏi xác nhận trước khi publish; rollback vẫn bắt buộc lý do.
+6. Publish không cần lý do (BE cho phép bỏ trống), nhưng FE hỏi xác nhận trước khi Approve và trước khi publish; rollback vẫn bắt buộc lý do.
+   Admin lỡ tay Approve thì bấm "Return to review" (trang Review content hoặc hàng chờ Publish content) để đưa bản đó về In review (`POST /api/content-versions/{id}/return-to-review`).
 7. Bộ lọc Content version của Analytics dùng `GET /api/analytics/content-versions` (các version đã
    publish, cả 3 role gọi được); Analyst không còn phải nhập GUID.
 

@@ -119,6 +119,16 @@ public class ContentVersionsController(IContentVersionService service) : Control
     public async Task<ActionResult<ContentVersionDto>> Reject(Guid id, ReviewContentVersionRequest request,
         CancellationToken ct) => Respond(await service.RejectAsync(id, request, User.GetUserId(), ct));
 
+    // Dua ban da duyet ve lai cho duyet.
+    // Admin gửi revision và ghi chú tùy chọn khi lỡ tay Approve. Bản quay về InReview và mất thông tin duyệt cũ.
+    [HttpPost("{id:guid}/return-to-review")]
+    [Authorize(Roles = AppRoles.Admin)]
+    [EndpointSummary("POST /api/content-versions/{id}/return-to-review (ADMIN)")]
+    [EndpointDescription("Sends an Approved version back to InReview so it can be reviewed again; clears the approval and returns the incremented revision.")]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<ContentVersionDto>> ReturnToReview(Guid id, ReviewContentVersionRequest request,
+        CancellationToken ct) => Respond(await service.ReturnToReviewAsync(id, request, ct));
+
     // Phat hanh ban da duoc duyet.
     // Admin gửi revision và lý do tùy chọn. PublishAsync nhận ID người phát hành từ claim sub.
     [HttpPost("{id:guid}/publish")]

@@ -60,6 +60,7 @@ Các mã riêng trong Auth/ContentVersions được giữ nguyên. Lỗi framewo
 - `POST /api/content-versions/{id}/submit`: 400 thiếu bundle/checksum đã validate hoặc `CONTENT_BUNDLE_INVALID`; 404 không tồn tại; 409 `CONTENT_VERSION_INVALID_STATUS` (cần Draft) hoặc `CONTENT_VERSION_CHANGED`.
 - `POST /api/content-versions/{id}/approve`: 400 reviewNote quá dài/request sai hoặc bundle không hợp lệ; 404 không tồn tại; 409 cần InReview hoặc revision đã thay đổi. reviewNote có thể bỏ trống khi approve.
 - `POST /api/content-versions/{id}/reject`: 400 reviewNote thiếu/trống/quá dài; 404 không tồn tại; 409 cần InReview hoặc revision cũ.
+- `POST /api/content-versions/{id}/return-to-review`: 400 reviewNote quá dài/request sai; 404 không tồn tại; 409 cần Approved hoặc revision cũ.
 - `POST /api/content-versions/{id}/publish`: 400 reason quá 500 ký tự hoặc bundle không hợp lệ; 404 không tồn tại; 409 cần Approved, revision cũ hoặc `CONTENT_VERSION_NOT_REVIEWED`.
 - `POST /api/content-versions/{id}/rollback`: 400 reason/revision/request sai hoặc bundle không hợp lệ; 404 không tồn tại; 409 cần Archived, revision cũ hoặc `CONTENT_VERSION_NEVER_PUBLISHED`.
 - `GET /api/content-versions/{id}/bundle`: 404 không tồn tại; 409 `CONTENT_VERSION_NOT_VALIDATED` (validate lại sau chỉnh sửa).

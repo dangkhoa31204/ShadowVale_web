@@ -13,11 +13,13 @@ import { Empty, Icon, PageHeading, Panel, Status } from '../shared/ui';
 import { dateLabel } from '../shared/format';
 import { isDemoMode } from '../../config/environment';
 import { ApiReviewsPage } from './ApiVersions';
+import { useConfirm } from '../shared/confirmContext';
+import { approveConfirmation, returnToReviewConfirmation } from './releaseConfirmations';
 // Hien man hinh duyet noi dung.
 export function ReviewsPage() { return isDemoMode ? <DemoReviewsPage /> : <ApiReviewsPage />; }
 // Hien va duyet ban nhap trong demo.
 function DemoReviewsPage() {
-  const { state, execute, busy, reload } = useWorkspace();
+  const { state, execute, busy, reload } = useWorkspace(), ask = useConfirm();
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('draft') || '';
   // Cap nhat submission dang chon trong URL.
@@ -33,7 +35,14 @@ function DemoReviewsPage() {
   // Luu ket qua duyet hoac tra lai.
   async function review(approve: boolean) {
     if (!draft) return;
+    if (approve && !await ask(approveConfirmation(draft))) return;
     try { await execute({ type: 'reviewDraft', id: draft.id, revision: draft.revision, approve, note }); setSelectedId(draft.id); setNote(''); }
+    catch { /* Provider displays the error. */ }
+  }
+  // Hoan tac lan duyet nham: dua ban Approved ve lai hang cho duyet.
+  async function returnToReview() {
+    if (!draft || !await ask(returnToReviewConfirmation(draft))) return;
+    try { await execute({ type: 'returnToReview', id: draft.id, revision: draft.revision }); setSelectedId(draft.id); }
     catch { /* Provider displays the error. */ }
   }
   return <div className="sv-page"><PageHeading title="Review content" action={<Button variant="outline" disabled={busy} onClick={() => void reload()}><Icon name="sync" />Refresh submissions</Button>} />
@@ -49,8 +58,8 @@ function DemoReviewsPage() {
           {errors.length ? <Alert variant="destructive"><AlertDescription>{errors.join('; ')}</AlertDescription></Alert> : <Alert><AlertDescription className="text-success">Validation passed</AlertDescription></Alert>}
         </div>
         <BundleDetails compact key={draft.id} before={baseline?.bundle} after={draft.bundle} />
-        {draft.status === 'in_review' ? <div className="grid gap-4 border-t p-6"><Field><FieldLabel htmlFor="review-note">Review note</FieldLabel><Textarea id="review-note" value={note} onChange={e => setNote(e.target.value)} placeholder="Required when rejecting content" rows={3} /></Field><div className="flex justify-end gap-2"><Button variant="outline" disabled={busy || !note.trim()} onClick={() => review(false)}>Reject content</Button><Button disabled={busy || errors.length > 0} onClick={() => review(true)}>Approve content</Button></div></div>
-          : draft.note && <p className="border-t p-6 text-sm text-muted-foreground">{draft.note}</p>}
+        {draft.status === 'in_review' ? <div className="grid gap-4 border-t p-6"><Field><FieldLabel htmlFor="review-note">Review note</FieldLabel><Textarea id="review-note" value={note} onChange={e => setNote(e.target.value)} placeholder="Required when rejecting content" rows={3} /></Field><div className="flex justify-end gap-2"><Button variant="outline" disabled={busy || !note.trim()} onClick={() => void review(false)}>Reject content</Button><Button disabled={busy || errors.length > 0} onClick={() => void review(true)}>Approve content</Button></div></div>
+          : <>{draft.note && <p className="border-t p-6 text-sm text-muted-foreground">{draft.note}</p>}{draft.status === 'approved' && <div className="flex justify-end border-t p-6"><Button variant="outline" disabled={busy} onClick={() => void returnToReview()}><Icon name="undo" />Return to review</Button></div>}</>}
       </Panel>}
     </div>
   </div>;

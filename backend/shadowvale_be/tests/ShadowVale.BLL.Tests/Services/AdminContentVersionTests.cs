@@ -59,6 +59,38 @@ public class AdminContentVersionTests
     }
 
     [Fact]
+    public async Task Return_to_review_undoes_an_approval_and_keeps_the_validated_bundle()
+    {
+        var v = Version(); var bundle = v.Bundle; var checksum = v.BundleChecksum;
+        (await _service.ApproveAsync(v.Id, new() { Revision = 4, ReviewNote = "oke" }, _actor)).Error.ShouldBeNull();
+        (await _service.ReturnToReviewAsync(v.Id, new() { Revision = 4 })).Error!.Kind.ShouldBe(ServiceErrorKind.Conflict);
+        (await _service.ReturnToReviewAsync(v.Id, new() { Revision = 5, ReviewNote = new string('x', 2001) })).Error!.Kind.ShouldBe(ServiceErrorKind.Validation);
+
+        var back = await _service.ReturnToReviewAsync(v.Id, new() { Revision = 5, ReviewNote = " Approved by mistake " });
+        back.Error.ShouldBeNull(); back.Data!.Status.ShouldBe("InReview"); back.Data.Revision.ShouldBe(6);
+        v.ReviewedById.ShouldBeNull(); v.ReviewedAt.ShouldBeNull(); v.ReviewNote.ShouldBe("Approved by mistake");
+        v.Bundle.ShouldBe(bundle); v.BundleChecksum.ShouldBe(checksum);
+
+        // No longer publishable, but it can be reviewed again
+        (await _service.PublishAsync(v.Id, new() { Revision = 6 }, _actor)).Error!.Kind.ShouldBe(ServiceErrorKind.Conflict);
+        (await _service.ApproveAsync(v.Id, new() { Revision = 6 }, _actor)).Data!.Status.ShouldBe("Approved");
+    }
+
+    [Theory]
+    [InlineData(ContentStatus.Draft)]
+    [InlineData(ContentStatus.InReview)]
+    [InlineData(ContentStatus.Rejected)]
+    [InlineData(ContentStatus.Published)]
+    [InlineData(ContentStatus.Archived)]
+    public async Task Return_to_review_only_accepts_approved_versions(ContentStatus status)
+    {
+        var v = Version(status);
+        (await _service.ReturnToReviewAsync(v.Id, new() { Revision = 4 })).Error!.Kind.ShouldBe(ServiceErrorKind.Conflict);
+        v.Status.ShouldBe(status);
+        await _repo.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Rollback_requires_a_reason_and_a_version_that_was_published_before()
     {
         var v = Version(ContentStatus.Archived); v.PublishedAt = null;

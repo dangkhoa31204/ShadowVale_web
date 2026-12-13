@@ -17,7 +17,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { contentApi } from '../content/contentApi';
 import { Modal } from '../shared/Modal';
 import { useConfirm } from '../shared/confirmContext';
-import { publishConfirmation } from './publishConfirmation';
+import { approveConfirmation, publishConfirmation, returnToReviewConfirmation } from './releaseConfirmations';
 import { BundleSnapshot } from '../content/BundleDetails';
 import { ComparisonView, type Change } from '../content/DiffList';
 import { collections } from '../content/types';
@@ -152,7 +152,7 @@ function QueueItem({active,onClick,children}:{active:boolean;onClick:()=>void;ch
 
 // Hien danh sach va thao tac duyet.
 export function ApiReviewsPage(){
-  const {state,execute,busy,reload}=useWorkspace();
+  const {state,execute,busy,reload}=useWorkspace(),ask=useConfirm();
   const [params,setParams]=useSearchParams();
   const [note,setNote]=useState(''),[status,setStatus]=useState(() => params.get('status') === 'archived' ? 'all' : params.get('status') || (params.get('draft')?'all':'in_review'));
   const [search,setSearch]=useState(''),[page,setPage]=useState(1),[error,setError]=useState(''),[ready,setReady]=useState('');
@@ -187,8 +187,15 @@ export function ApiReviewsPage(){
   }
   // Gui ket qua duyet hoac tra lai.
   async function review(approve:boolean){
-    if(!draft)return;setError('');
+    if(!draft)return;
+    if(approve&&!await ask(approveConfirmation(draft)))return;
+    setError('');
     try{await execute({type:'reviewDraft',id:draft.id,revision:draft.revision,approve,note});setNote('');}catch(e){setError(errorMessage(e));}
+  }
+  // Hoan tac lan duyet nham: dua ban Approved ve lai hang cho duyet.
+  async function returnToReview(target:{id:string;revision:number;version_no:number;label:string}){
+    if(!await ask(returnToReviewConfirmation(target)))return;
+    setError('');try{await execute({type:'returnToReview',id:target.id,revision:target.revision});}catch(e){setError(errorMessage(e));}
   }
   const valid=!!draft?.validated_at&&!!draft?.bundle_checksum&&!draft?.validation_errors?.length;
   return <div className="sv-page">
@@ -245,7 +252,7 @@ export function ApiReviewsPage(){
               </Field>
             </details>}
             <ApiCompare compact key={draft.id+':'+draft.revision+':'+baseline} beforeId={baseline} afterId={draft.id} expectedRevision={draft.revision} onReady={reviewReady}/>
-            {draft.status !== 'in_review' && <div className="grid gap-2 border-t px-5 py-4"><strong className="font-medium">{draft.status === 'approved' ? 'Approved for publication' : 'Review status: ' + draft.status}</strong>{draft.note && <p className="text-sm text-muted-foreground">{draft.note}</p>}</div>}
+            {draft.status !== 'in_review' && <div className="grid gap-2 border-t px-5 py-4"><strong className="font-medium">{draft.status === 'approved' ? 'Approved for publication' : 'Review status: ' + draft.status}</strong>{draft.note && <p className="text-sm text-muted-foreground">{draft.note}</p>}{draft.status === 'approved' && <div><Button variant="outline" size="sm" disabled={busy} onClick={() => void returnToReview(draft)}><Icon name="undo"/>Return to review</Button></div>}</div>}
           </> : <Empty title="Select a submission" description="Changes and review actions appear here when a submission is available."/>}
         </Panel>
       </div>
@@ -262,6 +269,11 @@ export function ApiReleasesPage({ embedded = false }: { embedded?: boolean }){
   const [detail,setDetail]=useState(''),[before,setBefore]=useState(''),[after,setAfter]=useState(''),[page,setPage]=useState(1),[historyPage,setHistoryPage]=useState(1);
   const [confirm,setConfirm]=useState<{id:string}|null>(null),[reason,setReason]=useState(''),[error,setError]=useState('');
   const approved=state.drafts.filter(d=>d.status==='approved');
+  // Hoan tac lan duyet nham ngay tu hang cho publish.
+  async function returnToReview(draft:{id:string;revision:number;version_no:number;label:string}){
+    if(!await ask(returnToReviewConfirmation(draft)))return;
+    setError('');try{await execute({type:'returnToReview',id:draft.id,revision:draft.revision});}catch(e){setError(errorMessage(e));}
+  }
   // Hoi xac nhan roi moi phat hanh ban da duoc duyet.
   async function publish(draft:{id:string;revision:number;version_no:number;label:string}){
     if(!await ask(publishConfirmation(draft,active)))return;
@@ -291,7 +303,7 @@ export function ApiReleasesPage({ embedded = false }: { embedded?: boolean }){
       {active&&<div className="flex items-center gap-2"><Status value="published"/></div>}
     </div></Panel>
     {admin&&<Panel title="Ready to publish" description="Only approved game content bundles can be published." action={<Badge variant="secondary">{approved.length}</Badge>}>
-      {approved.map(d=><div className="flex flex-wrap items-center gap-4 border-b px-6 py-4 last:border-b-0" key={d.id}><span className="font-mono text-xs text-muted-foreground">#{d.version_no}</span><div className="min-w-0 flex-1"><strong className="block text-sm font-medium">{d.label}</strong><small className="text-xs text-muted-foreground">Approved {dateLabel(d.reviewedAt||d.updatedAt)} · {d.reviewedBy||'Admin'}</small></div><div className="flex gap-2"><Button variant="outline" onClick={()=>setDetail(d.id)}>View changes</Button><Button disabled={busy} onClick={()=>void publish(d)}><Icon name="deployed_code"/>Publish content bundle</Button></div></div>)}
+      {approved.map(d=><div className="flex flex-wrap items-center gap-4 border-b px-6 py-4 last:border-b-0" key={d.id}><span className="font-mono text-xs text-muted-foreground">#{d.version_no}</span><div className="min-w-0 flex-1"><strong className="block text-sm font-medium">{d.label}</strong><small className="text-xs text-muted-foreground">Approved {dateLabel(d.reviewedAt||d.updatedAt)} · {d.reviewedBy||'Admin'}</small></div><div className="flex gap-2"><Button variant="outline" onClick={()=>setDetail(d.id)}>View changes</Button><Button variant="outline" disabled={busy} onClick={()=>void returnToReview(d)}><Icon name="undo"/>Return to review</Button><Button disabled={busy} onClick={()=>void publish(d)}><Icon name="deployed_code"/>Publish content bundle</Button></div></div>)}
       {!approved.length&&<Empty title="No approved content waiting" description="Review a designer submission first. Approved versions will appear here."/>}
     </Panel>}
     <Panel className="sv-release-history">

@@ -78,6 +78,12 @@ export async function applyCommand(state: Workspace, command: Command, actor: Us
       else if (!command.note.trim()) throw new Error('Explain the changes required before rejecting the content.');
       draft.status = command.approve ? 'approved' : 'rejected';
       draft.note = command.note.trim(); draft.reviewedBy = actor.callsign; draft.reviewedAt = at;
+    } else if (command.type === 'returnToReview') {
+      // Hoan tac lan duyet nham: ban Approved quay ve cho duyet va mat thong tin duyet cu.
+      requirePermission('review');
+      if (draft.status !== 'approved') throw new Error('Only approved content can be returned to review.');
+      draft.status = 'in_review'; draft.note = command.note?.trim() ?? '';
+      draft.reviewedBy = undefined; draft.reviewedAt = undefined;
     } else {
       requirePermission('publish');
       if (draft.status !== 'approved') throw new Error('Only approved content can be published.');

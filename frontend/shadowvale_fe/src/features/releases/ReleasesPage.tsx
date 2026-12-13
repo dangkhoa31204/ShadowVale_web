@@ -14,7 +14,7 @@ import { BundleDetails } from '../content/BundleDetails';
 import { Empty, Icon, PageHeading, Panel, Status, panelTable } from '../shared/ui';
 import { Modal } from '../shared/Modal';
 import { useConfirm } from '../shared/confirmContext';
-import { publishConfirmation } from './publishConfirmation';
+import { publishConfirmation, returnToReviewConfirmation } from './releaseConfirmations';
 import { dateLabel } from '../shared/format';
 import { isDemoMode } from '../../config/environment';
 import { ApiReleasesPage } from './ApiVersions';
@@ -53,6 +53,11 @@ function DemoReleasesPage({ embedded = false }: { embedded?: boolean }) {
     document.getElementById('release-toggle-' + detailId)?.focus();
     setDetailId('');
   }
+  // Hoan tac lan duyet nham: dua version Approved ve lai hang cho duyet.
+  async function returnToReview(draft: { id: string; revision: number; version_no: number; label: string }) {
+    if (!await ask(returnToReviewConfirmation(draft))) return;
+    try { await execute({ type: 'returnToReview', id: draft.id, revision: draft.revision }); } catch { /* Provider displays the error. */ }
+  }
   // Hoi xac nhan roi moi phat hanh version da duoc duyet.
   // Publish khong can ly do; chi rollback moi bat nhap ly do.
   async function publish(draft: { id: string; revision: number; version_no: number; label: string }) {
@@ -85,7 +90,7 @@ function DemoReleasesPage({ embedded = false }: { embedded?: boolean }) {
     {canPublish && <Panel title="Approved content" action={<Badge variant="secondary">{approved.length}</Badge>}>
       {approved.length ? approved.map(d => <div className="flex flex-wrap items-center gap-4 border-b px-6 py-4 last:border-b-0" key={d.id}>
         <div className="min-w-0 flex-1"><strong className="block text-sm font-medium">{d.label}</strong><small className="text-xs text-muted-foreground">#{d.version_no} · Reviewed by {d.reviewedBy || '—'}</small></div>
-        <div className="flex gap-2"><Button asChild variant="outline"><Link to={'/admin/reviews?draft=' + encodeURIComponent(d.id)}>View changes</Link></Button><Button disabled={busy} onClick={() => void publish(d)}>Publish content bundle</Button></div>
+        <div className="flex gap-2"><Button asChild variant="outline"><Link to={'/admin/reviews?draft=' + encodeURIComponent(d.id)}>View changes</Link></Button><Button variant="outline" disabled={busy} onClick={() => void returnToReview(d)}>Return to review</Button><Button disabled={busy} onClick={() => void publish(d)}>Publish content bundle</Button></div>
       </div>) : <Empty title="No approved content" />}
     </Panel>}
 

@@ -264,6 +264,7 @@ Không đánh dấu live pass từ unit tests hoặc fixture UI.
 | 57 | POST | /api/content-versions/{id}/submit | Admin / Designer (Designer UI) | Content authoring → validate/submit | Connected, revision |
 | 58 | POST | /api/content-versions/{id}/approve | Admin | Review content → approve/reject | Connected, revision/reviewNote |
 | 59 | POST | /api/content-versions/{id}/reject | Admin | Review content → approve/reject | Connected, revision/reviewNote |
+| 59b | POST | /api/content-versions/{id}/return-to-review | Admin | Review content → Approved → Return to review | Connected, revision/reviewNote |
 | 60 | POST | /api/content-versions/{id}/publish | Admin | Publish versions → publish/rollback | Connected, revision/reason |
 | 61 | POST | /api/content-versions/{id}/rollback | Admin | Publish versions → publish/rollback | Connected, revision/reason |
 | 62 | GET | /api/content-versions/{id}/bundle | Admin / Designer | Versions → JSON | Connected, raw bytes |
