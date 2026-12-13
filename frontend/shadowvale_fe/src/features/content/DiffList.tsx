@@ -32,7 +32,7 @@ function ValuePair({ before, after, unit, compact }: Pick<Change, 'before' | 'af
 function ChangeValues({ change, compact }: { change: Change; compact: boolean }) {
   const { before, after, kind, path } = change;
   const isStructured = [before, after].some(value => value !== null && typeof value === 'object');
-  if (!isStructured) return <ValuePair {...change} compact={compact} />;
+  if (!isStructured) return <ValuePair before={before} after={after} unit={change.unit} compact={compact} />;
 
   const collection = collections.find(entry => entry.key === path.split('/')[1])?.key;
   const addedOrRemoved = kind === 'Added' || kind === 'Removed';
