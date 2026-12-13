@@ -9,6 +9,8 @@ public interface IContentVersionService
     Task<ServiceResult<ContentVersionDto>> SubmitAsync(Guid id, SubmitContentVersionRequest request, CancellationToken ct = default);
     Task<ServiceResult<ContentVersionDto>> ApproveAsync(Guid id, ReviewContentVersionRequest request, Guid actorId, CancellationToken ct = default);
     Task<ServiceResult<ContentVersionDto>> RejectAsync(Guid id, ReviewContentVersionRequest request, Guid actorId, CancellationToken ct = default);
+    // Admin hoan tac mot lan duyet: dua ban Approved ve lai InReview.
+    Task<ServiceResult<ContentVersionDto>> ReturnToReviewAsync(Guid id, ReviewContentVersionRequest request, CancellationToken ct = default);
     Task<ServiceResult<ContentVersionDto>> PublishAsync(Guid id, PublishContentVersionRequest request, Guid actorId, CancellationToken ct = default);
     Task<ServiceResult<ContentVersionDto>> RollbackAsync(Guid id, RollbackContentVersionRequest request, Guid actorId, CancellationToken ct = default);
     // The validated bundle as stored, i.e. what the game would download once this version is published

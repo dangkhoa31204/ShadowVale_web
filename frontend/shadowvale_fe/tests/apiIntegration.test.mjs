@@ -64,6 +64,7 @@ function server(){
    if(match[1]==='submit'){assert.equal(body(c).revision,v.revision);v.revision++;v.status='InReview';v.submittedAt=version.updatedAt;return ok(c,v);}
    if(match[1]==='approve'){assert.equal(body(c).revision,v.revision);v.revision++;v.status='Approved';return ok(c,v);}
    if(match[1]==='reject'){assert.equal(body(c).revision,v.revision);assert.equal(body(c).reviewNote,'Tune damage');v.revision++;v.status='Rejected';return ok(c,v);}
+   if(match[1]==='return-to-review'){assert.equal(body(c).revision,v.revision);assert.equal('reviewNote' in body(c),false);v.revision++;v.status='InReview';return ok(c,v);}
    if(match[1]==='publish'){assert.equal(body(c).revision,v.revision);v.revision++;v.status='Published';v.publishedAt=version.updatedAt;return ok(c,v);}
    if(match[1]==='rollback'){assert.equal(body(c).revision,v.revision);v.revision++;v.status='Published';return ok(c,v);}
   }
@@ -176,6 +177,9 @@ test('submit/reject/approve/publish/rollback use backend workflow endpoints',asy
  const s=server();await api.contentApi.execute({type:'submitDraft',id:version.id,revision:1});assert.equal(s.v.status,'InReview');
  await api.contentApi.execute({type:'reviewDraft',id:version.id,revision:s.v.revision,approve:false,note:'Tune damage'});assert.equal(s.v.status,'Rejected');
  s.v.status='Draft';s.v.bundleChecksum=null;await api.contentApi.execute({type:'submitDraft',id:version.id,revision:s.v.revision});
+ await api.contentApi.execute({type:'reviewDraft',id:version.id,revision:s.v.revision,approve:true,note:''});
+ await api.contentApi.execute({type:'returnToReview',id:version.id,revision:s.v.revision});assert.equal(s.v.status,'InReview');
+ await assert.rejects(api.contentApi.execute({type:'returnToReview',id:version.id,revision:s.v.revision}),/no longer approved/);
  await api.contentApi.execute({type:'reviewDraft',id:version.id,revision:s.v.revision,approve:true,note:''});
  await api.contentApi.execute({type:'publishDraft',id:version.id,revision:s.v.revision});assert.equal(s.v.status,'Published');
  assert.equal('reason' in body(calls.find(c=>c.url.endsWith('/publish'))),false);

@@ -56,5 +56,6 @@ export type Command =
   | { type: 'editRejectedDraft'; id: string; revision: number }
   | { type: 'submitDraft'; id: string; revision: number }
   | { type: 'reviewDraft'; id: string; revision: number; approve: boolean; note: string }
+  | { type: 'returnToReview'; id: string; revision: number; note?: string }
   | { type: 'publishDraft'; id: string; revision: number; reason?: string }
   | { type: 'restoreRelease'; id: string; reason: string };

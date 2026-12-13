@@ -91,6 +91,16 @@ test('author submits, admin approves and publish seals an immutable snapshot wit
   published.drafts[0].bundle.weapons[0].damage = 999;
   assert.equal(original.drafts[0].bundle.weapons[0].damage, 24);
 });
+test('admin can return a mistaken approval to review, which blocks publishing until approved again', async () => {
+  const submitted = await applyCommand(state(), { type: 'submitDraft', id: 'd1', revision: 1 }, designer, validate);
+  await assert.rejects(applyCommand(submitted, { type: 'returnToReview', id: 'd1', revision: 1 }, admin, validate), /approved/);
+  const approved = await applyCommand(submitted, { type: 'reviewDraft', id: 'd1', revision: 1, approve: true, note: 'Looks good' }, admin, validate);
+  await assert.rejects(applyCommand(approved, { type: 'returnToReview', id: 'd1', revision: 1 }, designer, validate), /role/);
+  const back = await applyCommand(approved, { type: 'returnToReview', id: 'd1', revision: 1, note: ' Approved by mistake ' }, admin, validate);
+  assert.equal(back.drafts[0].status, 'in_review'); assert.equal(back.drafts[0].note, 'Approved by mistake');
+  assert.equal(back.drafts[0].reviewedBy, undefined); assert.equal(back.drafts[0].reviewedAt, undefined);
+  await assert.rejects(publish(back), /approved/);
+});
 test('admin can review and publish but cannot author content or access the Unity catalog', async () => {
   assert.deepEqual(navigationForRole('admin').map(n => n.path), ['/admin/reviews', '/admin/releases', '/admin/users', '/admin/analytics']);
   assert.equal(homeForRole('admin'), '/admin/reviews'); assert.equal(homeForRole('designer'), '/admin/content');
