@@ -16,6 +16,8 @@ import { useWorkspace } from '../content/workspaceContext';
 import { useAuth } from '../../hooks/useAuth';
 import { contentApi } from '../content/contentApi';
 import { Modal } from '../shared/Modal';
+import { useConfirm } from '../shared/confirmContext';
+import { publishConfirmation } from './publishConfirmation';
 import { BundleSnapshot } from '../content/BundleDetails';
 import { ComparisonView, type Change } from '../content/DiffList';
 import { collections } from '../content/types';
@@ -252,7 +254,7 @@ export function ApiReviewsPage(){
 }
 // Quan ly phat hanh va lich su.
 export function ApiReleasesPage({ embedded = false }: { embedded?: boolean }){
-  const {state,execute,busy,reload}=useWorkspace(),{user}=useAuth();
+  const {state,execute,busy,reload}=useWorkspace(),{user}=useAuth(),ask=useConfirm();
   const admin=user?.role==='admin';
   const active=state.releases.find(r=>r.id===state.activeReleaseId);
   const [tab,setTab]=useState<'versions'|'history'|'compare'>('versions');
@@ -260,15 +262,20 @@ export function ApiReleasesPage({ embedded = false }: { embedded?: boolean }){
   const [detail,setDetail]=useState(''),[before,setBefore]=useState(''),[after,setAfter]=useState(''),[page,setPage]=useState(1),[historyPage,setHistoryPage]=useState(1);
   const [confirm,setConfirm]=useState<{id:string}|null>(null),[reason,setReason]=useState(''),[error,setError]=useState('');
   const approved=state.drafts.filter(d=>d.status==='approved');
-  // Phat hanh ban da duoc duyet.
-  async function publish(id:string,revision:number){setError('');try{await execute({type:'publishDraft',id,revision});}catch(e){setError(errorMessage(e));}}
+  // Hoi xac nhan roi moi phat hanh ban da duoc duyet.
+  async function publish(draft:{id:string;revision:number;version_no:number;label:string}){
+    if(!await ask(publishConfirmation(draft,active)))return;
+    setError('');try{await execute({type:'publishDraft',id:draft.id,revision:draft.revision});}catch(e){setError(errorMessage(e));}
+  }
   // Khoi phuc ban da phat hanh truoc do.
   async function rollback(){if(!confirm||!reason.trim())return;setError('');try{
     await execute({type:'restoreRelease',id:confirm.id,reason});
     setConfirm(null);setReason('');
   }catch(e){setError(errorMessage(e));}}
-  const filtered=state.releases.filter(r=>(admin||r.status!=='archived')&&(status==='all'||r.status===status)&&('#'+r.version_no+' '+r.label).toLowerCase().includes(search.toLowerCase()));
-  const compareVersions=state.drafts.filter(d=>admin||d.status!=='archived');
+  // Ca Designer va Admin deu xem duoc cac ban da tung publish (ke ca ban da luu tru); chi Admin moi rollback.
+  const filtered=state.releases.filter(r=>(status==='all'||r.status===status)&&('#'+r.version_no+' '+r.label).toLowerCase().includes(search.toLowerCase()));
+  // Designer so sanh duoc ban cu da tung publish, nhung khong thay ban nhap da bi xoa (Archived ma chua publish).
+  const compareVersions=state.drafts.filter(d=>admin||d.status!=='archived'||!!d.published_at);
   const entries=filtered.slice((page-1)*20,page*20);
   const selected=state.drafts.find(d=>d.id===detail);
   const baseline=selected?.parent_version_id||(state.activeReleaseId!==selected?.id?state.activeReleaseId:undefined);
@@ -284,7 +291,7 @@ export function ApiReleasesPage({ embedded = false }: { embedded?: boolean }){
       {active&&<div className="flex items-center gap-2"><Status value="published"/></div>}
     </div></Panel>
     {admin&&<Panel title="Ready to publish" description="Only approved game content bundles can be published." action={<Badge variant="secondary">{approved.length}</Badge>}>
-      {approved.map(d=><div className="flex flex-wrap items-center gap-4 border-b px-6 py-4 last:border-b-0" key={d.id}><span className="font-mono text-xs text-muted-foreground">#{d.version_no}</span><div className="min-w-0 flex-1"><strong className="block text-sm font-medium">{d.label}</strong><small className="text-xs text-muted-foreground">Approved {dateLabel(d.reviewedAt||d.updatedAt)} · {d.reviewedBy||'Admin'}</small></div><div className="flex gap-2"><Button variant="outline" onClick={()=>setDetail(d.id)}>View changes</Button><Button disabled={busy} onClick={()=>void publish(d.id,d.revision)}><Icon name="deployed_code"/>Publish content bundle</Button></div></div>)}
+      {approved.map(d=><div className="flex flex-wrap items-center gap-4 border-b px-6 py-4 last:border-b-0" key={d.id}><span className="font-mono text-xs text-muted-foreground">#{d.version_no}</span><div className="min-w-0 flex-1"><strong className="block text-sm font-medium">{d.label}</strong><small className="text-xs text-muted-foreground">Approved {dateLabel(d.reviewedAt||d.updatedAt)} · {d.reviewedBy||'Admin'}</small></div><div className="flex gap-2"><Button variant="outline" onClick={()=>setDetail(d.id)}>View changes</Button><Button disabled={busy} onClick={()=>void publish(d)}><Icon name="deployed_code"/>Publish content bundle</Button></div></div>)}
       {!approved.length&&<Empty title="No approved content waiting" description="Review a designer submission first. Approved versions will appear here."/>}
     </Panel>}
     <Panel className="sv-release-history">
@@ -292,7 +299,7 @@ export function ApiReleasesPage({ embedded = false }: { embedded?: boolean }){
         <TabsList variant="line" aria-label="Version information" className="h-12">{([['versions','Published content bundles'],...(admin?[['history','Publication history']]:[]),['compare','Compare content versions']] as [typeof tab,string][]).map(([value,label])=><TabsTrigger key={value} value={value} className="flex-none">{label}</TabsTrigger>)}</TabsList>
       </Tabs>
       {tab==='versions'?<>
-        <div className="grid grid-cols-2 items-end gap-4 border-b p-5 md:grid-cols-[minmax(220px,2fr)_minmax(160px,1fr)_auto]"><Field className="col-span-2 md:col-span-1"><FieldLabel htmlFor="release-search">Find content version</FieldLabel><Input id="release-search" type="search" value={search} placeholder="Content version number or title" onChange={e=>{setSearch(e.target.value);setPage(1);}}/></Field><Field><FieldLabel htmlFor="release-status">Status</FieldLabel><NativeSelect id="release-status" className="w-full" value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><NativeSelectOption value="all">All published content bundles</NativeSelectOption><NativeSelectOption value="published">Live</NativeSelectOption>{admin&&<NativeSelectOption value="archived">Archived</NativeSelectOption>}</NativeSelect></Field><span className="pb-2 text-xs text-muted-foreground">{filtered.length} versions</span></div>
+        <div className="grid grid-cols-2 items-end gap-4 border-b p-5 md:grid-cols-[minmax(220px,2fr)_minmax(160px,1fr)_auto]"><Field className="col-span-2 md:col-span-1"><FieldLabel htmlFor="release-search">Find content version</FieldLabel><Input id="release-search" type="search" value={search} placeholder="Content version number or title" onChange={e=>{setSearch(e.target.value);setPage(1);}}/></Field><Field><FieldLabel htmlFor="release-status">Status</FieldLabel><NativeSelect id="release-status" className="w-full" value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><NativeSelectOption value="all">All published content bundles</NativeSelectOption><NativeSelectOption value="published">Live</NativeSelectOption><NativeSelectOption value="archived">Archived</NativeSelectOption></NativeSelect></Field><span className="pb-2 text-xs text-muted-foreground">{filtered.length} versions</span></div>
         <Table className={panelTable}><TableHeader><TableRow><TableHead>Content version</TableHead><TableHead>Status</TableHead><TableHead>Published</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader><TableBody>{entries.map(r=><TableRow key={r.id}><TableCell><div className="font-medium">#{r.version_no} · {r.label}</div><div className="text-xs text-muted-foreground">{r.publishedBy}</div></TableCell><TableCell><Status value={r.status}/></TableCell><TableCell>{dateLabel(r.publishedAt)}</TableCell><TableCell><div className="flex gap-2"><Button variant="outline" size="sm" onClick={()=>setDetail(r.id)}>View changes</Button>{admin&&r.status==='archived'&&<Button variant="outline" size="sm" disabled={busy} onClick={()=>{setError('');setReason('');setConfirm({id:r.id});}}>Rollback</Button>}</div></TableCell></TableRow>)}</TableBody></Table>
         {!entries.length&&<Empty title="No matching versions"/>}{filtered.length>20&&<Pager page={page} setPage={setPage} total={filtered.length}/>}
       </>:tab==='history'?<>

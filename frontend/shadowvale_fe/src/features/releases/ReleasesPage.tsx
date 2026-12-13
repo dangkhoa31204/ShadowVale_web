@@ -13,6 +13,8 @@ import { useWorkspace } from '../content/workspaceContext';
 import { BundleDetails } from '../content/BundleDetails';
 import { Empty, Icon, PageHeading, Panel, Status, panelTable } from '../shared/ui';
 import { Modal } from '../shared/Modal';
+import { useConfirm } from '../shared/confirmContext';
+import { publishConfirmation } from './publishConfirmation';
 import { dateLabel } from '../shared/format';
 import { isDemoMode } from '../../config/environment';
 import { ApiReleasesPage } from './ApiVersions';
@@ -27,8 +29,9 @@ export function ReleasesPage() {
 export function ContentVersions({ embedded = false }: { embedded?: boolean }) { return isDemoMode ? <DemoReleasesPage embedded={embedded} /> : <ApiReleasesPage embedded={embedded} />; }
 // Hien phat hanh va so sanh trong demo.
 function DemoReleasesPage({ embedded = false }: { embedded?: boolean }) {
-  const { state, execute, busy } = useWorkspace(), { user } = useAuth();
-  const visibleReleases = state.releases.filter(r => user?.role !== 'designer' || r.status !== 'archived');
+  const { state, execute, busy } = useWorkspace(), { user } = useAuth(), ask = useConfirm();
+  // Moi role deu xem duoc lich su publish, ke ca ban da luu tru; chi Admin moi rollback.
+  const visibleReleases = state.releases;
   const active = state.releases.find(r => r.id === state.activeReleaseId);
   const [beforeId, setBeforeId] = useState(visibleReleases[1]?.id || visibleReleases[0]?.id || '');
   const [afterId, setAfterId] = useState(visibleReleases[0]?.id || '');
@@ -50,10 +53,11 @@ function DemoReleasesPage({ embedded = false }: { embedded?: boolean }) {
     document.getElementById('release-toggle-' + detailId)?.focus();
     setDetailId('');
   }
-  // Phat hanh version da duoc duyet.
-  // Proposal: one-click publish of an approved version; only rollback asks for a reason.
-  async function publish(id: string, revision: number) {
-    try { await execute({ type: 'publishDraft', id, revision }); } catch { /* Provider displays the error. */ }
+  // Hoi xac nhan roi moi phat hanh version da duoc duyet.
+  // Publish khong can ly do; chi rollback moi bat nhap ly do.
+  async function publish(draft: { id: string; revision: number; version_no: number; label: string }) {
+    if (!await ask(publishConfirmation(draft, active))) return;
+    try { await execute({ type: 'publishDraft', id: draft.id, revision: draft.revision }); } catch { /* Provider displays the error. */ }
   }
   // Khoi phuc ban da phat hanh truoc do.
   async function rollback() {
@@ -81,7 +85,7 @@ function DemoReleasesPage({ embedded = false }: { embedded?: boolean }) {
     {canPublish && <Panel title="Approved content" action={<Badge variant="secondary">{approved.length}</Badge>}>
       {approved.length ? approved.map(d => <div className="flex flex-wrap items-center gap-4 border-b px-6 py-4 last:border-b-0" key={d.id}>
         <div className="min-w-0 flex-1"><strong className="block text-sm font-medium">{d.label}</strong><small className="text-xs text-muted-foreground">#{d.version_no} · Reviewed by {d.reviewedBy || '—'}</small></div>
-        <div className="flex gap-2"><Button asChild variant="outline"><Link to={'/admin/reviews?draft=' + encodeURIComponent(d.id)}>View changes</Link></Button><Button disabled={busy} onClick={() => void publish(d.id, d.revision)}>Publish content bundle</Button></div>
+        <div className="flex gap-2"><Button asChild variant="outline"><Link to={'/admin/reviews?draft=' + encodeURIComponent(d.id)}>View changes</Link></Button><Button disabled={busy} onClick={() => void publish(d)}>Publish content bundle</Button></div>
       </div>) : <Empty title="No approved content" />}
     </Panel>}
 
