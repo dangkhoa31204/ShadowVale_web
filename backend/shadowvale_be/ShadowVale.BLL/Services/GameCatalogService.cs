@@ -27,7 +27,7 @@ public class GameCatalogService(IGameContentRepository content)
         LayoutPresets.GetValueOrDefault(mapCode) ?? EmptyPresets;
     private static readonly Dictionary<string, string[]> Keys = new()
     {
-        ["items"] = ["code"], ["weapons"] = ["item_code"], ["loot_tables"] = ["code"],
+        ["items"] = ["code"], ["weapons"] = ["item_code"], ["consumables"] = ["item_code"], ["loot_tables"] = ["code"],
         ["loot_table_entries"] = ["loot_table_code", "item_code", "tier"],
         ["crafting_recipes"] = ["code"], ["crafting_recipe_ingredients"] = ["recipe_code", "item_code"],
         ["maps"] = ["code"], ["map_loot_tables"] = ["map_code", "container_tag"]
@@ -54,7 +54,7 @@ public class GameCatalogService(IGameContentRepository content)
             ["status"] = differences.Count == 0 ? "covered_fields_match" : "different",
             ["versionId"] = manifest.Id.ToString(), ["versionNo"] = manifest.VersionNo, ["label"] = manifest.Label,
             ["checksum"] = published.Checksum, ["differences"] = differences,
-            ["scope"] = "Unity defaults versus published database bundle for exported fields, including map game_rules. Matching does not verify a running player's configuration. Older Unity builds may ignore the new trade/field rules; mission state machines remain in Unity."
+            ["scope"] = "Unity defaults versus published database bundle for exported fields, including map game_rules (survival included) and consumable restore values once the catalog carries them. Matching does not verify a running player's configuration. Older Unity builds may ignore the new trade/field rules; mission state machines remain in Unity."
         };
     }
 
@@ -65,6 +65,8 @@ public class GameCatalogService(IGameContentRepository content)
         var differences = new JsonArray();
         foreach (var (collection, keys) in Keys)
         {
+            // A catalog synced before a collection was projected (consumables: heal and hunger/thirst restore) says nothing about it
+            if (projection[collection] is not JsonArray) continue;
             var localRows = (projection[collection] as JsonArray ?? []).OfType<JsonObject>().ToList();
             var remoteRows = (published[collection] as JsonArray ?? []).OfType<JsonObject>().ToList();
             // Tao khoa so sanh cho ban ghi catalog.

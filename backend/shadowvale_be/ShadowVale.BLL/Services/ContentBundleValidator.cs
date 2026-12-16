@@ -146,6 +146,7 @@ public sealed class ContentBundleValidator : IContentBundleValidator
                 errors.Add(new($"/crafting_recipes/{i}/required_skill_level", "Required level must fit the selected skill."));
         }
         CheckQuestCycles(bundle, errors);
+        CheckConsumables(bundle, errors);
         CheckSkills(bundle, errors);
         CheckGameRules(bundle, errors);
         return errors.Distinct().ToArray();
@@ -289,6 +290,56 @@ public sealed class ContentBundleValidator : IContentBundleValidator
             }
             foreach (var recipe in rules["field_crafting"] as JsonObject ?? [])
                 if (!recipes.Contains(recipe.Key)) errors.Add(new(prefix + "/field_crafting", "Unknown recipe: " + recipe.Key));
+            if (rules["survival"] is JsonObject survival) CheckSurvival(survival, prefix + "/survival", errors);
+        }
+    }
+
+    // Mac dinh cua khoi survival, trung voi SurvivalSettings cua Unity. Truong thieu thi game dung gia tri nay.
+    internal static readonly IReadOnlyDictionary<string, double> SurvivalDefaults = new Dictionary<string, double>
+    {
+        ["hunger_max"] = 100, ["thirst_max"] = 100,
+        ["hunger_idle_minutes"] = 25, ["thirst_idle_minutes"] = 15,
+        ["hunger_sprint_minutes"] = 5, ["thirst_sprint_minutes"] = 3,
+        ["hunger_damage_per_second"] = 2, ["thirst_damage_per_second"] = 4,
+        ["warning_threshold"] = 20, ["blur_period_min"] = 3, ["blur_period_max"] = 5,
+        ["salt_effect_seconds"] = 120, ["salt_thirst_multiplier"] = 2
+    };
+
+    // Kiem tra quy tac doi khat cua map.
+    // Schema đã xác nhận kiểu số. Trường thiếu lấy mặc định của game để so sánh: chạy phải cạn nhanh hơn đứng,
+    // sát thương mỗi giây không âm, chu kỳ mờ min không lớn hơn max, ngưỡng cảnh báo không vượt thanh đầy.
+    private static void CheckSurvival(JsonObject survival, string prefix, List<ContentValidationIssue> errors)
+    {
+        double Value(string key) => survival[key] is { } node ? Number(node) : SurvivalDefaults[key];
+        foreach (var bar in new[] { "hunger", "thirst" })
+            if (Value(bar + "_sprint_minutes") >= Value(bar + "_idle_minutes"))
+                errors.Add(new(prefix + "/" + bar + "_sprint_minutes", $"Sprinting must empty the {bar} bar faster: sprint minutes must be less than idle minutes."));
+        foreach (var key in new[] { "hunger_damage_per_second", "thirst_damage_per_second" })
+            if (Value(key) < 0) errors.Add(new(prefix + "/" + key, "Damage per second must be zero or more."));
+        if (Value("blur_period_min") > Value("blur_period_max"))
+            errors.Add(new(prefix + "/blur_period_min", "Blur period minimum must not exceed maximum."));
+        if (Value("warning_threshold") > Math.Min(Value("hunger_max"), Value("thirst_max")))
+            errors.Add(new(prefix + "/warning_threshold", "Warning threshold must not exceed the smaller bar maximum."));
+    }
+
+    // Kiem tra tac dung them cua vat pham tieu hao.
+    // returns_item phải là mã vật phẩm trong cùng phiên bản và khác chính vật phẩm đó.
+    // Hệ số khát chỉ có tác dụng khi có thời gian hiệu lực, nên hai trường phải đi cùng nhau.
+    private static void CheckConsumables(JsonObject bundle, List<ContentValidationIssue> errors)
+    {
+        var items = bundle["items"]!.AsArray().Select(i => i!["code"]!.ToString()).ToHashSet(StringComparer.Ordinal);
+        var rows = bundle["consumables"]!.AsArray();
+        for (var i = 0; i < rows.Count; i++)
+        {
+            if (rows[i]!["extra_effects"] is not JsonObject effects) continue;
+            var prefix = $"/consumables/{i}/extra_effects";
+            if (effects["returns_item"] is { } returns && returns.GetValueKind() == JsonValueKind.String &&
+                (!items.Contains(returns.ToString()) || returns.ToString() == rows[i]!["item_code"]!.ToString()))
+                errors.Add(new(prefix + "/returns_item", $"Unknown returned item: {returns}."));
+            var multiplier = effects["thirst_drain_multiplier"] is { } m && m.GetValueKind() == JsonValueKind.Number ? Number(m) : (double?)null;
+            var seconds = effects["effect_seconds"] is { } e && e.GetValueKind() == JsonValueKind.Number ? Number(e) : (double?)null;
+            if (multiplier is not null && multiplier != 1 && (seconds ?? 0) <= 0)
+                errors.Add(new(prefix + "/effect_seconds", "A thirst drain multiplier needs an effect duration above zero."));
         }
     }
 

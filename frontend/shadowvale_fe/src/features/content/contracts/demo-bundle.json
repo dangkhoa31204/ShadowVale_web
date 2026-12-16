@@ -207,6 +207,66 @@
       "base_value": 250,
       "stats": {},
       "icon_key": "carbine_scout"
+    },
+    {
+      "code": "ration_dry",
+      "name": "Lương khô",
+      "description": "No lâu nhưng khô cổ: +35 no, −5 nước.",
+      "item_type": "consumable",
+      "rarity": "common",
+      "max_stack": 10,
+      "weight": 0.3,
+      "base_value": 0,
+      "stats": {},
+      "icon_key": "ration_dry"
+    },
+    {
+      "code": "wild_greens",
+      "name": "Rau dại",
+      "description": "Rau hái dọc đường: +10 no, +8 nước.",
+      "item_type": "consumable",
+      "rarity": "common",
+      "max_stack": 10,
+      "weight": 0.1,
+      "base_value": 0,
+      "stats": {},
+      "icon_key": "wild_greens"
+    },
+    {
+      "code": "water_flask",
+      "name": "Bình chứa",
+      "description": "Bình rỗng, múc nước sông hoặc đổ nước đã lọc vào.",
+      "item_type": "tool",
+      "rarity": "common",
+      "max_stack": 5,
+      "weight": 0.4,
+      "base_value": 0,
+      "stats": {},
+      "icon_key": "water_flask"
+    },
+    {
+      "code": "water_flask_salt",
+      "name": "Bình nước mặn",
+      "description": "Nước sông mặn: +15 nước nhưng khát nhanh gấp đôi trong 2 phút.",
+      "item_type": "consumable",
+      "rarity": "common",
+      "max_stack": 5,
+      "weight": 1.0,
+      "base_value": 0,
+      "stats": {},
+      "icon_key": "water_flask_salt"
+    },
+    {
+      "code": "water_flask_fresh",
+      "name": "Bình nước ngọt",
+      "description": "Nước đã lọc: +45 nước.",
+      "item_type": "consumable",
+      "rarity": "common",
+      "max_stack": 5,
+      "weight": 1.0,
+      "base_value": 0,
+      "stats": {},
+      "icon_key": "water_flask_fresh"
     }
   ],
   "weapons": [
@@ -313,11 +373,63 @@
       "item_type": "consumable",
       "heal_hp": 40,
       "restore_stamina": 0,
+      "restore_hunger": 0,
+      "restore_thirst": 0,
       "use_time_s": 2.5,
       "cures": [
         "bleeding"
       ],
       "extra_effects": {}
+    },
+    {
+      "item_code": "ration_dry",
+      "item_type": "consumable",
+      "heal_hp": 0,
+      "restore_stamina": 0,
+      "restore_hunger": 35,
+      "restore_thirst": -5,
+      "use_time_s": 2.0,
+      "cures": [],
+      "extra_effects": {}
+    },
+    {
+      "item_code": "wild_greens",
+      "item_type": "consumable",
+      "heal_hp": 0,
+      "restore_stamina": 0,
+      "restore_hunger": 10,
+      "restore_thirst": 8,
+      "use_time_s": 1.5,
+      "cures": [],
+      "extra_effects": {}
+    },
+    {
+      "item_code": "water_flask_salt",
+      "item_type": "consumable",
+      "heal_hp": 0,
+      "restore_stamina": 0,
+      "restore_hunger": 0,
+      "restore_thirst": 15,
+      "use_time_s": 1.5,
+      "cures": [],
+      "extra_effects": {
+        "returns_item": "water_flask",
+        "thirst_drain_multiplier": 2,
+        "effect_seconds": 120
+      }
+    },
+    {
+      "item_code": "water_flask_fresh",
+      "item_type": "consumable",
+      "heal_hp": 0,
+      "restore_stamina": 0,
+      "restore_hunger": 0,
+      "restore_thirst": 45,
+      "use_time_s": 1.5,
+      "cures": [],
+      "extra_effects": {
+        "returns_item": "water_flask"
+      }
     }
   ],
   "skills": [
@@ -376,6 +488,12 @@
       "name": "Loot tier 3",
       "rolls_min": 4,
       "rolls_max": 4
+    },
+    {
+      "code": "lt_m2_phase_supply",
+      "name": "Vật tư Map 2 mỗi ngày/đêm",
+      "rolls_min": 2,
+      "rolls_max": 3
     }
   ],
   "loot_table_entries": [
@@ -490,11 +608,51 @@
       "weight": 20,
       "min_qty": 1,
       "max_qty": 2
+    },
+    {
+      "loot_table_code": "lt_m2_phase_supply",
+      "item_code": "ration_dry",
+      "tier": 1,
+      "weight": 35,
+      "min_qty": 1,
+      "max_qty": 2
+    },
+    {
+      "loot_table_code": "lt_m2_phase_supply",
+      "item_code": "water_flask_fresh",
+      "tier": 1,
+      "weight": 30,
+      "min_qty": 1,
+      "max_qty": 1
+    },
+    {
+      "loot_table_code": "lt_m2_phase_supply",
+      "item_code": "wild_greens",
+      "tier": 1,
+      "weight": 20,
+      "min_qty": 1,
+      "max_qty": 3
+    },
+    {
+      "loot_table_code": "lt_m2_phase_supply",
+      "item_code": "water_flask",
+      "tier": 1,
+      "weight": 10,
+      "min_qty": 1,
+      "max_qty": 1
+    },
+    {
+      "loot_table_code": "lt_m2_phase_supply",
+      "item_code": "medkit_small",
+      "tier": 1,
+      "weight": 5,
+      "min_qty": 1,
+      "max_qty": 1
     }
   ],
   "maps": [
     {
-      "code": "map01_docks",
+      "code": "map01",
       "name": "Saltreach Docks",
       "scene_key": "Map01_Docks",
       "is_safe_camp": false,
@@ -660,7 +818,30 @@
         ]
       },
       "layout": {
-        "player_start_node": 0
+        "player_start_node": 0,
+        "game_rules": {
+          "survival": {
+            "hunger_max": 100,
+            "thirst_max": 100,
+            "hunger_idle_minutes": 25,
+            "thirst_idle_minutes": 15,
+            "hunger_sprint_minutes": 5,
+            "thirst_sprint_minutes": 3,
+            "hunger_damage_per_second": 2,
+            "thirst_damage_per_second": 4,
+            "warning_threshold": 20,
+            "blur_period_min": 3,
+            "blur_period_max": 5,
+            "salt_effect_seconds": 120,
+            "salt_thirst_multiplier": 2
+          },
+          "field_crafting": {
+            "craft_fresh_water": {
+              "seconds": 8,
+              "max_batch": 5
+            }
+          }
+        }
       }
     },
     {
@@ -675,12 +856,12 @@
   ],
   "map_loot_tables": [
     {
-      "map_code": "map01_docks",
+      "map_code": "map01",
       "loot_table_code": "loot_tier_1",
       "container_tag": "crate_pier_1"
     },
     {
-      "map_code": "map01_docks",
+      "map_code": "map01",
       "loot_table_code": "loot_tier_2",
       "container_tag": "crate_warehouse"
     }
@@ -762,7 +943,7 @@
   "enemy_placements": [
     {
       "id": "00000000-0000-4000-8000-000000000001",
-      "map_code": "map01_docks",
+      "map_code": "map01",
       "enemy_type_code": "grunt",
       "squad_tag": "squad_a",
       "pos_x": 18,
@@ -773,7 +954,7 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000002",
-      "map_code": "map01_docks",
+      "map_code": "map01",
       "enemy_type_code": "grunt",
       "squad_tag": "squad_a",
       "pos_x": 12,
@@ -784,7 +965,7 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000003",
-      "map_code": "map01_docks",
+      "map_code": "map01",
       "enemy_type_code": "grunt",
       "squad_tag": "squad_a",
       "pos_x": 0,
@@ -795,7 +976,7 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000011",
-      "map_code": "map01_docks",
+      "map_code": "map01",
       "enemy_type_code": "scout",
       "squad_tag": "squad_a",
       "pos_x": 18,
@@ -835,6 +1016,16 @@
       "required_skill_code": "engineering",
       "required_skill_level": 1,
       "station": "workbench"
+    },
+    {
+      "code": "craft_fresh_water",
+      "name": "Lọc nước ngọt",
+      "output_item_code": "water_flask_fresh",
+      "output_quantity": 1,
+      "craft_time_s": 5.0,
+      "required_skill_code": null,
+      "required_skill_level": 0,
+      "station": "field"
     }
   ],
   "crafting_recipe_ingredients": [
@@ -862,6 +1053,11 @@
       "recipe_code": "craft_ammo_pistol",
       "item_code": "scrap_metal",
       "quantity": 2
+    },
+    {
+      "recipe_code": "craft_fresh_water",
+      "item_code": "water_flask_salt",
+      "quantity": 1
     }
   ],
   "quests": [
@@ -881,7 +1077,7 @@
         {
           "id": "escape",
           "type": "escape_map",
-          "target_id": "map01_docks",
+          "target_id": "map01",
           "count": 1
         }
       ],

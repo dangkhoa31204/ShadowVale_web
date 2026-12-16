@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { NumericControl } from '../shared/NumericControl';
 import { jsonObject } from './mapDifficulty';
+import { survivalDefaults, survivalErrors, survivalSections, survivalSummary } from './survival';
 import type { RuleSection } from './designerPresentation';
 import type { ContentBundle, ContentRecord, JsonValue } from './types';
 
@@ -51,6 +52,7 @@ export function GameRulesEditor({ section, layout, stockLayout, savedLayout, sav
   const changeStock = (offers: JsonValue[]) => onStockChange({ ...stock, game_rules: { ...stockRules, trade_offers: offers } });
   const repair = jsonObject(rules.repair), adaptive = jsonObject(rules.adaptive);
   const logistics = jsonObject(rules.logistics), crafting = jsonObject(rules.field_crafting);
+  const survival = jsonObject(rules.survival), savedSurvival = jsonObject(jsonObject(jsonObject(savedLayout).game_rules).survival);
   const savedRules = jsonObject(jsonObject(savedLayout).game_rules);
   const savedStockRules = jsonObject(jsonObject(savedStockLayout).game_rules);
   const savedLogistics = jsonObject(savedRules.logistics);
@@ -184,6 +186,30 @@ export function GameRulesEditor({ section, layout, stockLayout, savedLayout, sav
           {editable && nextObjective && <Button type="button" variant="outline"
             onClick={() => update('logistics', logistics, 'mapTwoRewards', [...rewards, { id: nextObjective.value, points: 1 }])}>Add mission points</Button>}
         </>}
+    </section>}
+    {section === 'survival' && <section className="space-y-4 rounded-lg border p-4" data-testid="survival-rules">
+      <h3 className="font-semibold">Đói và khát</h3>
+      <p className="text-muted-foreground">Dùng chung cho Map 1 và Map 2. Thời gian nhập theo phút: số phút một thanh đầy tụt về 0. Để trống một ô thì game dùng mặc định ghi cạnh tên.</p>
+      <div className="rounded-md border bg-muted/20 p-3" aria-live="polite">
+        <h4 className="font-medium">Suy ra với HP 100</h4>
+        <ul className="mt-2 list-disc space-y-1 pl-5" data-testid="survival-summary">{survivalSummary(rules.survival).map(line => <li key={line}>{line}</li>)}</ul>
+      </div>
+      {survivalErrors(rules.survival).map(error => <p key={error} role="alert" className="text-destructive">{error}</p>)}
+      {survivalSections.map(group => <fieldset key={group.title} className="space-y-3 rounded-md border p-3">
+        <legend className="px-1 font-medium">{group.title}</legend>
+        {group.help && <p className="text-muted-foreground">{group.help}</p>}
+        <div className="grid gap-3 sm:grid-cols-2">{group.fields.map(field =>
+          <NumericControl key={field.key} label={`${field.label} · mặc định ${survivalDefaults[field.key]}`} unit={field.unit}
+            value={typeof survival[field.key] === 'number' ? survival[field.key] as number : null}
+            savedValue={editable ? (typeof savedSurvival[field.key] === 'number' ? savedSurvival[field.key] as number : null) : undefined}
+            min={field.min} max={field.max} step={field.step} sliderMin={field.min} sliderMax={field.sliderMax} nullable disabled={!editable}
+            onError={message => report('Sinh tồn · ' + field.label, message)} onChange={value => update('survival', survival, field.key, value)} />)}
+        </div>
+      </fieldset>)}
+      {editable && <Button type="button" variant="outline" onClick={() => {
+        survivalSections.flatMap(group => group.fields).forEach(field => report('Sinh tồn · ' + field.label, ''));
+        change('survival', { ...survivalDefaults });
+      }}>Điền mặc định của game</Button>}
     </section>}
     {section === 'crafting' &&
       <section className="space-y-4 rounded-lg border p-4">

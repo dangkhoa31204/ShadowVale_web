@@ -21,3 +21,4 @@ export * from '../src/features/content/designerPresentation';
 export { readDifficulty, withDifficulty, bundledMapLayouts } from '../src/features/content/mapDifficulty';
 export { lootChances, relatedSection, replaceRelatedRows, setKnifeAttackInterval } from '../src/features/content/recordDetails';
 export { itemStatsErrors, patchValue, skillTableErrors, structuredContentErrors, updateSkillLevels } from '../src/features/content/structuredContent';
+export { clock, extraEffectsErrors, extraEffectsSummary, survivalDefaults, survivalErrors, survivalSummary, survivalValues } from '../src/features/content/survival';

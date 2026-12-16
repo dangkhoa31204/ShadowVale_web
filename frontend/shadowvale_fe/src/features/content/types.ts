@@ -59,3 +59,17 @@ export type Command =
   | { type: 'returnToReview'; id: string; revision: number; note?: string }
   | { type: 'publishDraft'; id: string; revision: number; reason?: string }
   | { type: 'restoreRelease'; id: string; reason: string };
+/** maps[].layout.game_rules.survival (shared by both maps, stored on map01). Blank fields use the game defaults. */
+export interface SurvivalRules {
+  hunger_max?: number; thirst_max?: number;
+  hunger_idle_minutes?: number; thirst_idle_minutes?: number;
+  hunger_sprint_minutes?: number; thirst_sprint_minutes?: number;
+  hunger_damage_per_second?: number; thirst_damage_per_second?: number;
+  warning_threshold?: number; blur_period_min?: number; blur_period_max?: number;
+  salt_effect_seconds?: number; salt_thirst_multiplier?: number;
+}
+/** consumables[].extra_effects keys the game reads; other keys are kept as they are. */
+export interface ConsumableExtraEffects {
+  returns_item?: string | null; thirst_drain_multiplier?: number | null; effect_seconds?: number | null;
+  [key: string]: JsonValue | undefined;
+}

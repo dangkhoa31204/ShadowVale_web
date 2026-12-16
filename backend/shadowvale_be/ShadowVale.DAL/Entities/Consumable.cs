@@ -8,11 +8,14 @@ public class Consumable : BaseEntity
 
     public int HealHp { get; set; }
     public int RestoreStamina { get; set; }
+    // Hunger and thirst bar points restored on use; negative takes points away (dry rations make you thirsty)
+    public int RestoreHunger { get; set; }
+    public int RestoreThirst { get; set; }
     public decimal UseTimeSeconds { get; set; }
 
     // Status effects removed, e.g. ["bleeding"]
     public List<string> Cures { get; set; } = [];
 
-    // Temporary buffs (jsonb)
+    // Temporary effects (jsonb), see ConsumableExtraEffects: returns_item, thirst_drain_multiplier, effect_seconds
     public string ExtraEffects { get; set; } = "{}";
 }

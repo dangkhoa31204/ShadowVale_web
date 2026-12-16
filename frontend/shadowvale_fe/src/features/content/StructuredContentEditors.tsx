@@ -6,6 +6,7 @@ import { NumericComparison } from '../shared/NumericComparison';
 import { parseNumericInput, type NumericRules } from '../shared/numericRules';
 import { jsonObject } from './mapDifficulty';
 import { itemStatKeys, itemStatsErrors, patchValue, skillColumns, skillTableErrors, updateSkillLevels, values } from './structuredContent';
+import { extraEffectsErrors, extraEffectsSummary } from './survival';
 import type { ContentRecord, JsonValue } from './types';
 
 type ReportError = (key: string, message: string) => void;
@@ -112,6 +113,36 @@ export function ItemStatsEditor({ record, saved, items, editable, onChange, onEr
     </section>}
     <TechnicalFields fields={hidden} />
   </>;
+}
+
+const effectKeys = ['returns_item', 'thirst_drain_multiplier', 'effect_seconds'];
+// Chinh tac dung them cua vat pham tieu hao: tra lai binh, khat nhanh trong mot khoang thoi gian.
+export function ConsumableEffectsEditor({ record, saved, items, editable, onChange, onError }: {
+  record: ContentRecord; saved?: ContentRecord; items: ContentRecord[]; editable: boolean;
+  onChange: (effects: ContentRecord) => void; onError: ReportError;
+}) {
+  const effects = jsonObject(record.extra_effects), before = jsonObject(saved?.extra_effects);
+  const hidden = Object.fromEntries(Object.entries(effects).filter(([key]) => !effectKeys.includes(key)));
+  // Ghi mot khoa, bo khoa khi de trong.
+  const set = (key: string, value: JsonValue) => onChange(patchValue(effects, key, value === '' ? null : value));
+  const numbers = [
+    { key: 'thirst_drain_multiplier', label: 'Hệ số khát', unit: '×', help: 'Nước tụt nhanh gấp bao nhiêu lần (nước mặn: 2). Để trống: không đổi.', min: .01, max: 100, step: .01 },
+    { key: 'effect_seconds', label: 'Thời gian hiệu lực', unit: 's', help: 'Hệ số khát kéo dài bao lâu (nước mặn: 120 s).', min: 0, max: 86400, step: 1 },
+  ];
+  return <section className="my-4 space-y-4 rounded-lg border p-4" data-testid="consumable-effects">
+    <h3 className="font-semibold">Tác dụng thêm</h3>
+    <p className="text-sm text-muted-foreground">{extraEffectsSummary(effects, items)}</p>
+    <ItemSelect label="Trả lại vật phẩm sau khi dùng" items={items.filter(item => item.code !== record.item_code)} value={effects.returns_item ?? ''}
+      editable={editable} empty="Không trả lại" onChange={value => set('returns_item', value)} />
+    <div className="grid gap-3 sm:grid-cols-2">{numbers.map(field => <div key={field.key} className="space-y-1 text-sm">
+      <div>{field.label} ({field.unit})</div>
+      <NumberBox label={field.label} value={numeric(effects[field.key])} before={editable ? numeric(before[field.key]) : undefined} unit={field.unit}
+        editable={editable} nullable min={field.min} max={field.max} step={field.step} onError={error => onError(field.label, error)} onChange={value => set(field.key, value)} />
+      <p className="text-xs text-muted-foreground">{field.help}</p>
+    </div>)}</div>
+    {extraEffectsErrors(effects, record.item_code, items).map(error => <p key={error} role="alert" className="text-sm text-destructive">{error}</p>)}
+    <TechnicalFields fields={hidden} />
+  </section>;
 }
 
 // Chinh cac moc va thong so ky nang.

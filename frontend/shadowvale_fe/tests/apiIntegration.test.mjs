@@ -319,7 +319,7 @@ test('new authoring drafts clone the live parent without reading Unity defaults'
 });
 
 test('map rules have one authoring home and update only their owning map', () => {
- assert.equal(api.ruleTab('maps'), undefined);
+ assert.equal(api.ruleTab('maps').section, 'survival');
  assert.equal(api.ruleTab('items').section, 'trade');
  assert.equal(api.ruleTab('loot_tables').section, 'loot');
  assert.equal(api.ruleTab('crafting_recipes').section, 'crafting');
@@ -496,7 +496,7 @@ test('designer presentation keeps every collection and preserves hidden values i
   for (const field of ['restore_stamina', 'cures', 'extra_effects']) assert.ok(!shown.includes(field));
   bundle.consumables[0] = { ...current, heal_hp: 40 };
   const saved = api.editorToEntities(bundle).items.find(i => i.code === 'medkit').consumable;
-  assert.deepEqual(saved, { healHp: 40, restoreStamina: 7, useTimeSeconds: 2, cures: ['bleeding'], extraEffects: { duration: 4 } });
+  assert.deepEqual(saved, { healHp: 40, restoreStamina: 7, restoreHunger: 0, restoreThirst: 0, useTimeSeconds: 2, cures: ['bleeding'], extraEffects: { duration: 4 } });
 });
 test('technical settings stay out of the Designer form', () => {
   const hidden = {
@@ -624,4 +624,40 @@ test('a partial Unity draft recovers Map 2, all recipes and ingredients across s
   assert.equal(saved.crafting_recipes.length, 10);
   assert.equal(saved.quests.length, 2);
   assert.deepEqual(api.missingUnityContent(source, saved), []);
+});
+
+test('survival summary derives empty-bar and death times from the minutes a designer enters', () => {
+  const lines = api.survivalSummary({});
+  assert.equal(lines[0], 'Chạy liên tục: hết nước sau 3:00, chết sau 0:25');
+  assert.equal(lines[1], 'Đứng yên: hết nước sau 15:00, chết sau 0:25');
+  assert.match(lines[3], /×2 trong 2:00/);
+  // Hunger empties first and the thirst bar joins in before death: 100 HP at 2 HP/s for 30 s, then 40 HP at 6 HP/s.
+  const both = api.survivalSummary({ hunger_sprint_minutes: 2.5, thirst_sprint_minutes: 3 })[0];
+  assert.equal(both, 'Chạy liên tục: đói lả sau 2:30, chết sau 0:37 (hết nước sau 3:00)');
+  assert.match(api.survivalSummary({ hunger_damage_per_second: 0, thirst_damage_per_second: 0 })[0], /không mất máu/);
+  assert.equal(api.survivalValues({ thirst_max: 80 }).hunger_idle_minutes, 25);
+  assert.equal(api.clock(65.4), '1:05');
+});
+
+test('survival rules reject slow sprinting, negative damage and an inverted blur period', () => {
+  assert.deepEqual(api.survivalErrors(api.survivalDefaults), []);
+  assert.deepEqual(api.survivalErrors({}), []);
+  assert.equal(api.survivalErrors({ thirst_sprint_minutes: 15 }).length, 1);
+  assert.equal(api.survivalErrors({ hunger_sprint_minutes: 30, hunger_damage_per_second: -1, blur_period_min: 6 }).length, 3);
+  const saved = { items: [], skills: [], consumables: [], maps: [{ code: 'map01', layout: { game_rules: { survival: {} } } }] };
+  const current = { ...saved, maps: [{ code: 'map01', layout: { game_rules: { survival: { blur_period_min: 9 } } } }] };
+  assert.equal(api.structuredContentErrors(current, saved).length, 1);
+});
+
+test('consumable extra effects name a returned item and pair the thirst multiplier with a duration', () => {
+  const items = [{ code: 'water_flask', name: 'Bình chứa' }, { code: 'water_flask_salt', name: 'Bình nước mặn' }];
+  const salt = { returns_item: 'water_flask', thirst_drain_multiplier: 2, effect_seconds: 120 };
+  assert.deepEqual(api.extraEffectsErrors(salt, 'water_flask_salt', items), []);
+  assert.equal(api.extraEffectsSummary(salt, items), 'Dùng xong trả lại Bình chứa; nước tụt nhanh ×2 trong 2:00.');
+  assert.equal(api.extraEffectsErrors({ returns_item: 'missing' }, 'water_flask_salt', items).length, 1);
+  assert.equal(api.extraEffectsErrors({ returns_item: 'water_flask_salt' }, 'water_flask_salt', items).length, 1);
+  assert.equal(api.extraEffectsErrors({ thirst_drain_multiplier: 2 }, 'water_flask_salt', items).length, 1);
+  assert.equal(api.extraEffectsSummary({}, items), 'Không có tác dụng thêm.');
+  const fields = api.apiFields('consumables').filter(field => ['restore_hunger', 'restore_thirst'].includes(field.key));
+  assert.deepEqual(fields.map(field => [field.label, field.min]), [['Hồi no', -100000], ['Hồi khát', -100000]]);
 });

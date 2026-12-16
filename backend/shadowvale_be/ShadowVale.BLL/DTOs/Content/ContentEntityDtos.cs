@@ -17,7 +17,20 @@ public sealed record WeaponDto(
     string Class, decimal Damage, decimal FireRate, decimal EffectiveRange, int? MagazineSize, decimal? ReloadTimeSeconds,
     string? AmmoItemCode, int MaxDurability, decimal DurabilityPerUse, decimal NoiseRadius, bool IsSuppressed);
 
-public sealed record ConsumableDto(int HealHp, int RestoreStamina, decimal UseTimeSeconds, IReadOnlyList<string> Cures, JsonElement ExtraEffects);
+public sealed record ConsumableDto(
+    int HealHp, int RestoreStamina, int RestoreHunger, int RestoreThirst, decimal UseTimeSeconds, IReadOnlyList<string> Cures,
+    JsonElement ExtraEffects);
+
+// Keys of Consumable.ExtraEffects the game reads. Other keys are kept as they are.
+public static class ConsumableExtraEffects
+{
+    // Code of the item handed back after use (an empty flask after drinking)
+    public const string ReturnsItem = "returns_item";
+    // Thirst drains this many times faster while the effect lasts (salt water: 2)
+    public const string ThirstDrainMultiplier = "thirst_drain_multiplier";
+    // How long thirst_drain_multiplier lasts, in seconds
+    public const string EffectSeconds = "effect_seconds";
+}
 
 public sealed record ItemDto(
     Guid Id, string Code, string Name, string? Description, string Type, string Rarity, int MaxStack, decimal Weight, int BaseValue,
@@ -51,8 +64,12 @@ public sealed record ConsumableRequest
 {
     [Range(0, 100_000)] public int HealHp { get; init; }
     [Range(0, 100_000)] public int RestoreStamina { get; init; }
+    // Points added to the hunger and thirst bars; negative takes points away
+    [Range(-100_000, 100_000)] public int RestoreHunger { get; init; }
+    [Range(-100_000, 100_000)] public int RestoreThirst { get; init; }
     [Range(0, 999)] public decimal UseTimeSeconds { get; init; }
     public List<string>? Cures { get; init; }
+    // Object; see ConsumableExtraEffects for the keys the game reads
     public JsonElement? ExtraEffects { get; init; }
 }
 

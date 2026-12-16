@@ -28,7 +28,7 @@ import { editorFieldErrors } from './apiFieldErrors';
 import type { EnumsDto } from '../../services/api/contracts';
 import { isExistingRecord, recordEditorFields } from './recordFieldPolicy';
 import { codeAfterRename } from './codeSuggestion';
-import { ItemStatsEditor, SkillLevelsEditor } from './StructuredContentEditors';
+import { ConsumableEffectsEditor, ItemStatsEditor, SkillLevelsEditor } from './StructuredContentEditors';
 import { skillColumns, structuredContentErrors } from './structuredContent';
 import { GameRulesEditor } from './GameRulesEditor';
 import { gameCatalogApi, type GameCatalog } from './gameCatalogApi';
@@ -476,6 +476,8 @@ function RecordEditor({ collection, bundle, savedBundle, catalog, record, savedR
     {related && <RelatedRows section={related} code={record.code} bundle={bundle} savedBundle={savedBundle} catalog={catalog} editable={editable} forRuntimeLoot={runtimeLoot || lootSources.length > 0} outputItem={record.output_item_code} rollsMax={record.rolls_max} onChange={onRelatedChange} onError={report} />}
     {collection === 'items' && <ItemStatsEditor key={String(record.item_type)} record={record} saved={savedRecord} items={bundle.items} editable={editable}
       onChange={stats => field('stats', stats)} onError={report} />}
+    {collection === 'consumables' && <ConsumableEffectsEditor key={String(record.item_code)} record={record} saved={savedRecord} items={bundle.items} editable={editable}
+      onChange={effects => field('extra_effects', effects)} onError={report} />}
     {collection === 'skills' && <SkillLevelsEditor key={String(record.skill_type)} record={record} saved={savedRecord} editable={editable}
       source={catalog?.authoringBundle?.skills.find(skill => skill.skill_type === record.skill_type)} onChange={onChange} onError={report} />}
   </>;

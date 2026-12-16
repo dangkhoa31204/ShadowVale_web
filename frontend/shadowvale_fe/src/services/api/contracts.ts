@@ -65,6 +65,8 @@ export type CloneSolverConfigurationRequest = {
 export type ConsumableDto = {
   "healHp": number | string;
   "restoreStamina": number | string;
+  "restoreHunger": number | string;
+  "restoreThirst": number | string;
   "useTimeSeconds": number | string;
   "cures": Array<string>;
   "extraEffects": JsonElement;
@@ -72,6 +74,8 @@ export type ConsumableDto = {
 export type ConsumableRequest = {
   "healHp"?: number | string;
   "restoreStamina"?: number | string;
+  "restoreHunger"?: number | string;
+  "restoreThirst"?: number | string;
   "useTimeSeconds"?: number | string;
   "cures"?: null | Array<string>;
   "extraEffects"?: null | JsonElement;

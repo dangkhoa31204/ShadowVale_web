@@ -11,6 +11,9 @@ public class ConsumableConfiguration : IEntityTypeConfiguration<Consumable>
     {
         builder.Property(c => c.UseTimeSeconds).HasPrecision(5, 2);
         builder.Property(c => c.ExtraEffects).IsJsonb();
+        // Rows created before survival existed restore nothing; negative values are allowed on purpose
+        builder.Property(c => c.RestoreHunger).HasDefaultValue(0);
+        builder.Property(c => c.RestoreThirst).HasDefaultValue(0);
 
         builder.HasOne(c => c.Item)
             .WithOne(i => i.Consumable)
