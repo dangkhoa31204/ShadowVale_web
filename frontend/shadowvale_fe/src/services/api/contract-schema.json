@@ -363,6 +363,8 @@
     "required": [
       "healHp",
       "restoreStamina",
+      "restoreHunger",
+      "restoreThirst",
       "useTimeSeconds",
       "cures",
       "extraEffects"
@@ -378,6 +380,22 @@
         "format": "int32"
       },
       "restoreStamina": {
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": [
+          "integer",
+          "string"
+        ],
+        "format": "int32"
+      },
+      "restoreHunger": {
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": [
+          "integer",
+          "string"
+        ],
+        "format": "int32"
+      },
+      "restoreThirst": {
         "pattern": "^-?(?:0|[1-9]\\d*)$",
         "type": [
           "integer",
@@ -420,6 +438,26 @@
       "restoreStamina": {
         "maximum": 100000,
         "minimum": 0,
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": [
+          "integer",
+          "string"
+        ],
+        "format": "int32"
+      },
+      "restoreHunger": {
+        "maximum": 100000,
+        "minimum": -100000,
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": [
+          "integer",
+          "string"
+        ],
+        "format": "int32"
+      },
+      "restoreThirst": {
+        "maximum": 100000,
+        "minimum": -100000,
         "pattern": "^-?(?:0|[1-9]\\d*)$",
         "type": [
           "integer",

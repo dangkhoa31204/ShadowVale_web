@@ -301,6 +301,18 @@
             "maximum": 2147483647,
             "multipleOf": 1
           },
+          "restore_hunger": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "multipleOf": 1
+          },
+          "restore_thirst": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "multipleOf": 1
+          },
           "use_time_s": {
             "type": "number",
             "minimum": 0,
@@ -314,7 +326,32 @@
             }
           },
           "extra_effects": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+              "returns_item": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "thirst_drain_multiplier": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 100
+              },
+              "effect_seconds": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 86400
+              }
+            }
           },
           "content_version_id": {
             "type": "string"

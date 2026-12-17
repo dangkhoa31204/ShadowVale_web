@@ -385,6 +385,32 @@ export const schemaFields: Record<CollectionKey, FieldDefinition[]> = {
       "defaultValue": 0
     },
     {
+      "key": "restore_hunger",
+      "label": "Hồi no",
+      "type": "number",
+      "required": false,
+      "min": -100000,
+      "max": 100000,
+      "step": 1,
+      "sliderMin": -50,
+      "sliderMax": 100,
+      "defaultValue": 0,
+      "unit": "điểm"
+    },
+    {
+      "key": "restore_thirst",
+      "label": "Hồi khát",
+      "type": "number",
+      "required": false,
+      "min": -100000,
+      "max": 100000,
+      "step": 1,
+      "sliderMin": -50,
+      "sliderMax": 100,
+      "defaultValue": 0,
+      "unit": "điểm"
+    },
+    {
       "key": "use_time_s",
       "label": "Use time",
       "type": "number",
@@ -406,7 +432,7 @@ export const schemaFields: Record<CollectionKey, FieldDefinition[]> = {
     },
     {
       "key": "extra_effects",
-      "label": "Extra effects",
+      "label": "Tác dụng thêm",
       "type": "json",
       "required": true,
       "nullable": false,

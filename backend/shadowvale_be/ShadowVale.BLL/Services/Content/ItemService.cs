@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using ShadowVale.BLL.DTOs.Content;
 using ShadowVale.BLL.Exceptions;
 using ShadowVale.BLL.Interfaces;
@@ -165,9 +166,29 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
         var consumable = item.Consumable ??= new Consumable();
         consumable.HealHp = request.HealHp;
         consumable.RestoreStamina = request.RestoreStamina;
+        consumable.RestoreHunger = request.RestoreHunger;
+        consumable.RestoreThirst = request.RestoreThirst;
         consumable.UseTimeSeconds = request.UseTimeSeconds;
         consumable.Cures = request.Cures?.Select(c => c.Trim()).Where(c => c.Length > 0).Distinct().ToList() ?? [];
         consumable.ExtraEffects = ContentJson.Object(request.ExtraEffects, "Consumable.ExtraEffects");
+        CheckExtraEffects(request.ExtraEffects);
+    }
+
+    // Kiem tra kieu cac khoa ExtraEffects ma game doc.
+    // returns_item là mã vật phẩm, thirst_drain_multiplier là số dương, effect_seconds là số không âm.
+    // Mã returns_item có tồn tại hay không được ContentBundleValidator kiểm tra khi validate, để thứ tự lưu các item không quan trọng.
+    private static void CheckExtraEffects(JsonElement? effects)
+    {
+        if (effects is not { ValueKind: JsonValueKind.Object } value) return;
+        if (value.TryGetProperty(ConsumableExtraEffects.ReturnsItem, out var returns) && returns.ValueKind != JsonValueKind.Null &&
+            (returns.ValueKind != JsonValueKind.String || !Regex.IsMatch(returns.GetString()!, ContentCode.Pattern)))
+            throw new ValidationException("Consumable.ExtraEffects.returns_item", "returns_item must be an item code.");
+        if (value.TryGetProperty(ConsumableExtraEffects.ThirstDrainMultiplier, out var multiplier) && multiplier.ValueKind != JsonValueKind.Null &&
+            (multiplier.ValueKind != JsonValueKind.Number || multiplier.GetDouble() is <= 0 or > 100))
+            throw new ValidationException("Consumable.ExtraEffects.thirst_drain_multiplier", "thirst_drain_multiplier must be a number above 0 and at most 100.");
+        if (value.TryGetProperty(ConsumableExtraEffects.EffectSeconds, out var seconds) && seconds.ValueKind != JsonValueKind.Null &&
+            (seconds.ValueKind != JsonValueKind.Number || seconds.GetDouble() is < 0 or > 86_400))
+            throw new ValidationException("Consumable.ExtraEffects.effect_seconds", "effect_seconds must be a number from 0 to 86400.");
     }
 
     // Tim ban ghi theo ID va pham vi yeu cau.
@@ -185,7 +206,8 @@ public class ItemService(IContentRepository content, ContentEditor editor) : IIt
             i.Weapon.ReloadTimeSeconds, ContentReferences.CodeOf(itemCodes, i.Weapon.AmmoItemId), i.Weapon.MaxDurability,
             i.Weapon.DurabilityPerUse, i.Weapon.NoiseRadius, i.Weapon.IsSuppressed),
         i.Consumable is null ? null : new ConsumableDto(
-            i.Consumable.HealHp, i.Consumable.RestoreStamina, i.Consumable.UseTimeSeconds, i.Consumable.Cures,
+            i.Consumable.HealHp, i.Consumable.RestoreStamina, i.Consumable.RestoreHunger, i.Consumable.RestoreThirst,
+            i.Consumable.UseTimeSeconds, i.Consumable.Cures,
             ContentJson.ToElement(i.Consumable.ExtraEffects)),
         i.UpdatedAt);
 }

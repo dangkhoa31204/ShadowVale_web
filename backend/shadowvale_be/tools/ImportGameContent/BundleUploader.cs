@@ -60,6 +60,8 @@ public static class BundleUploader
                 {
                     ["healHp"] = c["heal_hp"]?.DeepClone(),
                     ["restoreStamina"] = c["restore_stamina"]?.DeepClone(),
+                    ["restoreHunger"] = c["restore_hunger"]?.DeepClone() ?? 0,
+                    ["restoreThirst"] = c["restore_thirst"]?.DeepClone() ?? 0,
                     ["useTimeSeconds"] = c["use_time_s"]?.DeepClone(),
                     ["cures"] = c["cures"]?.DeepClone(),
                     ["extraEffects"] = c["extra_effects"]?.DeepClone()

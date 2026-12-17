@@ -12,6 +12,7 @@ import { errorMessage } from '../../services/api/errors';
 import { gameCatalogApi } from './gameCatalogApi';
 import { contentNavigation, ruleTabs, type RuleSection } from './designerPresentation';
 import { BundleSnapshot } from './BundleDetails';
+import { survivalSections, survivalSummary, survivalValues } from './survival';
 import { jsonObject } from './mapDifficulty';
 import type { CollectionKey } from './types';
 
@@ -41,7 +42,8 @@ export function GameCatalogPage({ embedded = false }: { embedded?: boolean }) {
   // Kiem tra ban ghi co khop tu khoa.
   const match = (...values: unknown[]) => values.some(v => String(v ?? '').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const sourceBundle = data?.authoringBundle;
-  const repair = jsonObject(jsonObject(jsonObject(sourceBundle?.maps.find(map => map.code === 'map01')?.layout).game_rules).repair);
+  const sharedRules = jsonObject(jsonObject(sourceBundle?.maps.find(map => map.code === 'map01')?.layout).game_rules);
+  const repair = jsonObject(sharedRules.repair);
   const referenceSection = group.records.find(record => record.key === section && ['skills', 'consumables', 'enemy_types', 'enemy_placements'].includes(record.key));
   // Lay ten hien thi theo ma tham chieu.
   const name = (code: string) => data?.items.find(i => i.code === code)?.name ?? code;
@@ -100,6 +102,10 @@ export function GameCatalogPage({ embedded = false }: { embedded?: boolean }) {
         {!!m.fieldCaches.length && <DataTable headers={['Field cache', 'X / Z', 'Minimum stage index']} rows={m.fieldCaches.map(c => [c.label, `${c.x} / ${c.z}`, c.minStage])} />}
       </Panel>)}
       {section === 'quests' && data.quests.filter(q => match(q.code, q.title, q.mapCode, ...q.objectives.map(o => o.title), ...q.objectives.map(o => o.id))).map(q => <Panel key={q.code} title={q.title} description={`${q.mapCode} · stable telemetry index is preserved; displayed in gameplay order`}><DataTable headers={['Index / ID', 'Objective', 'Requirements', 'Details', 'Credit']} rows={[...q.objectives].sort((a, b) => a.playOrder - b.playOrder).map(o => [<span>{o.index}<code className="block">{o.id}</code></span>, <span>{o.title}{o.purpose && <span className="block mt-2 text-muted-foreground">{o.purpose}</span>}</span>, o.requires.join(', ') || (q.mapCode === 'map01' ? 'C# stage flow' : 'None'), [o.phase != null ? `phase ${o.phase}` : '', o.kind, o.site, `count ${o.count}`].filter(Boolean).join(' · '), o.credit ?? '—'])} /></Panel>)}
+      {section === 'survival' && <Panel title={ruleTabs.maps.label} description={sharedRules.survival ? 'Map01Balance.json · survival (dùng chung hai map)' : 'Unity chưa có khối survival trong Map01Balance.json: đây là mặc định trong code (SurvivalSettings).'}>
+        <ul className="list-disc space-y-1 px-10 pt-6 text-sm">{survivalSummary(sharedRules.survival).map(line => <li key={line}>{line}</li>)}</ul>
+        <DataTable headers={['Thông số', 'Giá trị']} rows={survivalSections.flatMap(group => group.fields).filter(field => match(field.key, field.label)).map(field => [<span>{field.label}<code className="block text-xs text-muted-foreground">{field.key}</code></span>, `${number(survivalValues(sharedRules.survival)[field.key])} ${field.unit}`])} />
+      </Panel>}
       {section === 'missions' && <Panel title={ruleTabs.quests.label}>
         <p className="p-6 text-sm">Map 1 operation credits · {data.trade.logistics.operationCredit.join(', ')}</p>
         <DataTable headers={['Map 2 objective', 'Points']} rows={(data.trade.logistics.mapTwoRewards ?? []).map(row => ({

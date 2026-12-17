@@ -1,4 +1,5 @@
 import { jsonObject } from './mapDifficulty';
+import { extraEffectsErrors, survivalErrors } from './survival';
 import type { ContentBundle, ContentRecord, JsonValue } from './types';
 
 export const skillEffects = {
@@ -74,6 +75,13 @@ export function structuredContentErrors(current: ContentBundle, saved: ContentBu
     return fields.some(field => JSON.stringify(row[field]) !== JSON.stringify(previous?.[field]))
       ? validate(row).map(message => `${row.name || row.code}: ${message}`) : [];
   });
+  const survival = (bundle: ContentBundle) => jsonObject(jsonObject((bundle.maps ?? []).find(map => map.code === 'map01')?.layout).game_rules).survival;
+  const effects = (current.consumables ?? []).flatMap(row => {
+    const previous = (saved.consumables ?? []).find(candidate => candidate.item_code === row.item_code);
+    return JSON.stringify(row.extra_effects) === JSON.stringify(previous?.extra_effects) ? []
+      : extraEffectsErrors(row.extra_effects, row.item_code, current.items ?? []).map(message => `${String(row.item_code)}: ${message}`);
+  });
   return [...changes('items', ['stats'], row => itemStatsErrors(jsonObject(row.stats))),
-    ...changes('skills', ['skill_type', 'xp_curve', 'effects'], skillTableErrors)];
+    ...changes('skills', ['skill_type', 'xp_curve', 'effects'], skillTableErrors), ...effects,
+    ...(JSON.stringify(survival(current)) === JSON.stringify(survival(saved)) ? [] : survivalErrors(survival(current)))];
 }

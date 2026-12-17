@@ -54,7 +54,8 @@ public static class ContentBundleBuilder
             {
                 var c = i.Consumable!;
                 return Row(("item_code", i.Code), ("item_type", "consumable"), ("heal_hp", c.HealHp),
-                    ("restore_stamina", c.RestoreStamina), ("use_time_s", c.UseTimeSeconds),
+                    ("restore_stamina", c.RestoreStamina), ("restore_hunger", c.RestoreHunger),
+                    ("restore_thirst", c.RestoreThirst), ("use_time_s", c.UseTimeSeconds),
                     ("cures", c.Cures), ("extra_effects", Json(c.ExtraEffects)));
             })),
             ("skills", Rows(v.Skills.OrderBy(i => i.Code, StringComparer.Ordinal), i => Row(("code", i.Code),

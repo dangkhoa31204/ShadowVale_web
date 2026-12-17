@@ -12,6 +12,7 @@ export const contentGroups: readonly (readonly CollectionKey[])[] = [
 export const ruleTabs = {
   items: { section: 'trade', label: 'Trade' },
   loot_tables: { section: 'loot', label: 'Loot balance' },
+  maps: { section: 'survival', label: 'Sinh tồn' },
   crafting_recipes: { section: 'crafting', label: 'Field crafting & repairs' },
   quests: { section: 'missions', label: 'Mission points' },
 } as const satisfies Partial<Record<CollectionKey, { section: string; label: string }>>;

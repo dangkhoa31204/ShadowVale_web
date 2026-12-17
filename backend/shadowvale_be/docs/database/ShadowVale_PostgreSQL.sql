@@ -1092,4 +1092,26 @@ BEGIN
     VALUES ('20261028163454_AddTabuSolver', '10.0.12');
     END IF;
 END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM shadowvale.__ef_migrations_history WHERE "migration_id" = '20261216000000_AddSurvivalConsumableFields') THEN
+    ALTER TABLE shadowvale.consumables ADD restore_hunger integer NOT NULL DEFAULT 0;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM shadowvale.__ef_migrations_history WHERE "migration_id" = '20261216000000_AddSurvivalConsumableFields') THEN
+    ALTER TABLE shadowvale.consumables ADD restore_thirst integer NOT NULL DEFAULT 0;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM shadowvale.__ef_migrations_history WHERE "migration_id" = '20261216000000_AddSurvivalConsumableFields') THEN
+    INSERT INTO shadowvale.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261216000000_AddSurvivalConsumableFields', '10.0.12');
+    END IF;
+END $EF$;
 COMMIT;

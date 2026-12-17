@@ -169,6 +169,9 @@ export function buildCatalog(assets) {
   projection.items=projection.items.filter(i=>imported.bundle.items.some(row=>row.code===i.code));
   projection.weapons=projection.weapons.filter(w=>imported.bundle.weapons.some(row=>row.item_code===w.item_code));
   projection.maps=imported.bundle.maps.map(m=>({code:m.code,scene_key:m.scene_key,layout:m.layout}));
+  // Consumables are compared only once Unity lists their hunger/thirst restore (GameCatalogService skips a missing collection).
+  if ([content.consumables, loot.consumables, balance.consumables].some(Array.isArray))
+    projection.consumables=imported.bundle.consumables.map(c=>({item_code:c.item_code,heal_hp:c.heal_hp,restore_hunger:c.restore_hunger,restore_thirst:c.restore_thirst,extra_effects:c.extra_effects}));
   return { schemaVersion: 1, generatedAt: new Date().toISOString(), unityCommit, sourceHash: hash(JSON.stringify(sourceList)), sources: sourceList,
     authoringBundle: imported.bundle, importNotes: imported.notes, weaponRuntimeOverrides: runtimeWeapons.overrides,
     items, weapons, lootTables, recipes, trade: { offers: tradeOffers, materials: loot.logistics.materialTrade, logistics: loot.logistics },

@@ -5,7 +5,8 @@ using System.Text.RegularExpressions;
 // Reads the files the game plays with today and maps them onto schema 1.0:
 //   _Project/Map01/Generated/Map01Content.json      items, weapons, enemy archetypes (+ boss profile), recipes, tier loot tables
 //   _Project/Map01/Resources/Loot/Map01Loot.json    item rarity/value, Map 1 enemy types, loot tables and containers
-//   _Project/Map01/Map01Balance.json                medkit heal, guard accuracy
+//   _Project/Map01/Map01Balance.json                medkit heal, guard accuracy, survival (hunger/thirst) rules
+//   "consumables" rows in Map01Content / Map01Loot / Map01Balance    restoreHunger, restoreThirst, extra effects
 //   Resources/Skills/SkillBalance.json              skill thresholds and multipliers
 //   _Project/Resources/TacticalGraphs/*.nav_graph.json   maps
 //   _Project/Map01/Runtime/Map01Quest.cs            Map 1 stage ids (the quest objectives, indexed like objective_completed)
@@ -85,7 +86,7 @@ public static class GameContentConverter
             if (type == "weapon")
                 weaponRows.Add(Weapon(code, w, notes));
             if (type == "consumable")
-                consumables.Add(Consumable(code, balance, notes));
+                consumables.Add(Consumable(code, balance, SurvivalRow(code, content, loot, balance), notes));
         }
 
         // ---------- skills ----------
@@ -157,6 +158,7 @@ public static class GameContentConverter
                 ["layout"] = new JsonObject { ["player_start_node"] = graph["player_start_node"]!.DeepClone() }
             });
         }
+        AddSurvivalRules(maps, balance, notes);
         foreach (var container in Rows(loot, "containers"))
             mapLootTables.Add(new JsonObject { ["map_code"] = "map01", ["loot_table_code"] = Str(container, "lootTable"), ["container_tag"] = Str(container, "tag") });
         notes.Add("maps: enemy placements stay in the scenes (the nav graphs have no spawn groups), so enemy_placements is empty");
@@ -266,18 +268,79 @@ public static class GameContentConverter
     }
 
     // Chuyen item tieu hao sang payload API.
-    private static JsonObject Consumable(string code, JsonNode balance, List<string> notes)
+    private static JsonObject Consumable(string code, JsonNode balance, JsonNode? survival, List<string> notes)
     {
         var heal = code == "medkit_small" ? Int(balance, "medkitHeal") : 0;
         notes.Add(code == "medkit_small"
             ? $"consumable {code}: heal_hp = Map01Balance.medkitHeal ({heal}); use time not in the game, set to 0"
             : $"consumable {code}: thrown or used for noise, no heal; use time not in the game, set to 0");
+        var hunger = survival is null ? null : NumAny(survival, "restoreHunger", "restore_hunger");
+        var thirst = survival is null ? null : NumAny(survival, "restoreThirst", "restore_thirst");
+        if (hunger is null || thirst is null)
+            notes.Add($"consumable {code}: no {(hunger is null && thirst is null ? "restoreHunger/restoreThirst" : hunger is null ? "restoreHunger" : "restoreThirst")} in the game, set to 0");
+        // returns_item, thirst_drain_multiplier and effect_seconds, when the game lists them for this item
+        var effects = new JsonObject();
+        foreach (var (key, names) in new[]
+                 {
+                     ("returns_item", new[] { "returnsItem", "returns_item" }),
+                     ("thirst_drain_multiplier", new[] { "thirstDrainMultiplier", "thirst_drain_multiplier" }),
+                     ("effect_seconds", new[] { "effectSeconds", "effect_seconds" })
+                 })
+            if (survival is not null && names.Select(n => survival[n]).FirstOrDefault(v => v is not null) is { } value)
+                effects[key] = value.DeepClone();
         return new JsonObject
         {
-            ["item_code"] = code, ["item_type"] = "consumable", ["heal_hp"] = heal, ["restore_stamina"] = 0, ["use_time_s"] = 0.0,
-            ["cures"] = new JsonArray(), ["extra_effects"] = new JsonObject()
+            ["item_code"] = code, ["item_type"] = "consumable", ["heal_hp"] = heal, ["restore_stamina"] = 0,
+            ["restore_hunger"] = (int)Math.Round(hunger ?? 0), ["restore_thirst"] = (int)Math.Round(thirst ?? 0), ["use_time_s"] = 0.0,
+            ["cures"] = new JsonArray(), ["extra_effects"] = effects
         };
     }
+
+    // Tim dong "consumables" cua vat pham trong cac tep JSON Unity.
+    // Dòng được nhận theo id, item_id hoặc code. Chưa tệp nào có mảng consumables thì trả null và Consumable ghi note.
+    private static JsonNode? SurvivalRow(string code, params JsonNode[] sources) =>
+        sources.SelectMany(source => source["consumables"] as JsonArray ?? [])
+            .FirstOrDefault(row => row is not null && new[] { "id", "item_id", "item", "code" }
+                .Any(key => row[key]?.GetValueKind() == System.Text.Json.JsonValueKind.String && row[key]!.GetValue<string>() == code));
+
+    // Survival defaults the game uses when Map01Balance.json has no "survival" block (ForestSettings.SurvivalSettings)
+    private static readonly (string Key, double Value)[] SurvivalDefaults =
+    [
+        ("hunger_max", 100), ("thirst_max", 100), ("hunger_idle_minutes", 25), ("thirst_idle_minutes", 15),
+        ("hunger_sprint_minutes", 5), ("thirst_sprint_minutes", 3), ("hunger_damage_per_second", 2), ("thirst_damage_per_second", 4),
+        ("warning_threshold", 20), ("blur_period_min", 3), ("blur_period_max", 5), ("salt_effect_seconds", 120), ("salt_thirst_multiplier", 2)
+    ];
+
+    // Ghi khoi survival vao game_rules cua map01, noi game doc quy tac dung chung hai map.
+    // Lấy từ Map01Balance.survival (snake_case như SurvivalSettings); trường thiếu dùng mặc định của game và ghi note.
+    private static void AddSurvivalRules(JsonArray maps, JsonNode balance, List<string> notes)
+    {
+        var source = balance["survival"] as JsonObject;
+        var survival = new JsonObject();
+        var missing = new List<string>();
+        foreach (var (key, fallback) in SurvivalDefaults)
+        {
+            var value = source is null ? null : NumAny(source, key, Camel(key));
+            if (value is null) missing.Add(key);
+            survival[key] = value ?? fallback;
+        }
+        if (source is null)
+            notes.Add("survival: Map01Balance.json has no \"survival\" block; map01 game_rules.survival set to the game defaults (100/100, 25/15/5/3 min, 2 and 4 HP/s, warning 20, blur 3-5 s, salt 120 s x2)");
+        else if (missing.Count > 0)
+            notes.Add($"survival: Map01Balance.survival has no {string.Join(", ", missing)}; set to the game defaults");
+        var map = maps.OfType<JsonObject>().First(m => m["code"]!.GetValue<string>() == "map01");
+        var layout = map["layout"]!.AsObject();
+        if (layout["game_rules"] is not JsonObject rules)
+            layout["game_rules"] = rules = new JsonObject();
+        rules["survival"] = survival;
+    }
+
+    // Doc so theo ten dau tien co trong dong JSON.
+    private static double? NumAny(JsonNode node, params string[] keys) =>
+        keys.Select(key => node[key]).FirstOrDefault(v => v?.GetValueKind() == System.Text.Json.JsonValueKind.Number)?.GetValue<double>();
+
+    // "hunger_idle_minutes" -> "hungerIdleMinutes"
+    private static string Camel(string snake) => Regex.Replace(snake, "_([a-z])", m => m.Groups[1].Value.ToUpperInvariant());
 
     // Chuyen thong so ky nang sang payload API.
     private static JsonObject Skill(string code, string name, JsonNode balance, string thresholds, params string[] effects)

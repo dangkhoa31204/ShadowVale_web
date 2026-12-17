@@ -53,9 +53,21 @@ namespace ShadowVale.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
 
+                    b.Property<int>("RestoreHunger")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("restore_hunger");
+
                     b.Property<int>("RestoreStamina")
                         .HasColumnType("integer")
                         .HasColumnName("restore_stamina");
+
+                    b.Property<int>("RestoreThirst")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("restore_thirst");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
