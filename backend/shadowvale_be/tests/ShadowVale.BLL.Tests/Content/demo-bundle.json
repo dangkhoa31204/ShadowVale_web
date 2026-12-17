@@ -214,9 +214,9 @@
       "description": "No lâu nhưng khô cổ: +35 no, −5 nước.",
       "item_type": "consumable",
       "rarity": "common",
-      "max_stack": 10,
-      "weight": 0.3,
-      "base_value": 0,
+      "max_stack": 64,
+      "weight": 0.25,
+      "base_value": 4,
       "stats": {},
       "icon_key": "ration_dry"
     },
@@ -226,9 +226,9 @@
       "description": "Rau hái dọc đường: +10 no, +8 nước.",
       "item_type": "consumable",
       "rarity": "common",
-      "max_stack": 10,
+      "max_stack": 64,
       "weight": 0.1,
-      "base_value": 0,
+      "base_value": 1,
       "stats": {},
       "icon_key": "wild_greens"
     },
@@ -236,11 +236,11 @@
       "code": "water_flask",
       "name": "Bình chứa",
       "description": "Bình rỗng, múc nước sông hoặc đổ nước đã lọc vào.",
-      "item_type": "tool",
+      "item_type": "material",
       "rarity": "common",
-      "max_stack": 5,
-      "weight": 0.4,
-      "base_value": 0,
+      "max_stack": 64,
+      "weight": 0.3,
+      "base_value": 2,
       "stats": {},
       "icon_key": "water_flask"
     },
@@ -250,9 +250,9 @@
       "description": "Nước sông mặn: +15 nước nhưng khát nhanh gấp đôi trong 2 phút.",
       "item_type": "consumable",
       "rarity": "common",
-      "max_stack": 5,
+      "max_stack": 64,
       "weight": 1.0,
-      "base_value": 0,
+      "base_value": 2,
       "stats": {},
       "icon_key": "water_flask_salt"
     },
@@ -261,10 +261,10 @@
       "name": "Bình nước ngọt",
       "description": "Nước đã lọc: +45 nước.",
       "item_type": "consumable",
-      "rarity": "common",
-      "max_stack": 5,
+      "rarity": "uncommon",
+      "max_stack": 64,
       "weight": 1.0,
-      "base_value": 0,
+      "base_value": 5,
       "stats": {},
       "icon_key": "water_flask_fresh"
     }
@@ -388,7 +388,7 @@
       "restore_stamina": 0,
       "restore_hunger": 35,
       "restore_thirst": -5,
-      "use_time_s": 2.0,
+      "use_time_s": 0.0,
       "cures": [],
       "extra_effects": {}
     },
@@ -399,7 +399,7 @@
       "restore_stamina": 0,
       "restore_hunger": 10,
       "restore_thirst": 8,
-      "use_time_s": 1.5,
+      "use_time_s": 0.0,
       "cures": [],
       "extra_effects": {}
     },
@@ -410,7 +410,7 @@
       "restore_stamina": 0,
       "restore_hunger": 0,
       "restore_thirst": 15,
-      "use_time_s": 1.5,
+      "use_time_s": 0.0,
       "cures": [],
       "extra_effects": {
         "returns_item": "water_flask",
@@ -425,7 +425,7 @@
       "restore_stamina": 0,
       "restore_hunger": 0,
       "restore_thirst": 45,
-      "use_time_s": 1.5,
+      "use_time_s": 0.0,
       "cures": [],
       "extra_effects": {
         "returns_item": "water_flask"
@@ -492,8 +492,8 @@
     {
       "code": "lt_m2_phase_supply",
       "name": "Vật tư Map 2 mỗi ngày/đêm",
-      "rolls_min": 2,
-      "rolls_max": 3
+      "rolls_min": 1,
+      "rolls_max": 2
     }
   ],
   "loot_table_entries": [
@@ -612,10 +612,26 @@
     {
       "loot_table_code": "lt_m2_phase_supply",
       "item_code": "ration_dry",
+      "tier": 5,
+      "weight": 1,
+      "min_qty": 1,
+      "max_qty": 1
+    },
+    {
+      "loot_table_code": "lt_m2_phase_supply",
+      "item_code": "water_flask_fresh",
+      "tier": 5,
+      "weight": 1,
+      "min_qty": 1,
+      "max_qty": 1
+    },
+    {
+      "loot_table_code": "lt_m2_phase_supply",
+      "item_code": "ration_dry",
       "tier": 1,
       "weight": 35,
       "min_qty": 1,
-      "max_qty": 2
+      "max_qty": 1
     },
     {
       "loot_table_code": "lt_m2_phase_supply",
@@ -837,8 +853,8 @@
           },
           "field_crafting": {
             "craft_fresh_water": {
-              "seconds": 8,
-              "max_batch": 5
+              "seconds": 8.0,
+              "max_batch": 3
             }
           }
         }
