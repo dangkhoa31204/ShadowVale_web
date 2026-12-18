@@ -7,6 +7,7 @@
 .sv-record-detail .sv-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 23px 28px; }
 .sv-record-detail .sv-field-grid label { text-transform: none; }
 .sv-record-title h2 { overflow-wrap: anywhere; }
+.portal .sv-record-title .sv-eyebrow { width: fit-content; padding: 3px 10px; border-radius: 6px; background: color-mix(in srgb, var(--sv-accent) 18%, transparent); font-family: 'Hanken Grotesk', Inter, system-ui, sans-serif; font-size: .875rem; font-weight: 700; letter-spacing: .02em; }
 .sv-record-title > .sv-mono { max-width: 40%; overflow-wrap: anywhere; text-align: right; }
 .sv-record-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
 .sv-field-help { display: block; font-size: 10px; font-weight: 400; color: var(--sv-muted); margin-top: 5px; }

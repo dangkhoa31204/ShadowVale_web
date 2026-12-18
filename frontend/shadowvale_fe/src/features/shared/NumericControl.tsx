@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { NumericComparison } from './NumericComparison';
 import { parseNumericInput, sliderBounds, sliderValue, type NumericRules } from './numericRules';
 
@@ -9,12 +9,14 @@ interface NumericControlProps extends NumericRules {
   unit?: string;
   disabled?: boolean;
   serverError?: string;
+  /** Extra guidance or an action under the control. */
+  note?: ReactNode;
   onChange: (value: number | null) => void;
   onError: (message: string) => void;
 }
 
 // Dong bo o so, thanh truot va loi nhap.
-export function NumericControl({ label, value, savedValue, unit, disabled, serverError, onChange, onError, ...rules }: NumericControlProps) {
+export function NumericControl({ label, value, savedValue, unit, disabled, serverError, note, onChange, onError, ...rules }: NumericControlProps) {
   const id = useId();
   const [edit, setEdit] = useState({ value, text: value === null ? '' : String(value), error: '' });
   if (edit.value !== value) setEdit({ value, text: value === null ? '' : String(value), error: '' });
@@ -38,5 +40,6 @@ export function NumericControl({ label, value, savedValue, unit, disabled, serve
     </div>
     {savedValue !== undefined && <NumericComparison before={savedValue} after={value} unit={unit} beforeLabel="Saved value" afterLabel="Editing" announce />}
     <div id={id + '-help'} className="sv-numeric-help">{error ? <span role="alert">{error}</span> : <><span>{range.min}</span><span>{value === null ? 'Optional · not set' : range.max}</span></>}</div>
+    {note && <div className="mt-2 text-xs text-muted-foreground">{note}</div>}
   </div>;
 }

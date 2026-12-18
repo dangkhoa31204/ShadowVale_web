@@ -32,8 +32,10 @@ name: Designer content groups hide unsupported settings
 - tapOn:
     id: content-table-consumables
 - scrollUntilVisible:
-    element: Heal HP
+    element: Lượng máu hồi
     direction: DOWN
+- assertNotVisible: Độ no hồi lại
+- assertNotVisible: Tác dụng thêm
 - assertNotVisible: Restore stamina
 - assertNotVisible: Cures
 - assertNotVisible: Extra effects

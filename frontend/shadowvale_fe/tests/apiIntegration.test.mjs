@@ -659,5 +659,32 @@ test('consumable extra effects name a returned item and pair the thirst multipli
   assert.equal(api.extraEffectsErrors({ thirst_drain_multiplier: 2 }, 'water_flask_salt', items).length, 1);
   assert.equal(api.extraEffectsSummary({}, items), 'Không có tác dụng thêm.');
   const fields = api.apiFields('consumables').filter(field => ['restore_hunger', 'restore_thirst'].includes(field.key));
-  assert.deepEqual(fields.map(field => [field.label, field.min]), [['Hồi no', -100000], ['Hồi khát', -100000]]);
+  assert.deepEqual(fields.map(field => [field.label, field.min]), [['Hồi no', -100000], ['Hồi nước', -100000]]);
+});
+
+test('the consumable form shows only what the game uses for that item', () => {
+  const keys = ['heal_hp', 'restore_hunger', 'restore_thirst', 'use_time_s'];
+  const row = (item_code, values = {}) => ({ item_code, heal_hp: 0, restore_hunger: 0, restore_thirst: 0, use_time_s: 0, extra_effects: {}, ...values });
+  const modes = (record, saved = record) => Object.fromEntries(keys.map(key => [key, api.consumableField(key, record, saved).mode]).filter(([, mode]) => mode !== 'hidden'));
+  for (const code of ['stone', 'smoke_bomb', 'grenade_f1']) {
+    assert.deepEqual(modes(row(code)), {});
+    assert.deepEqual(api.consumableEffectKeys(row(code)), []);
+  }
+  assert.deepEqual(modes(row('medkit_small')), { heal_hp: 'edit', use_time_s: 'edit' });
+  for (const code of ['ration_dry', 'wild_greens']) assert.deepEqual(modes(row(code)), { restore_hunger: 'edit', restore_thirst: 'edit' });
+  for (const code of ['water_flask_fresh', 'water_flask_salt']) assert.deepEqual(modes(row(code)), { restore_thirst: 'edit' });
+  assert.deepEqual(api.consumableEffectKeys(row('ration_dry')), []);
+  assert.deepEqual(api.consumableEffectKeys(row('water_flask_fresh')), ['returns_item']);
+  assert.deepEqual(api.consumableEffectKeys(row('water_flask_salt')), ['returns_item', 'thirst_drain_multiplier', 'effect_seconds']);
+  // A value is never out of sight: locked when the game ignores it, editable when the game reads it.
+  assert.equal(modes(row('ration_dry', { heal_hp: 10 })).heal_hp, 'locked');
+  assert.equal(modes(row('ration_dry'), row('ration_dry', { heal_hp: 10 })).heal_hp, 'locked');
+  assert.equal(modes(row('stone', { restore_hunger: 5 })).restore_hunger, 'locked');
+  assert.equal(modes(row('water_flask_fresh', { restore_hunger: 5 })).restore_hunger, 'edit');
+  assert.deepEqual(api.consumableEffectKeys(row('ration_dry', { extra_effects: { returns_item: 'cloth' } })), ['returns_item']);
+  assert.equal(Object.keys(modes(row('new_item'))).length, 4);
+  assert.equal(api.consumableKind('toString'), 'unsupported');
+  assert.ok(api.consumableNote(row('ration_dry', { restore_thirst: -5 })).warning);
+  assert.equal(api.consumableNote(row('ration_dry', { restore_hunger: 35 })).warning, '');
+  assert.equal(api.consumableNote(row('stone')).warning, '');
 });
