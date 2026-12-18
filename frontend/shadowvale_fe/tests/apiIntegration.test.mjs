@@ -621,7 +621,7 @@ test('a partial Unity draft recovers Map 2, all recipes and ingredients across s
   assert.equal(saved.maps[1].name, 'Designer Map 1');
   assert.deepEqual(saved.maps[2].nav_graph, source.maps.find(map => map.code === 'map02').nav_graph);
   assert.deepEqual(saved.crafting_recipe_ingredients, source.crafting_recipe_ingredients);
-  assert.equal(saved.crafting_recipes.length, 10);
+  assert.equal(saved.crafting_recipes.length, source.crafting_recipes.length);
   assert.equal(saved.quests.length, 2);
   assert.deepEqual(api.missingUnityContent(source, saved), []);
 });
