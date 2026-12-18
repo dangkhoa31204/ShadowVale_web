@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T02:49:40.834Z",
-  "unityCommit": "9c7293c7cdfaafaf4242ab316bebc78467ccc893",
-  "sourceHash": "80690f8b9d6751313511cc313cc5ac6d566d6591c7bc4cb6d416076f0643939d",
+  "generatedAt": "2026-12-18T07:54:36.160Z",
+  "unityCommit": "132e0413f8de281cd500210e942f405aaf8552d4",
+  "sourceHash": "948e58eabd83de4c5d7f3a1fedb58fc9c649622a09ba00f5caffd1dde1ce206d",
   "sources": [
     {
       "path": "_Project/Map01/Generated/Map01Content.json",
-      "sha256": "f5b0bb21c55971f3a5fc5e2746ffc8022069b3a0b6cb601343ae7309f0375dcc"
+      "sha256": "03a2a95a649ada3f12e2bf6b6d097813502459ba4b3695f9a62f1aa52901b6dc"
     },
     {
       "path": "_Project/Map01/Map01Balance.json",
-      "sha256": "2ca8415a1d05df9a4acd7d25742d4735324dd884c8745b68ef7979e551feb028"
+      "sha256": "e706b0a5bf83e789409162f5713e214ff5d73ea7ef89582fa72c7feadfb7b3c3"
     },
     {
       "path": "_Project/Map01/Resources/Loot/Map01Loot.json",
-      "sha256": "44eee97a913e6e790d956ce4605c95183dba6276ca595fc02490deb1e3e830bf"
+      "sha256": "7828934e5f47ae2af2205994a97d2e1f690953e000e59f800d4405ca401c814b"
     },
     {
       "path": "_Project/Map01/Resources/Story/Map02Chapter.json",
@@ -26,7 +26,7 @@
     },
     {
       "path": "_Project/Map01/Runtime/ForestInventory.cs",
-      "sha256": "56f8fb98aea603ebe745506574372acf2cade0a9f5fa01f380fd51395800e2f6"
+      "sha256": "4a032cc64feb7283d580d4ad078635696c126974e8acbeadf99ca9276bfe25da"
     },
     {
       "path": "_Project/Map01/Runtime/Map01Inventory.Condition.cs",
@@ -34,7 +34,7 @@
     },
     {
       "path": "_Project/Map01/Runtime/Map01Inventory.cs",
-      "sha256": "6bf499161ff85935b449a9754313cb623e646ac6545fd89aca33217f839b8580"
+      "sha256": "c1d5a5096dbc85faf87291ada4a020fdd5d3708c52d1b8f55ffd14adfff508a1"
     },
     {
       "path": "_Project/Map01/Runtime/Map01Inventory.FieldCraft.cs",
@@ -58,7 +58,7 @@
     },
     {
       "path": "_Project/Map01/Runtime/PublishedContent.cs",
-      "sha256": "ca3e8ab1beb794dac5c0b773f0ecbdff60c46b99a38ac5bc9a78a0a56ad27a78"
+      "sha256": "39f7dfd3c56f5bcb9707600dbfdc9011b298bf1a4ce865849e3ab2ad54601c30"
     },
     {
       "path": "_Project/Map02/Runtime/Map02Mission.Telemetry.cs",
@@ -90,7 +90,7 @@
     },
     {
       "path": "_Project/Resources/TacticalGraphs/Map00_Tutorial.nav_graph.json",
-      "sha256": "e6d2a2481352520fd983b253ec22adba0bf022935c316850ca0f0c90a1c1643e"
+      "sha256": "f3af6e8af84bd379bf55c1288e54dd38d0d146b085f2175744f39128ec9bff49"
     },
     {
       "path": "_Project/Scripts/Bootstrap/GameBootstrap.cs",
@@ -343,6 +343,18 @@
         }
       },
       {
+        "code": "ration_dry",
+        "name": "Lương khô",
+        "description": null,
+        "item_type": "consumable",
+        "rarity": "common",
+        "max_stack": 64,
+        "weight": 0.25,
+        "base_value": 4,
+        "icon_key": null,
+        "stats": {}
+      },
+      {
         "code": "repair_kit",
         "name": "Bộ sửa chữa",
         "description": null,
@@ -507,6 +519,42 @@
         "stats": {}
       },
       {
+        "code": "water_flask",
+        "name": "Bi đông rỗng",
+        "description": null,
+        "item_type": "material",
+        "rarity": "common",
+        "max_stack": 64,
+        "weight": 0.3,
+        "base_value": 2,
+        "icon_key": null,
+        "stats": {}
+      },
+      {
+        "code": "water_flask_fresh",
+        "name": "Bi đông nước ngọt",
+        "description": null,
+        "item_type": "consumable",
+        "rarity": "uncommon",
+        "max_stack": 64,
+        "weight": 1,
+        "base_value": 5,
+        "icon_key": null,
+        "stats": {}
+      },
+      {
+        "code": "water_flask_salt",
+        "name": "Bi đông nước mặn",
+        "description": null,
+        "item_type": "consumable",
+        "rarity": "common",
+        "max_stack": 64,
+        "weight": 1,
+        "base_value": 2,
+        "icon_key": null,
+        "stats": {}
+      },
+      {
         "code": "weapon_parts",
         "name": "Linh kiện súng",
         "description": null,
@@ -515,6 +563,18 @@
         "max_stack": 64,
         "weight": 0.2,
         "base_value": 15,
+        "icon_key": null,
+        "stats": {}
+      },
+      {
+        "code": "wild_greens",
+        "name": "Rau dại",
+        "description": null,
+        "item_type": "consumable",
+        "rarity": "common",
+        "max_stack": 64,
+        "weight": 0.1,
+        "base_value": 1,
         "icon_key": null,
         "stats": {}
       }
@@ -607,6 +667,8 @@
         "item_type": "consumable",
         "heal_hp": 0,
         "restore_stamina": 0,
+        "restore_hunger": 0,
+        "restore_thirst": 0,
         "use_time_s": 0,
         "cures": [],
         "extra_effects": {}
@@ -616,6 +678,19 @@
         "item_type": "consumable",
         "heal_hp": 45,
         "restore_stamina": 0,
+        "restore_hunger": 0,
+        "restore_thirst": 0,
+        "use_time_s": 0,
+        "cures": [],
+        "extra_effects": {}
+      },
+      {
+        "item_code": "ration_dry",
+        "item_type": "consumable",
+        "heal_hp": 0,
+        "restore_stamina": 0,
+        "restore_hunger": 35,
+        "restore_thirst": -5,
         "use_time_s": 0,
         "cures": [],
         "extra_effects": {}
@@ -625,6 +700,8 @@
         "item_type": "consumable",
         "heal_hp": 0,
         "restore_stamina": 0,
+        "restore_hunger": 0,
+        "restore_thirst": 0,
         "use_time_s": 0,
         "cures": [],
         "extra_effects": {}
@@ -634,6 +711,47 @@
         "item_type": "consumable",
         "heal_hp": 0,
         "restore_stamina": 0,
+        "restore_hunger": 0,
+        "restore_thirst": 0,
+        "use_time_s": 0,
+        "cures": [],
+        "extra_effects": {}
+      },
+      {
+        "item_code": "water_flask_fresh",
+        "item_type": "consumable",
+        "heal_hp": 0,
+        "restore_stamina": 0,
+        "restore_hunger": 0,
+        "restore_thirst": 45,
+        "use_time_s": 0,
+        "cures": [],
+        "extra_effects": {
+          "returns_item": "water_flask"
+        }
+      },
+      {
+        "item_code": "water_flask_salt",
+        "item_type": "consumable",
+        "heal_hp": 0,
+        "restore_stamina": 0,
+        "restore_hunger": 0,
+        "restore_thirst": 15,
+        "use_time_s": 0,
+        "cures": [],
+        "extra_effects": {
+          "returns_item": "water_flask",
+          "thirst_drain_multiplier": 2,
+          "effect_seconds": 120
+        }
+      },
+      {
+        "item_code": "wild_greens",
+        "item_type": "consumable",
+        "heal_hp": 0,
+        "restore_stamina": 0,
+        "restore_hunger": 10,
+        "restore_thirst": 8,
         "use_time_s": 0,
         "cures": [],
         "extra_effects": {}
@@ -823,6 +941,12 @@
         "name": "Kho căn cứ — hàng lĩnh được",
         "rolls_min": 0,
         "rolls_max": 0
+      },
+      {
+        "code": "lt_m2_phase_supply",
+        "name": "Vật tư Map 2 mỗi ngày/đêm",
+        "rolls_min": 1,
+        "rolls_max": 2
       }
     ],
     "loot_table_entries": [
@@ -1027,6 +1151,14 @@
         "max_qty": 1
       },
       {
+        "loot_table_code": "lt_m1_patrol",
+        "item_code": "ration_dry",
+        "tier": 1,
+        "weight": 8,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
         "loot_table_code": "lt_m1_camp_guard",
         "item_code": "ammo_rifle",
         "tier": 5,
@@ -1137,6 +1269,14 @@
         "weight": 25,
         "min_qty": 2,
         "max_qty": 3
+      },
+      {
+        "loot_table_code": "lt_m1_camp_guard",
+        "item_code": "ration_dry",
+        "tier": 1,
+        "weight": 12,
+        "min_qty": 1,
+        "max_qty": 1
       },
       {
         "loot_table_code": "lt_m1_operation_guard",
@@ -1271,6 +1411,14 @@
         "item_code": "grenade_f1",
         "tier": 4,
         "weight": 30,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m1_operation_guard",
+        "item_code": "ration_dry",
+        "tier": 1,
+        "weight": 12,
         "min_qty": 1,
         "max_qty": 1
       },
@@ -1483,6 +1631,22 @@
         "max_qty": 1
       },
       {
+        "loot_table_code": "lt_m1_chest_c1",
+        "item_code": "ration_dry",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 2,
+        "max_qty": 2
+      },
+      {
+        "loot_table_code": "lt_m1_chest_c1",
+        "item_code": "water_flask_fresh",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
         "loot_table_code": "lt_m1_chest_c2",
         "item_code": "ak_loading_pack",
         "tier": 5,
@@ -1639,6 +1803,22 @@
         "item_code": "blast_charge",
         "tier": 4,
         "weight": 20,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m1_chest_c2",
+        "item_code": "ration_dry",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 2,
+        "max_qty": 2
+      },
+      {
+        "loot_table_code": "lt_m1_chest_c2",
+        "item_code": "water_flask_fresh",
+        "tier": 5,
+        "weight": 1,
         "min_qty": 1,
         "max_qty": 1
       },
@@ -1771,6 +1951,22 @@
         "max_qty": 1
       },
       {
+        "loot_table_code": "lt_m1_chest_c3",
+        "item_code": "ration_dry",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 2,
+        "max_qty": 2
+      },
+      {
+        "loot_table_code": "lt_m1_chest_c3",
+        "item_code": "water_flask_fresh",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
         "loot_table_code": "lt_m1_mosin_cache",
         "item_code": "rifle_mosin",
         "tier": 5,
@@ -1805,6 +2001,22 @@
       {
         "loot_table_code": "lt_c3_field_approach",
         "item_code": "grenade_f1",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_c3_field_approach",
+        "item_code": "ration_dry",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_c3_field_approach",
+        "item_code": "water_flask_fresh",
         "tier": 5,
         "weight": 1,
         "min_qty": 1,
@@ -1867,6 +2079,22 @@
         "max_qty": 1
       },
       {
+        "loot_table_code": "lt_m1_supply_reward",
+        "item_code": "ration_dry",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 2,
+        "max_qty": 2
+      },
+      {
+        "loot_table_code": "lt_m1_supply_reward",
+        "item_code": "water_flask_fresh",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 2,
+        "max_qty": 2
+      },
+      {
         "loot_table_code": "lt_m1_base_start",
         "item_code": "ammo_rifle",
         "tier": 5,
@@ -1905,6 +2133,30 @@
         "weight": 1,
         "min_qty": 4,
         "max_qty": 4
+      },
+      {
+        "loot_table_code": "lt_m1_base_start",
+        "item_code": "ration_dry",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 2,
+        "max_qty": 2
+      },
+      {
+        "loot_table_code": "lt_m1_base_start",
+        "item_code": "water_flask_fresh",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m1_base_start",
+        "item_code": "water_flask",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
       },
       {
         "loot_table_code": "lt_m1_base_stock",
@@ -1988,9 +2240,89 @@
       },
       {
         "loot_table_code": "lt_m1_base_stock",
+        "item_code": "ration_dry",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m1_base_stock",
+        "item_code": "water_flask_fresh",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m1_base_stock",
+        "item_code": "water_flask",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m1_base_stock",
         "item_code": "smoke_bomb",
         "tier": 5,
         "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m2_phase_supply",
+        "item_code": "ration_dry",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m2_phase_supply",
+        "item_code": "water_flask_fresh",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m2_phase_supply",
+        "item_code": "ration_dry",
+        "tier": 1,
+        "weight": 35,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m2_phase_supply",
+        "item_code": "water_flask_fresh",
+        "tier": 1,
+        "weight": 30,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m2_phase_supply",
+        "item_code": "wild_greens",
+        "tier": 1,
+        "weight": 20,
+        "min_qty": 1,
+        "max_qty": 3
+      },
+      {
+        "loot_table_code": "lt_m2_phase_supply",
+        "item_code": "water_flask",
+        "tier": 1,
+        "weight": 10,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m2_phase_supply",
+        "item_code": "medkit_small",
+        "tier": 1,
+        "weight": 5,
         "min_qty": 1,
         "max_qty": 1
       }
@@ -2006,681 +2338,1416 @@
           "nodes": [
             {
               "id": 0,
-              "x": -62.746006,
-              "y": 4.24,
-              "z": -46.8643036,
-              "is_cover": true,
-              "cover_facing": 224.999985,
+              "x": -74.28702,
+              "y": 0.559999943,
+              "z": -59.7385674,
+              "is_cover": false,
+              "cover_facing": 0,
               "neighbors": [
-                1,
-                3,
-                4
+                1
               ]
             },
             {
               "id": 1,
-              "x": -62.5399933,
-              "y": 3.760044,
-              "z": -37.3799973,
+              "x": -73.9799957,
+              "y": 0.682981849,
+              "z": -51.0200043,
               "is_cover": false,
               "cover_facing": 0,
               "neighbors": [
                 0,
                 2,
-                3,
-                4,
-                5
+                18
               ]
             },
             {
               "id": 2,
-              "x": -60.31487,
-              "y": 3.53635335,
-              "z": -29.42803,
+              "x": -73.9799957,
+              "y": 0.5530587,
+              "z": -42.0200043,
               "is_cover": false,
               "cover_facing": 0,
               "neighbors": [
                 1,
-                4,
-                5,
-                6
+                3,
+                18,
+                19,
+                76
               ]
             },
             {
               "id": 3,
-              "x": -53.5399933,
-              "y": 4.24,
-              "z": -46.3799973,
-              "is_cover": false,
-              "cover_facing": 0,
+              "x": -72.50014,
+              "y": 0.523795,
+              "z": -33.19025,
+              "is_cover": true,
+              "cover_facing": 270,
               "neighbors": [
-                0,
-                1,
+                2,
                 4,
-                9
+                18,
+                19,
+                20,
+                34,
+                79
               ]
             },
             {
               "id": 4,
-              "x": -53.5399933,
-              "y": 3.723574,
-              "z": -37.3799973,
-              "is_cover": false,
-              "cover_facing": 0,
+              "x": -75.93486,
+              "y": 0.5999999,
+              "z": -24.0200043,
+              "is_cover": true,
+              "cover_facing": 270,
               "neighbors": [
-                0,
-                1,
-                2,
                 3,
                 5,
-                9,
-                10
+                20,
+                76,
+                79,
+                81
               ]
             },
             {
               "id": 5,
-              "x": -53.5399933,
-              "y": 3.77895355,
-              "z": -28.3799973,
+              "x": -73.9799957,
+              "y": 0.651091039,
+              "z": -15.0200043,
               "is_cover": false,
               "cover_facing": 0,
               "neighbors": [
-                1,
-                2,
                 4,
                 6,
-                9,
-                10,
-                11
+                20,
+                21,
+                22,
+                80,
+                81,
+                82
               ]
             },
             {
               "id": 6,
-              "x": -53.5399933,
-              "y": 4.13457537,
-              "z": -19.3799973,
-              "is_cover": false,
-              "cover_facing": 0,
+              "x": -72.84448,
+              "y": 0.559999943,
+              "z": -4.047447,
+              "is_cover": true,
+              "cover_facing": 45.0000038,
               "neighbors": [
-                2,
                 5,
                 7,
-                10,
-                11,
-                12
+                21,
+                22,
+                23,
+                80,
+                81
               ]
             },
             {
               "id": 7,
-              "x": -52.45747,
-              "y": 4.44112635,
-              "z": -10.8929682,
+              "x": -73.9799957,
+              "y": 0.664909542,
+              "z": 2.97999573,
               "is_cover": false,
               "cover_facing": 0,
               "neighbors": [
                 6,
                 8,
-                11,
-                12,
-                13
-              ]
-            },
-            {
-              "id": 8,
-              "x": -49.1617165,
-              "y": 4.696169,
-              "z": -3.32258844,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                7,
-                12,
-                13,
-                14
-              ]
-            },
-            {
-              "id": 9,
-              "x": -47.5838165,
-              "y": 3.67999983,
-              "z": -36.1145859,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                3,
-                4,
-                5,
-                10
-              ]
-            },
-            {
-              "id": 10,
-              "x": -44.5399933,
-              "y": 3.840009,
-              "z": -28.3799973,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                4,
-                5,
-                6,
-                9,
-                11,
-                16
-              ]
-            },
-            {
-              "id": 11,
-              "x": -44.5399933,
-              "y": 4.13675642,
-              "z": -19.3799973,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                5,
-                6,
-                7,
-                10,
-                12,
-                16,
-                17
-              ]
-            },
-            {
-              "id": 12,
-              "x": -44.5399933,
-              "y": 4.347527,
-              "z": -10.3799973,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                6,
-                7,
-                8,
-                11,
-                13,
-                16,
-                17,
-                18
-              ]
-            },
-            {
-              "id": 13,
-              "x": -44.5399933,
-              "y": 4.487276,
-              "z": -1.37999725,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                7,
-                8,
-                12,
-                14,
-                17,
-                18,
-                19
-              ]
-            },
-            {
-              "id": 14,
-              "x": -44.5399933,
-              "y": 4.93211746,
-              "z": 7.62000275,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                8,
-                13,
-                15,
-                18,
-                19,
-                20
-              ]
-            },
-            {
-              "id": 15,
-              "x": -40.96,
-              "y": 4.96,
-              "z": 16.16,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                14,
-                19,
-                20,
-                21
-              ]
-            },
-            {
-              "id": 16,
-              "x": -39.7875137,
-              "y": 4.1800375,
-              "z": -17.6570263,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                10,
-                11,
-                12,
-                17
-              ]
-            },
-            {
-              "id": 17,
-              "x": -36.4744835,
-              "y": 4.08107567,
-              "z": -9.90636,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                11,
-                12,
-                13,
-                16,
-                18
-              ]
-            },
-            {
-              "id": 18,
-              "x": -35.5399933,
-              "y": 3.866442,
-              "z": -1.37999725,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                12,
-                13,
-                14,
-                17,
-                19,
-                23
-              ]
-            },
-            {
-              "id": 19,
-              "x": -35.5399933,
-              "y": 4.0591774,
-              "z": 7.62000275,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                13,
-                14,
-                15,
-                18,
-                20,
+                22,
                 23,
                 24
               ]
             },
             {
-              "id": 20,
-              "x": -34.8958054,
-              "y": 4.327903,
-              "z": 16.5422535,
+              "id": 8,
+              "x": -73.9799957,
+              "y": 0.677418232,
+              "z": 11.9799957,
               "is_cover": false,
               "cover_facing": 0,
               "neighbors": [
-                14,
-                15,
-                19,
-                21,
+                7,
+                9,
                 23,
                 24,
                 25
               ]
             },
             {
-              "id": 21,
-              "x": -35.5399933,
-              "y": 4.497461,
-              "z": 25.6200027,
+              "id": 9,
+              "x": -73.9799957,
+              "y": 0.631428659,
+              "z": 20.9799957,
               "is_cover": false,
               "cover_facing": 0,
               "neighbors": [
-                15,
-                20,
-                22,
+                8,
+                10,
                 24,
                 25,
                 26
               ]
             },
             {
-              "id": 22,
-              "x": -33.3315163,
-              "y": 4.16308355,
-              "z": 33.8443565,
-              "is_cover": false,
-              "cover_facing": 0,
+              "id": 10,
+              "x": -74.2675,
+              "y": 0.6445646,
+              "z": 30.1857128,
+              "is_cover": true,
+              "cover_facing": 135,
               "neighbors": [
-                21,
+                9,
+                11,
                 25,
                 26,
                 27
               ]
             },
             {
-              "id": 23,
-              "x": -28.6402969,
-              "y": 3.44451475,
-              "z": 8.500499,
-              "is_cover": false,
-              "cover_facing": 0,
+              "id": 11,
+              "x": -73.44999,
+              "y": 0.6799998,
+              "z": 38.73095,
+              "is_cover": true,
+              "cover_facing": 135,
               "neighbors": [
-                18,
-                19,
-                20,
-                24
+                10,
+                12,
+                26,
+                27,
+                28
               ]
             },
             {
-              "id": 24,
-              "x": -26.5399933,
-              "y": 3.59445882,
-              "z": 16.6200027,
+              "id": 12,
+              "x": -73.77567,
+              "y": 0.610149741,
+              "z": 45.4489479,
+              "is_cover": true,
+              "cover_facing": 180,
+              "neighbors": [
+                11,
+                13,
+                27,
+                28
+              ]
+            },
+            {
+              "id": 13,
+              "x": -73.9799957,
+              "y": 0.5251842,
+              "z": 56.9799957,
               "is_cover": false,
               "cover_facing": 0,
               "neighbors": [
-                19,
-                20,
-                21,
-                23,
-                25,
+                12,
+                14,
+                28,
+                29,
                 30
               ]
             },
             {
-              "id": 25,
-              "x": -26.5399933,
-              "y": 3.71875548,
-              "z": 25.6200027,
+              "id": 14,
+              "x": -73.9799957,
+              "y": 0.6193286,
+              "z": 65.9799957,
               "is_cover": false,
               "cover_facing": 0,
               "neighbors": [
-                20,
-                21,
-                22,
-                24,
-                26,
-                30,
-                31
-              ]
-            },
-            {
-              "id": 26,
-              "x": -26.5399933,
-              "y": 3.551421,
-              "z": 34.6200027,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                21,
-                22,
-                25,
-                27,
-                30,
-                31,
-                32
-              ]
-            },
-            {
-              "id": 27,
-              "x": -26.5399933,
-              "y": 3.399985,
-              "z": 43.6200027,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                22,
-                26,
-                28,
-                31,
-                32
-              ]
-            },
-            {
-              "id": 28,
-              "x": -25.5308685,
-              "y": 3.39200139,
-              "z": 52.22943,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                27,
+                13,
+                15,
                 29,
-                32,
-                33,
-                34
-              ]
-            },
-            {
-              "id": 29,
-              "x": -22.27085,
-              "y": 3.152816,
-              "z": 59.8681068,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                28,
-                33,
-                34,
-                35
-              ]
-            },
-            {
-              "id": 30,
-              "x": -20.8,
-              "y": 3.4,
-              "z": 26.8,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                24,
-                25,
-                26,
+                30,
                 31
               ]
             },
             {
-              "id": 31,
-              "x": -17.59999,
-              "y": 3.23999977,
-              "z": 34.8000031,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                25,
-                26,
-                27,
-                30,
-                32,
-                37
-              ]
-            },
-            {
-              "id": 32,
-              "x": -17.5399933,
-              "y": 2.99844623,
-              "z": 43.6200027,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                26,
-                27,
-                28,
-                31,
-                33,
-                37,
-                38
-              ]
-            },
-            {
-              "id": 33,
-              "x": -16.7880287,
-              "y": 2.90532565,
-              "z": 53.78599,
+              "id": 15,
+              "x": -74.5529251,
+              "y": 0.5977364,
+              "z": 75.71589,
               "is_cover": true,
-              "cover_facing": 45.0000038,
+              "cover_facing": 315,
               "neighbors": [
-                28,
-                29,
+                14,
+                16,
+                31,
+                32
+              ]
+            },
+            {
+              "id": 16,
+              "x": -73.9799957,
+              "y": 0.7449793,
+              "z": 83.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                15,
+                17,
+                31,
                 32,
+                33
+              ]
+            },
+            {
+              "id": 17,
+              "x": -73.9799957,
+              "y": 0.6215681,
+              "z": 92.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                16,
+                32,
+                33
+              ]
+            },
+            {
+              "id": 18,
+              "x": -66.3915558,
+              "y": 0.5999999,
+              "z": -41.914135,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                1,
+                2,
+                3,
+                19,
                 34,
+                76,
+                79
+              ]
+            },
+            {
+              "id": 19,
+              "x": -64.9799957,
+              "y": 0.5553741,
+              "z": -33.0200043,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                2,
+                3,
+                18,
+                20,
+                34,
+                35,
+                76,
+                79,
+                83
+              ]
+            },
+            {
+              "id": 20,
+              "x": -64.9799957,
+              "y": 0.5999999,
+              "z": -24.0200043,
+              "is_cover": true,
+              "cover_facing": 224.999985,
+              "neighbors": [
+                3,
+                4,
+                5,
+                19,
+                21,
+                34,
+                35,
+                36,
+                79,
+                81,
+                82,
+                83
+              ]
+            },
+            {
+              "id": 21,
+              "x": -64.9799957,
+              "y": 0.5892434,
+              "z": -15.0200043,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                5,
+                6,
+                20,
+                22,
+                35,
+                36,
+                37,
+                80,
+                81,
+                82,
+                83
+              ]
+            },
+            {
+              "id": 22,
+              "x": -64.9799957,
+              "y": 0.591696143,
+              "z": -6.02000427,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                5,
+                6,
+                7,
+                21,
+                23,
+                36,
+                37,
+                38,
+                80,
+                81,
+                82
+              ]
+            },
+            {
+              "id": 23,
+              "x": -64.9799957,
+              "y": 0.66203773,
+              "z": 2.97999573,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                6,
+                7,
+                8,
+                22,
+                24,
                 37,
                 38,
                 39
               ]
             },
             {
-              "id": 34,
-              "x": -17.5399933,
-              "y": 2.81453037,
-              "z": 61.6200027,
+              "id": 24,
+              "x": -64.9799957,
+              "y": 0.703310132,
+              "z": 11.9799957,
               "is_cover": false,
               "cover_facing": 0,
               "neighbors": [
-                28,
-                29,
-                33,
-                35,
+                7,
+                8,
+                9,
+                23,
+                25,
                 38,
                 39,
                 40
               ]
             },
             {
-              "id": 35,
-              "x": -17.5399933,
-              "y": 2.61178136,
-              "z": 70.62,
+              "id": 25,
+              "x": -64.9799957,
+              "y": 0.7355483,
+              "z": 20.9799957,
               "is_cover": false,
               "cover_facing": 0,
               "neighbors": [
-                29,
-                34,
-                36,
+                8,
+                9,
+                10,
+                24,
+                26,
                 39,
                 40,
                 41
               ]
             },
             {
-              "id": 36,
-              "x": -14.4609137,
-              "y": 1.656328,
-              "z": 78.3202744,
+              "id": 26,
+              "x": -64.9799957,
+              "y": 0.7457796,
+              "z": 29.9799957,
               "is_cover": false,
               "cover_facing": 0,
               "neighbors": [
-                35,
+                9,
+                10,
+                11,
+                25,
+                27,
                 40,
                 41,
                 42
               ]
             },
             {
+              "id": 27,
+              "x": -64.9799957,
+              "y": 0.721433043,
+              "z": 38.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                10,
+                11,
+                12,
+                26,
+                28,
+                41,
+                42,
+                43
+              ]
+            },
+            {
+              "id": 28,
+              "x": -64.9799957,
+              "y": 0.598789632,
+              "z": 47.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                11,
+                12,
+                13,
+                27,
+                29,
+                42,
+                43,
+                44
+              ]
+            },
+            {
+              "id": 29,
+              "x": -64.61746,
+              "y": 0.4293511,
+              "z": 56.86371,
+              "is_cover": true,
+              "cover_facing": 89.99999,
+              "neighbors": [
+                13,
+                14,
+                28,
+                30,
+                43,
+                44,
+                45
+              ]
+            },
+            {
+              "id": 30,
+              "x": -64.9799957,
+              "y": 0.5144307,
+              "z": 65.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                13,
+                14,
+                29,
+                31,
+                44,
+                45
+              ]
+            },
+            {
+              "id": 31,
+              "x": -64.9799957,
+              "y": 0.5046743,
+              "z": 74.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                14,
+                15,
+                16,
+                30,
+                32,
+                45,
+                46,
+                47
+              ]
+            },
+            {
+              "id": 32,
+              "x": -64.9799957,
+              "y": 0.71435535,
+              "z": 83.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                15,
+                16,
+                17,
+                31,
+                33,
+                47,
+                48
+              ]
+            },
+            {
+              "id": 33,
+              "x": -64.9799957,
+              "y": 0.6629232,
+              "z": 92.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                16,
+                17,
+                32,
+                47,
+                48
+              ]
+            },
+            {
+              "id": 34,
+              "x": -60.3999977,
+              "y": 0.5999999,
+              "z": -30.4,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                3,
+                18,
+                19,
+                20,
+                35,
+                79,
+                83
+              ]
+            },
+            {
+              "id": 35,
+              "x": -59.5078049,
+              "y": 0.5999999,
+              "z": -23.5598564,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                19,
+                20,
+                21,
+                34,
+                36,
+                79,
+                81,
+                82,
+                83
+              ]
+            },
+            {
+              "id": 36,
+              "x": -56.0355034,
+              "y": 0.5999999,
+              "z": -15.0071945,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                20,
+                21,
+                22,
+                35,
+                37,
+                49,
+                82,
+                83
+              ]
+            },
+            {
               "id": 37,
-              "x": -12.8912363,
-              "y": 2.984562,
-              "z": 45.46103,
+              "x": -56.10374,
+              "y": 0.636165,
+              "z": -5.79161644,
+              "is_cover": true,
+              "cover_facing": 135,
+              "neighbors": [
+                21,
+                22,
+                23,
+                36,
+                38,
+                49,
+                50,
+                82
+              ]
+            },
+            {
+              "id": 38,
+              "x": -55.9799957,
+              "y": 0.555888236,
+              "z": 2.97999573,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                22,
+                23,
+                24,
+                37,
+                39,
+                50,
+                51
+              ]
+            },
+            {
+              "id": 39,
+              "x": -55.9799957,
+              "y": 0.502487361,
+              "z": 11.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                23,
+                24,
+                25,
+                38,
+                40,
+                50,
+                51,
+                52
+              ]
+            },
+            {
+              "id": 40,
+              "x": -55.9799957,
+              "y": 0.63370806,
+              "z": 20.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                24,
+                25,
+                26,
+                39,
+                41,
+                51,
+                52,
+                53
+              ]
+            },
+            {
+              "id": 41,
+              "x": -55.9799957,
+              "y": 0.720809758,
+              "z": 29.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                25,
+                26,
+                27,
+                40,
+                42,
+                52,
+                53,
+                54
+              ]
+            },
+            {
+              "id": 42,
+              "x": -55.9799957,
+              "y": 0.68963027,
+              "z": 38.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                26,
+                27,
+                28,
+                41,
+                43,
+                53,
+                54,
+                55
+              ]
+            },
+            {
+              "id": 43,
+              "x": -55.9799957,
+              "y": 0.5999999,
+              "z": 47.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                27,
+                28,
+                29,
+                42,
+                44,
+                54,
+                55,
+                56
+              ]
+            },
+            {
+              "id": 44,
+              "x": -55.9799957,
+              "y": 0.570786059,
+              "z": 56.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                28,
+                29,
+                30,
+                43,
+                45,
+                55,
+                56,
+                57
+              ]
+            },
+            {
+              "id": 45,
+              "x": -56.85167,
+              "y": 0.52,
+              "z": 67.4802856,
+              "is_cover": true,
+              "cover_facing": 315,
+              "neighbors": [
+                29,
+                30,
+                31,
+                44,
+                46,
+                57,
+                58
+              ]
+            },
+            {
+              "id": 46,
+              "x": -53.7604179,
+              "y": 0.589759052,
+              "z": 73.77686,
+              "is_cover": true,
+              "cover_facing": 135,
+              "neighbors": [
+                31,
+                45,
+                47,
+                57,
+                58,
+                59
+              ]
+            },
+            {
+              "id": 47,
+              "x": -55.9799957,
+              "y": 0.6368697,
+              "z": 83.9799957,
               "is_cover": false,
               "cover_facing": 0,
               "neighbors": [
                 31,
                 32,
                 33,
-                38
+                46,
+                48,
+                58,
+                59,
+                60,
+                77,
+                78
               ]
             },
             {
-              "id": 38,
-              "x": -9.65059,
-              "y": 2.990919,
-              "z": 53.0698471,
-              "is_cover": false,
-              "cover_facing": 0,
+              "id": 48,
+              "x": -55.0322762,
+              "y": 0.6203703,
+              "z": 92.9799957,
+              "is_cover": true,
+              "cover_facing": 89.99999,
               "neighbors": [
                 32,
                 33,
-                34,
+                47,
+                59,
+                60,
+                77,
+                78
+              ]
+            },
+            {
+              "id": 49,
+              "x": -49.92,
+              "y": 0.639999866,
+              "z": -9.599999,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                36,
                 37,
-                39
+                82
               ]
             },
             {
-              "id": 39,
-              "x": -8.539993,
-              "y": 1.57280076,
-              "z": 61.6200027,
+              "id": 50,
+              "x": -50.1615,
+              "y": 0.6481143,
+              "z": 4.37662268,
               "is_cover": false,
               "cover_facing": 0,
               "neighbors": [
-                33,
-                34,
-                35,
+                37,
                 38,
-                40
-              ]
-            },
-            {
-              "id": 40,
-              "x": -8.539993,
-              "y": 1.57056928,
-              "z": 70.62,
-              "is_cover": false,
-              "cover_facing": 0,
-              "neighbors": [
-                34,
-                35,
-                36,
                 39,
-                41
+                51
               ]
             },
             {
-              "id": 41,
-              "x": -8.539993,
-              "y": 0.9119017,
-              "z": 79.62,
+              "id": 51,
+              "x": -46.9799957,
+              "y": 0.480000019,
+              "z": 11.9799957,
               "is_cover": false,
               "cover_facing": 0,
               "neighbors": [
-                35,
-                36,
+                38,
+                39,
                 40,
-                42,
-                43
+                50,
+                52,
+                61
               ]
             },
             {
-              "id": 42,
-              "x": -8.539993,
-              "y": -0.473840773,
-              "z": 88.62,
+              "id": 52,
+              "x": -46.9799957,
+              "y": 0.5999999,
+              "z": 20.9799957,
               "is_cover": false,
               "cover_facing": 0,
               "neighbors": [
-                36,
-                41
+                39,
+                40,
+                41,
+                51,
+                53,
+                61,
+                62
               ]
             },
             {
-              "id": 43,
-              "x": -1.3474,
-              "y": 1.48,
-              "z": 88.89862,
+              "id": 53,
+              "x": -46.9799957,
+              "y": 0.7287218,
+              "z": 29.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                40,
+                41,
+                42,
+                52,
+                54,
+                61,
+                62,
+                63
+              ]
+            },
+            {
+              "id": 54,
+              "x": -46.9799957,
+              "y": 0.7298127,
+              "z": 38.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                41,
+                42,
+                43,
+                53,
+                55,
+                63,
+                64
+              ]
+            },
+            {
+              "id": 55,
+              "x": -46.9799957,
+              "y": 0.5999999,
+              "z": 47.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                42,
+                43,
+                44,
+                54,
+                56,
+                63,
+                64,
+                65
+              ]
+            },
+            {
+              "id": 56,
+              "x": -46.9799957,
+              "y": 0.579947531,
+              "z": 56.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                43,
+                44,
+                55,
+                57,
+                64,
+                65,
+                66
+              ]
+            },
+            {
+              "id": 57,
+              "x": -46.9799957,
+              "y": 0.637520432,
+              "z": 66.44015,
+              "is_cover": true,
+              "cover_facing": 0,
+              "neighbors": [
+                44,
+                45,
+                46,
+                56,
+                58,
+                65,
+                66,
+                67
+              ]
+            },
+            {
+              "id": 58,
+              "x": -46.9799957,
+              "y": 0.634922743,
+              "z": 74.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                45,
+                46,
+                47,
+                57,
+                59,
+                66,
+                67,
+                68
+              ]
+            },
+            {
+              "id": 59,
+              "x": -47.20049,
+              "y": 0.666544,
+              "z": 85.10055,
+              "is_cover": true,
+              "cover_facing": 0,
+              "neighbors": [
+                46,
+                47,
+                48,
+                58,
+                60,
+                68,
+                69,
+                77,
+                78
+              ]
+            },
+            {
+              "id": 60,
+              "x": -47.2809868,
+              "y": 0.6244997,
+              "z": 92.9799957,
+              "is_cover": true,
+              "cover_facing": 270,
+              "neighbors": [
+                47,
+                48,
+                59,
+                68,
+                69,
+                77,
+                78
+              ]
+            },
+            {
+              "id": 61,
+              "x": -41.6165161,
+              "y": 0.6365527,
+              "z": 23.2883224,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                51,
+                52,
+                53,
+                62
+              ]
+            },
+            {
+              "id": 62,
+              "x": -38.65484,
+              "y": 0.7199998,
+              "z": 27.9929638,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                52,
+                53,
+                61,
+                63
+              ]
+            },
+            {
+              "id": 63,
+              "x": -38.8627739,
+              "y": 0.6857412,
+              "z": 38.9301529,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                53,
+                54,
+                55,
+                62,
+                64
+              ]
+            },
+            {
+              "id": 64,
+              "x": -40.8269768,
+              "y": 0.5652395,
+              "z": 48.6836777,
+              "is_cover": true,
+              "cover_facing": 270,
+              "neighbors": [
+                54,
+                55,
+                56,
+                63,
+                65
+              ]
+            },
+            {
+              "id": 65,
+              "x": -39.7080269,
+              "y": 0.5731042,
+              "z": 55.36805,
+              "is_cover": true,
+              "cover_facing": 224.999985,
+              "neighbors": [
+                55,
+                56,
+                57,
+                64,
+                66,
+                70
+              ]
+            },
+            {
+              "id": 66,
+              "x": -37.9799957,
+              "y": 0.613172233,
+              "z": 65.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                56,
+                57,
+                58,
+                65,
+                67,
+                70,
+                71
+              ]
+            },
+            {
+              "id": 67,
+              "x": -37.9799957,
+              "y": 0.6352253,
+              "z": 74.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                57,
+                58,
+                66,
+                68,
+                70,
+                71,
+                72
+              ]
+            },
+            {
+              "id": 68,
+              "x": -38.0898361,
+              "y": 0.5999999,
+              "z": 84.1118,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                58,
+                59,
+                60,
+                67,
+                69,
+                71,
+                72,
+                73
+              ]
+            },
+            {
+              "id": 69,
+              "x": -38.42175,
+              "y": 0.534900248,
+              "z": 93.27454,
+              "is_cover": true,
+              "cover_facing": 315,
+              "neighbors": [
+                59,
+                60,
+                68,
+                72,
+                73,
+                77,
+                78
+              ]
+            },
+            {
+              "id": 70,
+              "x": -33.13561,
+              "y": 0.52,
+              "z": 65.81818,
+              "is_cover": true,
+              "cover_facing": 45.0000038,
+              "neighbors": [
+                65,
+                66,
+                67,
+                71
+              ]
+            },
+            {
+              "id": 71,
+              "x": -28.93798,
+              "y": 0.6171364,
+              "z": 75.7029,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                66,
+                67,
+                68,
+                70,
+                72,
+                74
+              ]
+            },
+            {
+              "id": 72,
+              "x": -28.9799957,
+              "y": 0.559999943,
+              "z": 83.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                67,
+                68,
+                69,
+                71,
+                73,
+                74,
+                75
+              ]
+            },
+            {
+              "id": 73,
+              "x": -28.9799957,
+              "y": 0.5679497,
+              "z": 92.9799957,
+              "is_cover": false,
+              "cover_facing": 0,
+              "neighbors": [
+                68,
+                69,
+                72,
+                74,
+                75
+              ]
+            },
+            {
+              "id": 74,
+              "x": -22.8478889,
+              "y": 0.6760204,
+              "z": 87.42071,
+              "is_cover": true,
+              "cover_facing": 0,
+              "neighbors": [
+                71,
+                72,
+                73,
+                75
+              ]
+            },
+            {
+              "id": 75,
+              "x": -21.66285,
+              "y": 0.664703131,
+              "z": 94.4762039,
               "is_cover": true,
               "cover_facing": 180,
               "neighbors": [
-                41
+                72,
+                73,
+                74
+              ]
+            },
+            {
+              "id": 76,
+              "x": -75.65541,
+              "y": 0.4902224,
+              "z": -34.0988846,
+              "is_cover": true,
+              "cover_facing": 45.0000038,
+              "neighbors": [
+                2,
+                4,
+                18,
+                19,
+                79
+              ]
+            },
+            {
+              "id": 77,
+              "x": -51.15663,
+              "y": 0.5979756,
+              "z": 96.10839,
+              "is_cover": true,
+              "cover_facing": 180,
+              "neighbors": [
+                47,
+                48,
+                59,
+                60,
+                69,
+                78
+              ]
+            },
+            {
+              "id": 78,
+              "x": -51.15663,
+              "y": 0.675059259,
+              "z": 89.4801559,
+              "is_cover": true,
+              "cover_facing": 0,
+              "neighbors": [
+                47,
+                48,
+                59,
+                60,
+                69,
+                77
+              ]
+            },
+            {
+              "id": 79,
+              "x": -66.88576,
+              "y": 0.547121,
+              "z": -29.05376,
+              "is_cover": true,
+              "cover_facing": 0,
+              "neighbors": [
+                3,
+                4,
+                18,
+                19,
+                20,
+                34,
+                35,
+                76,
+                81,
+                83
+              ]
+            },
+            {
+              "id": 80,
+              "x": -70.90372,
+              "y": 0.5999999,
+              "z": -11.42325,
+              "is_cover": true,
+              "cover_facing": 270,
+              "neighbors": [
+                5,
+                6,
+                21,
+                22,
+                81,
+                82,
+                83
+              ]
+            },
+            {
+              "id": 81,
+              "x": -70.53302,
+              "y": 0.652471,
+              "z": -17.1732178,
+              "is_cover": true,
+              "cover_facing": 270,
+              "neighbors": [
+                4,
+                5,
+                6,
+                20,
+                21,
+                22,
+                35,
+                79,
+                80,
+                82,
+                83
+              ]
+            },
+            {
+              "id": 82,
+              "x": -61.6746178,
+              "y": 0.559999943,
+              "z": -15.8839712,
+              "is_cover": true,
+              "cover_facing": 180,
+              "neighbors": [
+                5,
+                20,
+                21,
+                22,
+                35,
+                36,
+                37,
+                49,
+                80,
+                81,
+                83
+              ]
+            },
+            {
+              "id": 83,
+              "x": -61.6746178,
+              "y": 0.5999999,
+              "z": -20.86758,
+              "is_cover": true,
+              "cover_facing": 0,
+              "neighbors": [
+                19,
+                20,
+                21,
+                34,
+                35,
+                36,
+                79,
+                80,
+                81,
+                82
               ]
             }
           ],
           "escape_routes": [
-            20,
-            25,
-            32
+            22,
+            23,
+            41,
+            42
           ]
         },
         "layout": {
@@ -11602,7 +12669,26 @@
               "craft_grenade_f1": {
                 "seconds": 0,
                 "max_batch": 1
+              },
+              "craft_fresh_water": {
+                "seconds": 8,
+                "max_batch": 3
               }
+            },
+            "survival": {
+              "hunger_max": 100,
+              "thirst_max": 100,
+              "hunger_idle_minutes": 25,
+              "thirst_idle_minutes": 15,
+              "hunger_sprint_minutes": 5,
+              "thirst_sprint_minutes": 3,
+              "hunger_damage_per_second": 2,
+              "thirst_damage_per_second": 4,
+              "warning_threshold": 20,
+              "blur_period_min": 3,
+              "blur_period_max": 5,
+              "salt_effect_seconds": 120,
+              "salt_thirst_multiplier": 2
             }
           }
         }
@@ -19529,6 +20615,11 @@
         "map_code": "map01",
         "loot_table_code": "lt_m1_supply_reward",
         "container_tag": "supply_delivery_reward"
+      },
+      {
+        "map_code": "map01",
+        "loot_table_code": "lt_m2_phase_supply",
+        "container_tag": "m2_phase_supply"
       }
     ],
     "enemy_types": [
@@ -20072,6 +21163,16 @@
         "required_skill_code": "engineering",
         "required_skill_level": 1,
         "station": "workbench"
+      },
+      {
+        "code": "craft_fresh_water",
+        "name": "Craft: Bi đông nước ngọt",
+        "output_item_code": "water_flask_fresh",
+        "output_quantity": 1,
+        "craft_time_s": 5,
+        "required_skill_code": null,
+        "required_skill_level": 0,
+        "station": "workbench"
       }
     ],
     "crafting_recipe_ingredients": [
@@ -20173,6 +21274,11 @@
       {
         "recipe_code": "craft_grenade_f1",
         "item_code": "scrap_metal",
+        "quantity": 1
+      },
+      {
+        "recipe_code": "craft_fresh_water",
+        "item_code": "water_flask_salt",
         "quantity": 1
       }
     ],
@@ -21473,6 +22579,22 @@
       }
     },
     {
+      "code": "ration_dry",
+      "name": "Lương khô",
+      "type": "consumable",
+      "maxStack": 64,
+      "weight": 0.25,
+      "baseValue": 4,
+      "inRuntimeInventory": true,
+      "loot": {
+        "code": "ration_dry",
+        "type": "Consumable",
+        "rarity": "Common",
+        "baseValue": 4,
+        "weight": 0.25
+      }
+    },
+    {
       "code": "repair_kit",
       "name": "Bộ sửa chữa",
       "type": "tool",
@@ -21670,6 +22792,54 @@
       }
     },
     {
+      "code": "water_flask",
+      "name": "Bi đông rỗng",
+      "type": "material",
+      "maxStack": 64,
+      "weight": 0.3,
+      "baseValue": 2,
+      "inRuntimeInventory": true,
+      "loot": {
+        "code": "water_flask",
+        "type": "Material",
+        "rarity": "Common",
+        "baseValue": 2,
+        "weight": 0.3
+      }
+    },
+    {
+      "code": "water_flask_fresh",
+      "name": "Bi đông nước ngọt",
+      "type": "consumable",
+      "maxStack": 64,
+      "weight": 1,
+      "baseValue": 5,
+      "inRuntimeInventory": true,
+      "loot": {
+        "code": "water_flask_fresh",
+        "type": "Consumable",
+        "rarity": "Uncommon",
+        "baseValue": 5,
+        "weight": 1
+      }
+    },
+    {
+      "code": "water_flask_salt",
+      "name": "Bi đông nước mặn",
+      "type": "consumable",
+      "maxStack": 64,
+      "weight": 1,
+      "baseValue": 2,
+      "inRuntimeInventory": true,
+      "loot": {
+        "code": "water_flask_salt",
+        "type": "Consumable",
+        "rarity": "Common",
+        "baseValue": 2,
+        "weight": 1
+      }
+    },
+    {
       "code": "weapon_parts",
       "name": "Linh kiện súng",
       "type": "material",
@@ -21683,6 +22853,22 @@
         "rarity": "Rare",
         "baseValue": 15,
         "weight": 0.2
+      }
+    },
+    {
+      "code": "wild_greens",
+      "name": "Rau dại",
+      "type": "consumable",
+      "maxStack": 64,
+      "weight": 0.1,
+      "baseValue": 1,
+      "inRuntimeInventory": true,
+      "loot": {
+        "code": "wild_greens",
+        "type": "Consumable",
+        "rarity": "Common",
+        "baseValue": 1,
+        "weight": 0.1
       }
     }
   ],
@@ -21815,7 +23001,7 @@
           "weight": 50,
           "min": 5,
           "max": 10,
-          "baselineChance": 0.26,
+          "baselineChance": 0.24074074074074076,
           "guaranteed": false
         },
         {
@@ -21824,7 +23010,7 @@
           "weight": 25,
           "min": 1,
           "max": 2,
-          "baselineChance": 0.13,
+          "baselineChance": 0.12037037037037038,
           "guaranteed": false
         },
         {
@@ -21833,7 +23019,7 @@
           "weight": 25,
           "min": 1,
           "max": 1,
-          "baselineChance": 0.13,
+          "baselineChance": 0.12037037037037038,
           "guaranteed": false
         },
         {
@@ -21898,6 +23084,15 @@
           "max": 1,
           "baselineChance": 0.008,
           "guaranteed": false
+        },
+        {
+          "item": "ration_dry",
+          "tier": 1,
+          "weight": 8,
+          "min": 1,
+          "max": 1,
+          "baselineChance": 0.038518518518518514,
+          "guaranteed": false
         }
       ],
       "source": "runtime"
@@ -21923,7 +23118,7 @@
           "weight": 45,
           "min": 6,
           "max": 12,
-          "baselineChance": 0.234,
+          "baselineChance": 0.20892857142857144,
           "guaranteed": false
         },
         {
@@ -21932,7 +23127,7 @@
           "weight": 20,
           "min": 1,
           "max": 2,
-          "baselineChance": 0.10400000000000001,
+          "baselineChance": 0.09285714285714286,
           "guaranteed": false
         },
         {
@@ -21941,7 +23136,7 @@
           "weight": 25,
           "min": 1,
           "max": 2,
-          "baselineChance": 0.13,
+          "baselineChance": 0.11607142857142858,
           "guaranteed": false
         },
         {
@@ -21950,7 +23145,7 @@
           "weight": 10,
           "min": 1,
           "max": 1,
-          "baselineChance": 0.052000000000000005,
+          "baselineChance": 0.04642857142857143,
           "guaranteed": false
         },
         {
@@ -22033,6 +23228,15 @@
           "max": 3,
           "baselineChance": 0.005,
           "guaranteed": false
+        },
+        {
+          "item": "ration_dry",
+          "tier": 1,
+          "weight": 12,
+          "min": 1,
+          "max": 1,
+          "baselineChance": 0.055714285714285716,
+          "guaranteed": false
         }
       ],
       "source": "runtime"
@@ -22058,7 +23262,7 @@
           "weight": 50,
           "min": 8,
           "max": 14,
-          "baselineChance": 0.26,
+          "baselineChance": 0.23214285714285715,
           "guaranteed": false
         },
         {
@@ -22067,7 +23271,7 @@
           "weight": 30,
           "min": 1,
           "max": 2,
-          "baselineChance": 0.156,
+          "baselineChance": 0.1392857142857143,
           "guaranteed": false
         },
         {
@@ -22076,7 +23280,7 @@
           "weight": 20,
           "min": 1,
           "max": 2,
-          "baselineChance": 0.10400000000000001,
+          "baselineChance": 0.09285714285714286,
           "guaranteed": false
         },
         {
@@ -22194,6 +23398,15 @@
           "min": 1,
           "max": 1,
           "baselineChance": 0.004615384615384616,
+          "guaranteed": false
+        },
+        {
+          "item": "ration_dry",
+          "tier": 1,
+          "weight": 12,
+          "min": 1,
+          "max": 1,
+          "baselineChance": 0.055714285714285716,
           "guaranteed": false
         }
       ],
@@ -22447,6 +23660,24 @@
           "max": 1,
           "baselineChance": 0.008,
           "guaranteed": false
+        },
+        {
+          "item": "ration_dry",
+          "tier": 5,
+          "weight": 1,
+          "min": 2,
+          "max": 2,
+          "baselineChance": null,
+          "guaranteed": true
+        },
+        {
+          "item": "water_flask_fresh",
+          "tier": 5,
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "baselineChance": null,
+          "guaranteed": true
         }
       ],
       "source": "runtime"
@@ -22636,6 +23867,24 @@
           "max": 1,
           "baselineChance": 0.004,
           "guaranteed": false
+        },
+        {
+          "item": "ration_dry",
+          "tier": 5,
+          "weight": 1,
+          "min": 2,
+          "max": 2,
+          "baselineChance": null,
+          "guaranteed": true
+        },
+        {
+          "item": "water_flask_fresh",
+          "tier": 5,
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "baselineChance": null,
+          "guaranteed": true
         }
       ],
       "source": "runtime"
@@ -22789,6 +24038,24 @@
           "max": 1,
           "baselineChance": 0.005,
           "guaranteed": false
+        },
+        {
+          "item": "ration_dry",
+          "tier": 5,
+          "weight": 1,
+          "min": 2,
+          "max": 2,
+          "baselineChance": null,
+          "guaranteed": true
+        },
+        {
+          "item": "water_flask_fresh",
+          "tier": 5,
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "baselineChance": null,
+          "guaranteed": true
         }
       ],
       "source": "runtime"
@@ -22846,6 +24113,24 @@
         },
         {
           "item": "grenade_f1",
+          "tier": 5,
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "baselineChance": null,
+          "guaranteed": true
+        },
+        {
+          "item": "ration_dry",
+          "tier": 5,
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "baselineChance": null,
+          "guaranteed": true
+        },
+        {
+          "item": "water_flask_fresh",
           "tier": 5,
           "weight": 1,
           "min": 1,
@@ -22933,6 +24218,24 @@
           "max": 1,
           "baselineChance": null,
           "guaranteed": true
+        },
+        {
+          "item": "ration_dry",
+          "tier": 5,
+          "weight": 1,
+          "min": 2,
+          "max": 2,
+          "baselineChance": null,
+          "guaranteed": true
+        },
+        {
+          "item": "water_flask_fresh",
+          "tier": 5,
+          "weight": 1,
+          "min": 2,
+          "max": 2,
+          "baselineChance": null,
+          "guaranteed": true
         }
       ],
       "source": "runtime"
@@ -22985,6 +24288,33 @@
           "weight": 1,
           "min": 4,
           "max": 4,
+          "baselineChance": null,
+          "guaranteed": true
+        },
+        {
+          "item": "ration_dry",
+          "tier": 5,
+          "weight": 1,
+          "min": 2,
+          "max": 2,
+          "baselineChance": null,
+          "guaranteed": true
+        },
+        {
+          "item": "water_flask_fresh",
+          "tier": 5,
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "baselineChance": null,
+          "guaranteed": true
+        },
+        {
+          "item": "water_flask",
+          "tier": 5,
+          "weight": 1,
+          "min": 1,
+          "max": 1,
           "baselineChance": null,
           "guaranteed": true
         }
@@ -23088,6 +24418,33 @@
           "guaranteed": true
         },
         {
+          "item": "ration_dry",
+          "tier": 5,
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "baselineChance": null,
+          "guaranteed": true
+        },
+        {
+          "item": "water_flask_fresh",
+          "tier": 5,
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "baselineChance": null,
+          "guaranteed": true
+        },
+        {
+          "item": "water_flask",
+          "tier": 5,
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "baselineChance": null,
+          "guaranteed": true
+        },
+        {
           "item": "smoke_bomb",
           "tier": 5,
           "weight": 1,
@@ -23095,6 +24452,78 @@
           "max": 1,
           "baselineChance": null,
           "guaranteed": true
+        }
+      ],
+      "source": "runtime"
+    },
+    {
+      "code": "lt_m2_phase_supply",
+      "name": "Vật tư Map 2 mỗi ngày/đêm",
+      "rollsMin": 1,
+      "rollsMax": 2,
+      "entries": [
+        {
+          "item": "ration_dry",
+          "tier": 5,
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "baselineChance": null,
+          "guaranteed": true
+        },
+        {
+          "item": "water_flask_fresh",
+          "tier": 5,
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "baselineChance": null,
+          "guaranteed": true
+        },
+        {
+          "item": "ration_dry",
+          "tier": 1,
+          "weight": 35,
+          "min": 1,
+          "max": 1,
+          "baselineChance": 0.35,
+          "guaranteed": false
+        },
+        {
+          "item": "water_flask_fresh",
+          "tier": 1,
+          "weight": 30,
+          "min": 1,
+          "max": 1,
+          "baselineChance": 0.3,
+          "guaranteed": false
+        },
+        {
+          "item": "wild_greens",
+          "tier": 1,
+          "weight": 20,
+          "min": 1,
+          "max": 3,
+          "baselineChance": 0.2,
+          "guaranteed": false
+        },
+        {
+          "item": "water_flask",
+          "tier": 1,
+          "weight": 10,
+          "min": 1,
+          "max": 1,
+          "baselineChance": 0.1,
+          "guaranteed": false
+        },
+        {
+          "item": "medkit_small",
+          "tier": 1,
+          "weight": 5,
+          "min": 1,
+          "max": 1,
+          "baselineChance": 0.05,
+          "guaranteed": false
         }
       ],
       "source": "runtime"
@@ -23306,6 +24735,22 @@
       ],
       "benchAvailable": true,
       "fieldAvailable": false
+    },
+    {
+      "id": "craft_fresh_water",
+      "output_item_id": "water_flask_fresh",
+      "output_count": 1,
+      "craft_seconds": 5,
+      "field_seconds": 8,
+      "field_max_batch": 3,
+      "inputs": [
+        {
+          "item_id": "water_flask_salt",
+          "count": 1
+        }
+      ],
+      "benchAvailable": false,
+      "fieldAvailable": true
     }
   ],
   "trade": {
@@ -23425,17 +24870,18 @@
       "code": "map00_tutorial",
       "name": "Map00_Tutorial",
       "scene": "Map00_Tutorial",
-      "nodeCount": 44,
+      "nodeCount": 84,
       "bounds": {
-        "minX": -62.746006,
-        "maxX": -1.3474,
-        "minZ": -46.8643036,
-        "maxZ": 88.89862
+        "minX": -75.93486,
+        "maxX": -21.66285,
+        "minZ": -59.7385674,
+        "maxZ": 96.10839
       },
       "escapeRoutes": [
-        20,
-        25,
-        32
+        22,
+        23,
+        41,
+        42
       ],
       "spawnGroups": [],
       "containers": [],
@@ -23528,6 +24974,10 @@
         {
           "tag": "supply_delivery_reward",
           "lootTable": "lt_m1_supply_reward"
+        },
+        {
+          "tag": "m2_phase_supply",
+          "lootTable": "lt_m2_phase_supply"
         }
       ],
       "fieldCaches": [],
@@ -24936,6 +26386,21 @@
         0.72
       ],
       "bossMaxHit": 1
+    },
+    "survival": {
+      "hunger_max": 100,
+      "thirst_max": 100,
+      "hunger_idle_minutes": 25,
+      "thirst_idle_minutes": 15,
+      "hunger_sprint_minutes": 5,
+      "thirst_sprint_minutes": 3,
+      "hunger_damage_per_second": 2,
+      "thirst_damage_per_second": 4,
+      "warning_threshold": 20,
+      "blur_period_min": 3,
+      "blur_period_max": 5,
+      "salt_effect_seconds": 120,
+      "salt_thirst_multiplier": 2
     }
   },
   "skills": {
@@ -25147,6 +26612,11 @@
         "base_value": 45
       },
       {
+        "code": "ration_dry",
+        "max_stack": 64,
+        "base_value": 4
+      },
+      {
         "code": "repair_kit",
         "max_stack": 64,
         "base_value": 30
@@ -25190,9 +26660,29 @@
         "base_value": 0
       },
       {
+        "code": "water_flask",
+        "max_stack": 64,
+        "base_value": 2
+      },
+      {
+        "code": "water_flask_fresh",
+        "max_stack": 64,
+        "base_value": 5
+      },
+      {
+        "code": "water_flask_salt",
+        "max_stack": 64,
+        "base_value": 2
+      },
+      {
         "code": "weapon_parts",
         "max_stack": 64,
         "base_value": 15
+      },
+      {
+        "code": "wild_greens",
+        "max_stack": 64,
+        "base_value": 1
       }
     ],
     "weapons": [
@@ -25324,6 +26814,11 @@
         "code": "lt_m1_base_stock",
         "rolls_min": 0,
         "rolls_max": 0
+      },
+      {
+        "code": "lt_m2_phase_supply",
+        "rolls_min": 1,
+        "rolls_max": 2
       }
     ],
     "loot_table_entries": [
@@ -25428,6 +26923,14 @@
         "item_code": "smoke_module",
         "tier": 4,
         "weight": 40,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m1_patrol",
+        "item_code": "ration_dry",
+        "tier": 1,
+        "weight": 8,
         "min_qty": 1,
         "max_qty": 1
       },
@@ -25542,6 +27045,14 @@
         "weight": 25,
         "min_qty": 2,
         "max_qty": 3
+      },
+      {
+        "loot_table_code": "lt_m1_camp_guard",
+        "item_code": "ration_dry",
+        "tier": 1,
+        "weight": 12,
+        "min_qty": 1,
+        "max_qty": 1
       },
       {
         "loot_table_code": "lt_m1_operation_guard",
@@ -25676,6 +27187,14 @@
         "item_code": "grenade_f1",
         "tier": 4,
         "weight": 30,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m1_operation_guard",
+        "item_code": "ration_dry",
+        "tier": 1,
+        "weight": 12,
         "min_qty": 1,
         "max_qty": 1
       },
@@ -25888,6 +27407,22 @@
         "max_qty": 1
       },
       {
+        "loot_table_code": "lt_m1_chest_c1",
+        "item_code": "ration_dry",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 2,
+        "max_qty": 2
+      },
+      {
+        "loot_table_code": "lt_m1_chest_c1",
+        "item_code": "water_flask_fresh",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
         "loot_table_code": "lt_m1_chest_c2",
         "item_code": "ak_loading_pack",
         "tier": 5,
@@ -26044,6 +27579,22 @@
         "item_code": "blast_charge",
         "tier": 4,
         "weight": 20,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m1_chest_c2",
+        "item_code": "ration_dry",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 2,
+        "max_qty": 2
+      },
+      {
+        "loot_table_code": "lt_m1_chest_c2",
+        "item_code": "water_flask_fresh",
+        "tier": 5,
+        "weight": 1,
         "min_qty": 1,
         "max_qty": 1
       },
@@ -26176,6 +27727,22 @@
         "max_qty": 1
       },
       {
+        "loot_table_code": "lt_m1_chest_c3",
+        "item_code": "ration_dry",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 2,
+        "max_qty": 2
+      },
+      {
+        "loot_table_code": "lt_m1_chest_c3",
+        "item_code": "water_flask_fresh",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
         "loot_table_code": "lt_m1_mosin_cache",
         "item_code": "rifle_mosin",
         "tier": 5,
@@ -26210,6 +27777,22 @@
       {
         "loot_table_code": "lt_c3_field_approach",
         "item_code": "grenade_f1",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_c3_field_approach",
+        "item_code": "ration_dry",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_c3_field_approach",
+        "item_code": "water_flask_fresh",
         "tier": 5,
         "weight": 1,
         "min_qty": 1,
@@ -26272,6 +27855,22 @@
         "max_qty": 1
       },
       {
+        "loot_table_code": "lt_m1_supply_reward",
+        "item_code": "ration_dry",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 2,
+        "max_qty": 2
+      },
+      {
+        "loot_table_code": "lt_m1_supply_reward",
+        "item_code": "water_flask_fresh",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 2,
+        "max_qty": 2
+      },
+      {
         "loot_table_code": "lt_m1_base_start",
         "item_code": "ammo_rifle",
         "tier": 5,
@@ -26310,6 +27909,30 @@
         "weight": 1,
         "min_qty": 4,
         "max_qty": 4
+      },
+      {
+        "loot_table_code": "lt_m1_base_start",
+        "item_code": "ration_dry",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 2,
+        "max_qty": 2
+      },
+      {
+        "loot_table_code": "lt_m1_base_start",
+        "item_code": "water_flask_fresh",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m1_base_start",
+        "item_code": "water_flask",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
       },
       {
         "loot_table_code": "lt_m1_base_stock",
@@ -26393,9 +28016,89 @@
       },
       {
         "loot_table_code": "lt_m1_base_stock",
+        "item_code": "ration_dry",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m1_base_stock",
+        "item_code": "water_flask_fresh",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m1_base_stock",
+        "item_code": "water_flask",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m1_base_stock",
         "item_code": "smoke_bomb",
         "tier": 5,
         "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m2_phase_supply",
+        "item_code": "ration_dry",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m2_phase_supply",
+        "item_code": "water_flask_fresh",
+        "tier": 5,
+        "weight": 1,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m2_phase_supply",
+        "item_code": "ration_dry",
+        "tier": 1,
+        "weight": 35,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m2_phase_supply",
+        "item_code": "water_flask_fresh",
+        "tier": 1,
+        "weight": 30,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m2_phase_supply",
+        "item_code": "wild_greens",
+        "tier": 1,
+        "weight": 20,
+        "min_qty": 1,
+        "max_qty": 3
+      },
+      {
+        "loot_table_code": "lt_m2_phase_supply",
+        "item_code": "water_flask",
+        "tier": 1,
+        "weight": 10,
+        "min_qty": 1,
+        "max_qty": 1
+      },
+      {
+        "loot_table_code": "lt_m2_phase_supply",
+        "item_code": "medkit_small",
+        "tier": 1,
+        "weight": 5,
         "min_qty": 1,
         "max_qty": 1
       }
@@ -26460,6 +28163,12 @@
         "output_item_code": "grenade_f1",
         "output_quantity": 1,
         "craft_time_s": 6
+      },
+      {
+        "code": "craft_fresh_water",
+        "output_item_code": "water_flask_fresh",
+        "output_quantity": 1,
+        "craft_time_s": 5
       }
     ],
     "crafting_recipe_ingredients": [
@@ -26561,6 +28270,11 @@
       {
         "recipe_code": "craft_grenade_f1",
         "item_code": "scrap_metal",
+        "quantity": 1
+      },
+      {
+        "recipe_code": "craft_fresh_water",
+        "item_code": "water_flask_salt",
         "quantity": 1
       }
     ],
@@ -26713,7 +28427,26 @@
               "craft_grenade_f1": {
                 "seconds": 0,
                 "max_batch": 1
+              },
+              "craft_fresh_water": {
+                "seconds": 8,
+                "max_batch": 3
               }
+            },
+            "survival": {
+              "hunger_max": 100,
+              "thirst_max": 100,
+              "hunger_idle_minutes": 25,
+              "thirst_idle_minutes": 15,
+              "hunger_sprint_minutes": 5,
+              "thirst_sprint_minutes": 3,
+              "hunger_damage_per_second": 2,
+              "thirst_damage_per_second": 4,
+              "warning_threshold": 20,
+              "blur_period_min": 3,
+              "blur_period_max": 5,
+              "salt_effect_seconds": 120,
+              "salt_thirst_multiplier": 2
             }
           }
         }
@@ -26790,6 +28523,75 @@
         "map_code": "map01",
         "container_tag": "supply_delivery_reward",
         "loot_table_code": "lt_m1_supply_reward"
+      },
+      {
+        "map_code": "map01",
+        "container_tag": "m2_phase_supply",
+        "loot_table_code": "lt_m2_phase_supply"
+      }
+    ],
+    "consumables": [
+      {
+        "item_code": "grenade_f1",
+        "heal_hp": 0,
+        "restore_hunger": 0,
+        "restore_thirst": 0,
+        "extra_effects": {}
+      },
+      {
+        "item_code": "medkit_small",
+        "heal_hp": 45,
+        "restore_hunger": 0,
+        "restore_thirst": 0,
+        "extra_effects": {}
+      },
+      {
+        "item_code": "ration_dry",
+        "heal_hp": 0,
+        "restore_hunger": 35,
+        "restore_thirst": -5,
+        "extra_effects": {}
+      },
+      {
+        "item_code": "smoke_bomb",
+        "heal_hp": 0,
+        "restore_hunger": 0,
+        "restore_thirst": 0,
+        "extra_effects": {}
+      },
+      {
+        "item_code": "stone",
+        "heal_hp": 0,
+        "restore_hunger": 0,
+        "restore_thirst": 0,
+        "extra_effects": {}
+      },
+      {
+        "item_code": "water_flask_fresh",
+        "heal_hp": 0,
+        "restore_hunger": 0,
+        "restore_thirst": 45,
+        "extra_effects": {
+          "returns_item": "water_flask"
+        }
+      },
+      {
+        "item_code": "water_flask_salt",
+        "heal_hp": 0,
+        "restore_hunger": 0,
+        "restore_thirst": 15,
+        "extra_effects": {
+          "returns_item": "water_flask",
+          "thirst_drain_multiplier": 2,
+          "effect_seconds": 120
+        }
+      },
+      {
+        "item_code": "wild_greens",
+        "heal_hp": 0,
+        "restore_hunger": 10,
+        "restore_thirst": 8,
+        "extra_effects": {}
       }
     ]
   },
