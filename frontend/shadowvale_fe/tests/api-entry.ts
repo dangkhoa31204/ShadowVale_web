@@ -18,6 +18,7 @@ export { usersApi } from '../src/features/administration/usersApi';
 export { isExistingRecord, recordEditorFields } from '../src/features/content/recordFieldPolicy';
 
 export * from '../src/features/content/designerPresentation';
+export { consumableEffectKeys, consumableField, consumableKind, consumableNote } from '../src/features/content/consumables';
 export { readDifficulty, withDifficulty, bundledMapLayouts } from '../src/features/content/mapDifficulty';
 export { lootChances, relatedSection, replaceRelatedRows, setKnifeAttackInterval } from '../src/features/content/recordDetails';
 export { itemStatsErrors, patchValue, skillTableErrors, structuredContentErrors, updateSkillLevels } from '../src/features/content/structuredContent';

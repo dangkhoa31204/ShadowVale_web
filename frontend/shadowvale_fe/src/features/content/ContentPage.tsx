@@ -19,6 +19,7 @@ import { validateBundle } from './workspaceService';
 import { Empty, Icon, PageHeading, Status } from '../shared/ui';
 import { useConfirm } from '../shared/confirmContext';
 import { NumericControl } from '../shared/NumericControl';
+import { consumableField, consumableNote } from './consumables';
 import { contentNavigation, designerFields, updateDraftMapLayout } from './designerPresentation';
 import { isDemoMode } from '../../config/environment';
 import { apiFields, validateEditor } from './apiModel';
@@ -397,7 +398,9 @@ function RecordEditor({ collection, bundle, savedBundle, catalog, record, savedR
   const isKnife = collection === 'weapons' && record.item_code === 'knife' && record.weapon_class === 'melee';
   const isUnitySkill = collection === 'skills' && Object.keys(skillColumns(record.skill_type)).length > 0;
   const visibleDefinitions = designerFields(collection, definitions).filter(field =>
-    (!isKnife || ['damage', 'effective_range'].includes(field.key)) && (!isUnitySkill || field.key !== 'max_level'));
+    (!isKnife || ['damage', 'effective_range'].includes(field.key)) && (!isUnitySkill || field.key !== 'max_level') &&
+    (collection !== 'consumables' || consumableField(field.key, record, savedRecord).mode !== 'hidden'));
+  const usage = collection === 'consumables' ? consumableNote(record) : undefined;
   const knifeDefaultInterval = catalog?.weapons.find(weapon => weapon.id === 'knife')?.cooldown_seconds ?? .75;
   // Lay hoi chieu cua dao hoac gia tri mac dinh.
   function knifeInterval(version: ContentBundle) {
@@ -442,13 +445,21 @@ function RecordEditor({ collection, bundle, savedBundle, catalog, record, savedR
     {collection === 'quests' && <p className="my-4 rounded-lg border p-4 text-sm text-muted-foreground">Edit quest names, descriptions, and rewards for this content version. Unity controls quest order, conditions, and behavior. Use Mission points to adjust in-game points.</p>}
     {collection === 'enemy_types' && <EnemyDetails row={record} bundle={bundle} />}
     {isKnife && <p className="my-4 rounded-lg border p-4 text-sm">Melee · These settings apply to normal attacks. Unity controls stealth takedowns and scripted sequences.</p>}
+    {usage && <div className="my-4 space-y-1 rounded-lg border p-4 text-sm" data-testid="consumable-usage">
+      <p className="font-medium">{usage.title}</p>
+      <p className="text-muted-foreground">{usage.text}</p>
+      {usage.warning && <p role="alert" className="text-destructive">{usage.warning}</p>}
+    </div>}
     <div className="sv-field-grid sv-form">{visibleDefinitions.filter(definition => definition.type !== 'json' && !['content_version_id', 'created_at', 'updated_at'].includes(definition.key)).map(definition => {
       const value = Object.hasOwn(record, definition.key) ? record[definition.key] : definition.defaultValue ?? null;
-      const disabled = !editable || definition.readOnly || collection === 'maps' && existing && definition.key === 'scene_key' || collection === 'enemy_types' && enemyReadOnly(mapCode, definition.key);
-      const label = isKnife ? definition.key === 'damage' ? 'Damage per hit' : 'Attack range' : structuredEditor ? detailLabel(definition) : definition.label;
+      const hint = collection === 'consumables' ? consumableField(definition.key, record, savedRecord) : undefined;
+      const locked = hint?.mode === 'locked';
+      const disabled = !editable || locked || definition.readOnly || collection === 'maps' && existing && definition.key === 'scene_key' || collection === 'enemy_types' && enemyReadOnly(mapCode, definition.key);
+      const label = isKnife ? definition.key === 'damage' ? 'Damage per hit' : 'Attack range' : structuredEditor ? detailLabel(definition) : hint?.label ?? definition.label;
       const savedValue = savedRecord?.[definition.key];
-      if (definition.type === 'number') return <NumericControl key={definition.key} label={label} serverError={serverErrors[definition.key]} value={typeof value === 'number' ? value : null} savedValue={!disabled ? (typeof savedValue === 'number' ? savedValue : null) : undefined} disabled={disabled} nullable={definition.nullable}
-        min={definition.min} max={definition.max} step={definition.step} sliderMin={definition.sliderMin} sliderMax={isKnife ? definition.key === 'damage' ? 100 : 5 : definition.sliderMax} unit={isKnife ? definition.key === 'damage' ? 'HP' : 'm' : definition.unit}
+      if (definition.type === 'number') return <NumericControl key={definition.key} label={label} serverError={serverErrors[definition.key]} value={typeof value === 'number' ? value : null} savedValue={!disabled || editable && locked ? (typeof savedValue === 'number' ? savedValue : null) : undefined} disabled={disabled} nullable={definition.nullable}
+        min={definition.min} max={definition.max} step={definition.step} sliderMin={hint?.sliderMin ?? definition.sliderMin} sliderMax={isKnife ? definition.key === 'damage' ? 100 : 5 : hint?.sliderMax ?? definition.sliderMax} unit={isKnife ? definition.key === 'damage' ? 'HP' : 'm' : definition.unit}
+        note={hint?.help && <>{hint.help}{locked && editable && value !== 0 && <Button type="button" variant="outline" size="sm" className="mt-2 flex" onClick={() => field(definition.key, 0)}>Đặt về 0</Button>}</>}
         onChange={value => field(definition.key, value)} onError={message => report(definition.label, message)} />;
       if (definition.type === 'string-array') return <StringArrayField key={definition.key} field={definition} value={value} disabled={!!disabled} onChange={value => field(definition.key, value)} />;
       if (definition.type === 'enum' || definition.type === 'boolean' || definition.type === 'reference') {

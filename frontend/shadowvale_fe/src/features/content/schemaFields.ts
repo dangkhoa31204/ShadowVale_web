@@ -361,7 +361,7 @@ export const schemaFields: Record<CollectionKey, FieldDefinition[]> = {
     },
     {
       "key": "heal_hp",
-      "label": "Heal HP",
+      "label": "Hồi máu",
       "type": "number",
       "required": true,
       "min": 0,
@@ -369,7 +369,7 @@ export const schemaFields: Record<CollectionKey, FieldDefinition[]> = {
       "step": 1,
       "sliderMin": 0,
       "sliderMax": 500,
-      "defaultValue": 25,
+      "defaultValue": 0,
       "unit": "HP"
     },
     {
@@ -399,7 +399,7 @@ export const schemaFields: Record<CollectionKey, FieldDefinition[]> = {
     },
     {
       "key": "restore_thirst",
-      "label": "Hồi khát",
+      "label": "Hồi nước",
       "type": "number",
       "required": false,
       "min": -100000,
@@ -412,7 +412,7 @@ export const schemaFields: Record<CollectionKey, FieldDefinition[]> = {
     },
     {
       "key": "use_time_s",
-      "label": "Use time",
+      "label": "Thời gian dùng",
       "type": "number",
       "required": true,
       "min": 0,
@@ -420,7 +420,7 @@ export const schemaFields: Record<CollectionKey, FieldDefinition[]> = {
       "step": 0.01,
       "sliderMin": 0,
       "sliderMax": 15,
-      "defaultValue": 2,
+      "defaultValue": 0,
       "unit": "s"
     },
     {
